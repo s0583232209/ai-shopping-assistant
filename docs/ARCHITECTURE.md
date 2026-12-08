@@ -509,8 +509,8 @@ sequenceDiagram
     participant DB as SQL Server
     participant PY as Python /chat
     participant T as .NET /tools
+    participant CO as Cohere (embeddings only)
     participant LLM as Claude Haiku 5.5
-    participant CO as Cohere
 
     U->>NG: "white sneakers size 38 up to 300" (Hebrew)
     NG->>NG: show waiting indicator
@@ -676,6 +676,11 @@ sequenceDiagram
         API->>PY: POST /chat
         PY--xAPI: failure
         API-->>NG: 503 {error: AI_UNAVAILABLE, message}
+    else none of the above (normal case)
+        API->>PY: POST /chat {history, message}
+        PY-->>API: {reply, replyWithMarkers, productIds, outcome}
+        API-->>NG: 200 {reply, products}
+        Note over API,PY: full flow: see S1
     end
     Note over API,PY: in the first two cases<br/>Python and Claude are never called
 ```
