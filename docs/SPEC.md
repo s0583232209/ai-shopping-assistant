@@ -92,6 +92,7 @@
 │   │   ├── prompt_builder.py      # FIXED_RULES, build_system()
 │   │   ├── markers.py             # extract_products()
 │   │   └── messages.py            # fixed Hebrew messages
+│   ├── dev/fake_server.py         # fixed /tools/* responses, local only, until the server exists (D-65)
 │   ├── tests/                     # pytest: fakes.py, unit tests, eval/
 │   ├── pytest.ini
 │   ├── requirements.txt
