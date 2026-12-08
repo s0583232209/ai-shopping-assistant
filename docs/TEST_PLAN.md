@@ -16,7 +16,7 @@
 | ‏Python סימונים | pytest | ‏`extract_products`: כל מקרי סעיף 5.5 ב-SPEC | AC-9 |
 | ‏Python ‏API ולוגים *(D-50)* | pytest עם TestClient | ‏`/chat` מחזיר 401 בלי מפתח, ו-422 לגוף לא תקין. הלוג הוא JSON, כולל מזהה בקשה, ובלי סודות | AC-12 |
 | הערכה | pytest מול LLM אמיתי ו-backend אמיתי, מסומן כ-`eval` ולא רץ כברירת מחדל | כ-10 שאלות (למטה) | AC-3, AC-5, AC-7, AC-10 |
-| Angular | הכלי שמגיע עם Angular CLI | ‏`ChatPageComponent` מציג תשובה וכרטיסים. ‏`WaitingIndicatorComponent` מחליף טקסט לפי זמן | — |
+| Angular | הכלי שמגיע עם Angular CLI | ‏`ChatPanel` מציג תשובה וכרטיסים, ושגיאה כהודעת מערכת. ‏`WaitingIndicator` מחליף טקסט לפי זמן. ‏`errorMessageFor`. ההיקף המדויק פתוח (כרטיס 0.3) | — |
 | מקצה לקצה | ידני, בענן | השאלה מהמטלה, מקרה בלי התאמה, ושאלת המשך | AC-1, AC-5, AC-10 |
 
 **הערה על מסד הבדיקה:** אם `VECTOR_DISTANCE` נדרש בשאילתה, ‏EF InMemory לא יספיק לבדיקות החיפוש עם `text`. אז צריך SQL Server אמיתי בקונטיינר (Testcontainers או ה-compose). ייקבע אחרי O-04.

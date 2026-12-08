@@ -62,7 +62,7 @@
 /
 ├── CLAUDE.md
 ├── README.md                      # בעברית (D-25). נכתב ביום 4
-├── docker-compose.yml             # sqlserver, backend, ai-service, frontend
+├── docker-compose.yml             # sqlserver, backend, ai-service, client
 ├── .env.example                   # כל משתני הסביבה, בלי ערכים אמיתיים
 ├── docs/                          # התיקייה הזו
 ├── backend/

@@ -1,7 +1,7 @@
 # ארכיטקטורה ושרטוטים
 
 > **מעמד:** חלוקת האחריות בין הרכיבים והזרימות נגזרות מהחלטות (D-xx מצוינות ליד כל שרטוט).
-> **שמות המחלקות, הקבצים והשיטות הם הצעה** (P-03, ‏P-04, ‏P-05). מותר לשנות אותם, ובתנאי שמעדכנים את הקובץ הזה ואת SPEC.md.
+> **שמות המחלקות, הקבצים והשיטות הם הצעה** (P-04 ל-.NET). ב-ai-service הם אושרו (D-50), וב-client אושרו (D-64). מותר לשנות אותם, ובתנאי שמעדכנים את הקובץ הזה ואת SPEC.md.
 > התוויות בשרטוטים באנגלית, כדי שהשרטוטים לא יתבלגנו בכיוון מימין לשמאל.
 
 ## תוכן
@@ -73,7 +73,7 @@ flowchart TB
     U["User browser"]
 
     subgraph GCP["Google Cloud project (region: me-west1, P-21)"]
-        FE["Cloud Run: frontend<br/>nginx + Angular build (P-23)"]
+        FE["Cloud Run: client<br/>nginx + Angular build (P-23)"]
         API["Cloud Run: backend (.NET)<br/>public, max 2 instances (D-20)"]
         AI["Cloud Run: ai-service (Python)<br/>public, key-protected (P-24)"]
         SQL[("Cloud SQL for SQL Server 2025<br/>Express edition")]
@@ -95,7 +95,7 @@ flowchart TB
     SM -. "env vars" .-> AI
 ```
 
-**מקומית** *(D-03, ‏P-01)*: ‏`docker compose` מריץ את `sqlserver` (‏`mcr.microsoft.com/mssql/server:2025-latest` עם `MSSQL_PID=Express`), ‏`backend`, ‏`ai-service` ו-`frontend`. משתני הסביבה מגיעים מ-`.env` (שלא נכנס למאגר) לפי `.env.example`.
+**מקומית** *(D-03, ‏P-01)*: ‏`docker compose` מריץ את `sqlserver` (‏`mcr.microsoft.com/mssql/server:2025-latest` עם `MSSQL_PID=Express`), ‏`backend`, ‏`ai-service` ו-`client` (D-27). משתני הסביבה מגיעים מ-`.env` (שלא נכנס למאגר) לפי `.env.example`.
 
 **שיפור עתידי בעדיפות ראשונה (D-24):** ‏ai-service מוגדר עם `--no-allow-unauthenticated`, ו-backend קורא לו עם אסימון זהות של חשבון שירות שיש לו הרשאת `run.invoker`.
 
