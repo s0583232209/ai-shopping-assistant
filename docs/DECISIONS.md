@@ -352,22 +352,22 @@ ChatMessages (Id, SessionId, UserId NULL, Role, Content, CreatedAt)
 - הרשימות בלוח: ToDo, ‏Ready To Check, ‏Blocked, ‏Done.
 - המשימות ייפתחו רק אחרי אישור הארכיטקטורה וכללי `CLAUDE.md`.
 
-## D-41 גישה לנתונים: ‏Repository לכל תחום *(זמני, ממתין לחוות דעת)*
-**ההחלטה:** ארבעה פרויקטים:
+## D-41 גישה לנתונים: ‏Repository לכל תחום *(סופי, אחרי חוות הדעת)*
+**ההחלטה:** ארבעה פרויקטים (המבנה המלא ב-D-67, והשם `Shop.Services` ב-D-69):
 - ‏`Shop.Domain`
-- ‏`Shop.Application`: ממשקים ושירותים.
+- ‏`Shop.Services`: ממשקים ושירותים.
 - ‏`Shop.Infrastructure`: ‏EF Core, ‏Repositories ולקוחות חיצוניים.
 - ‏`Shop.Api`
 
-‏Repository לכל **תחום**, ולא לכל טבלה: `ICatalogRepository`, ‏`IChatHistoryRepository`, ‏`ISettingsRepository`. שכבת Application לא מכירה את EF Core.
+‏Repository לכל **תחום**, ולא לכל טבלה: `ICatalogRepository`, ‏`IChatHistoryRepository`, ‏`ISettingsRepository`. שכבת Services לא מכירה את EF Core.
 **למה:**
 - הפרדת שכבות מלאה שהקומפיילר אוכף.
 - בדיקה של לוגיקת החיפוש והחלופות בלי מסד.
 - מקום טבעי ל-SQL גולמי, אם יידרש לשאילתה הווקטורית.
 - בלי עטיפה מיותרת מעל EF.
 
-**נפסל (בינתיים):** ‏`IAppDbContext` (EF דולף ל-Application), ‏Repository לכל טבלה (עודף קבצים), ו-CQRS (שכבת הפניה בלי תועלת בהיקף הזה).
-**סטטוס:** המשתמש ישלח את [REVIEW_DATA_ACCESS.md](REVIEW_DATA_ACCESS.md) למומחים, וייתכן שההחלטה תשתנה לפי חוות הדעת.
+**נפסל:** ‏`IAppDbContext` (EF דולף ל-Services), ‏Repository לכל טבלה (עודף קבצים), ו-CQRS (שכבת הפניה בלי תועלת בהיקף הזה, D-68).
+**סטטוס:** סופי. חוות הדעת של המומחים על [REVIEW_DATA_ACCESS.md](REVIEW_DATA_ACCESS.md) התקבלה. המסקנה הכללית, לפי המשתמש: "שכבות קשוחות, הפרדה מלאה, ארכיטקטורה נקייה". נבחר Repository לפי **תחום** (אפשרות ג'), ולא לפי טבלה.
 
 ## D-42 סדר העבודה וניהול משימות
 **ההחלטה:** הסדר הוא:
@@ -424,7 +424,7 @@ ChatMessages (Id, SessionId, UserId NULL, Role, Content, CreatedAt)
 **למה:** מעקב אחרי שאלה אחת מתחילתה ועד סופה, דיבאג, והצגה בראיון. הסתרת הסודות נעשית כי לוג נגיש יותר מ-Secret Manager.
 
 ## D-48 סדר התחלת הקוד
-**ההחלטה:** ה-server מתחיל לפי D-41 (ההחלטה הזמנית), בלי לחכות לחוות הדעת של המומחים. **אבל כמה שאפשר, מתחילים דווקא מהחלקים שלא תלויים בהחלטה הזו:** ai-service, ‏client, ושלד המאגר עם SQL Server.
+**ההחלטה:** ה-server מתחיל לפי D-41, בלי לחכות. **אבל כמה שאפשר, מתחילים דווקא מהחלקים שלא תלויים בהחלטה הזו:** ai-service, ‏client, ושלד המאגר עם SQL Server.
 
 ## D-49 מאגר GitHub
 **ההחלטה:** https://github.com/s0583232209/ai-shopping-assistant (ציבורי). המשתמש עושה את ה-commits (D-44).
@@ -607,4 +607,53 @@ errorMessageFor   pure function: error -> Hebrew text
 - הרצה ב-docker compose תחת profile: מיותר לכלי זמני.
 - לדמות גם את `/api/*` בשביל ה-client: לא עכשיו.
 - תיקייה נפרדת בשורש המאגר: הכלי משרת רק את ai-service.
+
+---
+
+## שלב ב' של server: המבנה הכללי (כרטיסים 0.5 ו-0.4)
+
+> ההחלטות האלה התקבלו בשיחת התכנון, אחרי חוות הדעת על [REVIEW_DATA_ACCESS.md](REVIEW_DATA_ACCESS.md). במסמך התכנון הן מוספרו D-50 עד D-53. המספרים האלה כבר היו תפוסים, ולכן הן קיבלו את המספרים D-66 עד D-69.
+> הפירוק לקבצים ולמחלקות בתוך כל פרויקט נעשה בכרטיס 0.4.
+
+## D-66 שכבת Domain טהורה
+**ההחלטה:** הישויות הן מחלקות C# רגילות, בלי attributes של EF. כל הגדרות המסד (מפתחות, אינדקסים, ‏UNIQUE, ‏CHECK, ‏VECTOR) נכתבות ב-Infrastructure, ב-`IEntityTypeConfiguration` לכל ישות.
+**למה:** זו המשמעות של הפרדה מלאה, ועלותה כמעט אפסית.
+**נפסל:** attributes של EF על הישויות (`[Key]`, ‏`[MaxLength]`). הם קושרים את Domain ל-EF.
+
+## D-67 מבנה הפרויקטים ב-server ואכיפת השכבות
+**ההחלטה:**
+- **המבנה:** ארכיטקטורה נקייה, בסגנון ובשמות של הפרויקט הקודם של המשתמש (https://github.com/s0583232209/Car-Rental).
+- **האכיפה:** דרך ההפניות בין הפרויקטים בלבד. הקומפיילר לא מאפשר תלות שאין לה הפניה.
+
+```
+Shop.Api  ──►  Shop.Services  ──►  Shop.Domain
+    │                ▲
+    └──► Shop.Infrastructure ──┘
+```
+
+| פרויקט | תוכן | מפנה אל |
+|--------|------|----------|
+| `Shop.Domain` | ישויות בלבד, בלי EF (D-66) | — |
+| `Shop.Services` | לוגיקה עסקית, ‏DTOs, ממשקי Repository (`ICatalogRepository`, ‏`IChatHistoryRepository`, ‏`ISettingsRepository`), וממשקים לשירותים חיצוניים (`IEmbeddingService`, ‏`IAiServiceClient`) | Domain |
+| `Shop.Infrastructure` | ‏`AppDbContext`, הגדרות EF (`IEntityTypeConfiguration`), מיגרציות, מימושי ה-Repositories, לקוחות Cohere ו-Python, ו-`AddInfrastructure` | Services, Domain |
+| `Shop.Api` | Controllers, ‏`GlobalExceptionHandler` (ProblemDetails), ‏HttpLogging, ‏Program.cs | Services, Infrastructure (רק לרישום ב-DI) |
+
+- **מה נשאר מ-Car-Rental:** שם השכבה Services, התיקיות `Classes`, ‏`Interfaces` ו-`DTOs`, ‏`AddInfrastructure`, ‏`GlobalExceptionHandler` ו-HttpLogging.
+- **מה שונה מ-Car-Rental, וזה ההסבר לראיון:** הממשקים עברו לשכבת הלוגיקה, ולכן כיוון התלות הפוך. ‏Infrastructure מממש את מה ש-Services הגדיר. ‏Services לא מפנה ל-Infrastructure, ולכן הקומפיילר לא מאפשר לו להשתמש ב-EF.
+
+**למה:** הפרדה מלאה שהקומפיילר אוכף, לפי מסקנת חוות הדעת (D-41). שמות ותיקיות שהמשתמש כבר מכיר ויודע להסביר.
+**נפסל:**
+- המבנה המדויק של Car-Rental (N-tier, ‏API ← Services ← DAL): שם Services תלוי ב-DAL, ולכן גם ב-EF. זה סותר את ההפרדה המלאה ואת D-66.
+- ‏`IAppDbContext`: ‏EF דולף ל-Services.
+- Repository לכל טבלה: עודף קבצים.
+- בדיקת ארכיטקטורה אוטומטית (NetArchTest): חבילה נוספת. ההפניות בין הפרויקטים מספיקות.
+
+## D-68 בלי CQRS
+**ההחלטה:** לא משתמשים ב-CQRS או ב-MediatR.
+**למה:** אין זמן, ועם שני Tools ונתיב צ'אט אחד אין תועלת. המשתמש צריך לדעת להסביר את ההבדל בעל פה. משפט לראיון: "המערכת כמעט רק קוראת. ‏CQRS היה מוסיף שכבת הפניה בלי תועלת, ושירות רגיל קריא יותר."
+**נפסל:** ‏CQRS עם handlers (אפשרות ה' ב-REVIEW_DATA_ACCESS).
+
+## D-69 שם שכבת הלוגיקה
+**ההחלטה:** `Shop.Services`, כמו בפרויקט הקודם של המשתמש.
+**נפסל:** `Shop.Application`, השם המקובל בארכיטקטורה נקייה.
 

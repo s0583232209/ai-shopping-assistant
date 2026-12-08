@@ -29,13 +29,13 @@
 > - שלב ב' (הפירוק למחלקות ולקבצים):
 >   - **ai-service אושר** (D-50 עד D-60, כרטיס 0.2). הכללים של השכבה ב-`ai-service/CLAUDE.md`.
 >   - **client: הפירוק לרכיבים אושר** (D-63: דף קטלוג וצ'אט בצד שמאל. ‏D-64: תרשים הרכיבים). הפרטים (‏SessionId, ‏apiBaseUrl, שגיאות, בדיקות וכו') עדיין פתוחים בכרטיס 0.3.
->   - ל-server עוד לא אושר, ולכן הפירוט שלו ב-SPEC, ‏ARCHITECTURE ו-API הוא הצעה.
+>   - **server: המבנה הכללי נקבע** (D-41, ‏D-66 עד D-69: ארבעה פרויקטים בסגנון Car-Rental). הפירוק לקבצים ולמחלקות עוד לא אושר (כרטיס 0.4), ולכן הפירוט שלו ב-SPEC, ‏ARCHITECTURE ו-API הוא הצעה.
 > - אין קוד בשכבה לפני ששלב ב' שלה מאושר.
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
 - **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. **שמות המחלקות והנתיבים בהם הם הצעות (P-xx)** שעוד לא אושרו.
 - **קוד:** אין עדיין.
-- **המאגר:** המשתמש פותח אותו ב-GitHub (O-02).
+- **המאגר:** נפתח ב-GitHub (D-49). הקישור בסעיף 2א.
 
 ## 4. ההחלטות בקיצור (הפירוט ב-DECISIONS.md)
 
@@ -44,6 +44,7 @@
 | LLM | Claude Haiku 5.5. מודול אחד ב-Python. תקציב של עד 4 דולר. ‏Gemini חסום בנטפרי |
 | מסד | SQL Server 2025: קונטיינר מקומית, ו-Cloud SQL Express בענן |
 | קטלוג | ‏Categories, ‏Audiences, ‏Colors, ‏Sizes(SortOrder), ‏Products(+Embedding), ‏ProductVariants(Stock), ‏ProductImages(ColorId NULL), ‏StoreSettings |
+| server | ארכיטקטורה נקייה בסגנון Car-Rental: ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure, ‏Shop.Api. ‏Repository לכל תחום. בלי CQRS (D-41, ‏D-66 עד D-69) |
 | מחיר | ברמת המוצר, ומחושב במקום אחד (`IPriceCalculator`). בלי `SalePrice` |
 | נתוני דמו | ‏`SeedData.json` עם שמות. נטען כשהמסד ריק, ונכשל על שם לא מוכר |
 | עברית חופשית | פרמטרים מובנים, ו-`text` שמדורג ב-`VECTOR_DISTANCE` אחרי `WHERE`. ‏embeddings של Cohere, מ-.NET |
@@ -65,9 +66,9 @@
 - **שלב ב' (D-30):**
   - ai-service (כרטיס 0.2): אושר.
   - client (0.3): הפירוק אושר (D-63, ‏D-64). נשארו שאלות פרטים, ופתיחת כרטיסים מפורטים.
-  - server (0.4): לפי D-41, אחרי השכבות האחרות (D-48).
+  - server (0.4): המבנה הכללי נקבע (D-41, ‏D-66 עד D-69). נשאר הפירוק לקבצים ולמחלקות.
+  - **שימו לב:** הסעיפים על .NET ב-SPEC וב-ARCHITECTURE נכתבו לפני D-67, ובהם פרויקט אחד (`Shop.Api`). בכרטיס 0.4 צריך לסדר אותם מחדש לפי ארבעת הפרויקטים.
 - **O-01:** תוכן הקטלוג. נדרש לכרטיס 1.3.
-- **0.5:** חוות הדעת של המומחים על הגישה לנתונים (Blocked).
 - **בדיקות טכניות במהלך העבודה:**
   - O-04: האם VECTOR קיים ב-Express
   - O-05: מודל ה-embeddings של Cohere והממד שלו

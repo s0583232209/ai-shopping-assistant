@@ -65,7 +65,7 @@
 ├── docker-compose.yml             # sqlserver, backend, ai-service, client
 ├── .env.example                   # כל משתני הסביבה, בלי ערכים אמיתיים
 ├── docs/                          # התיקייה הזו
-├── backend/
+├── server/                        # .NET (D-27). four projects (D-67); breakdown in card 0.4
 │   ├── Shop.Api/
 │   │   ├── Controllers/           # ChatController, ToolsController, HealthController
 │   │   ├── Chat/                  # ChatService, ChatHistoryStore, ProductCardBuilder, AiServiceClient
@@ -105,6 +105,8 @@
 ---
 
 ## 4. ‏.NET Backend
+
+> **שימו לב:** הסעיף הזה נכתב לפני D-67, ובו פרויקט אחד (`Shop.Api`). המבנה הנכון הוא ארבעה פרויקטים, ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure ו-Shop.Api (D-66 עד D-69). את הסידור המלא לפי הפרויקטים עושים בכרטיס 0.4. עד אז, שמות המחלקות כאן הם הצעה (P-04).
 
 ### 4.1 תצורה *(P-02, ‏P-06)*
 - ‏.NET 10, ‏ASP.NET Core עם Controllers, ‏EF Core עבור SQL Server.
@@ -211,6 +213,18 @@ ORDER BY
 - ‏`InternalKeyMiddleware`: לכל נתיב שמתחיל ב-`/tools`, בודק את `X-Internal-Key` מול `INTERNAL_API_KEY`, בהשוואה בזמן קבוע (`CryptographicOperations.FixedTimeEquals`). אם לא תואם, 401.
 - ‏`ToolsController.ExecuteAsync`: ‏`ToolValidationException` מתורגמת ל-400 עם `{error, field, message, allowed}`. כל חריגה אחרת מחזירה 500 **בלי פרטים פנימיים**, ונרשמת ללוג.
 - ‏`GET /tools/facets`: ‏`FacetsService` שולף שמות מארבע טבלאות העזר. המידות ממוינות לפי `SortOrder`.
+
+### 4.9 לוגים ב-server (D-43, ‏D-47)
+- **מזהה בקשה:** ה-server קורא את `X-Request-Id` שה-client יצר, ומצרף אותו לכל שורת לוג של הבקשה. הוא שולח אותו כמו שהוא ל-ai-service ב-`POST /chat`. בקריאות ל-`/tools/*`, ‏ai-service שולח את אותו מזהה, וה-server רושם אותו.
+  - *(P)* כשהכותרת חסרה, ה-server יוצר מזהה חדש ורושם אזהרה, כמו ב-ai-service (D-53).
+- **מה נרשם:**
+  - כל בקשה ותשובה, כולל הגוף, הסטטוס ומשך הזמן
+  - השאילתות שהורצו
+  - החלופות שחושבו, ולמה (קוד ה-`reason`)
+  - הקריאות ל-Cohere
+- **פורמט:** ‏JSON מובנה ל-stdout. מקומית הוא מוצג בטרמינל של docker compose, ובענן הוא נכנס ל-Cloud Logging.
+- **סודות:** הערכים של `X-Internal-Key` ושל מפתח Cohere מוסתרים בלוג. כל השאר, כולל תוכן השיחות, נשמר במלואו (D-43).
+- הלוגים ב-ai-service: סעיף 5.8. ב-client: ‏`ChatApi` יוצר את המזהה (סעיף 6).
 
 ---
 

@@ -16,11 +16,19 @@ Python  ──► .NET   POST /tools/{toolName}         (X-Internal-Key)
 Python  ──► Anthropic Messages API                (מפתח Anthropic)
 ```
 
+**מזהה בקשה (D-47):** כל הקריאות בין client, ‏server ו-ai-service נושאות את הכותרת `X-Request-Id`. ה-client יוצר אותו לכל שליחה, וכל שכבה מעבירה אותו הלאה כמו שהוא:
+```
+Angular --X-Request-Id: abc--> .NET /api/chat --X-Request-Id: abc--> Python /chat
+Python  --X-Request-Id: abc--> .NET /tools/*
+```
+
 ---
 
 ## 1. ‏Angular ← .NET
 
 ### `POST /api/chat`
+**כותרות:** ‏`X-Request-Id`: מזהה חדש שה-client יוצר לכל שליחה (D-47). ה-server מעביר אותו כמו שהוא ל-ai-service. *(P: אם הוא חסר, ה-server יוצר מזהה חדש, כמו ב-ai-service)*
+
 **בקשה:**
 ```json
 { "sessionId": "8f1c2e3a-...-uuid", "message": "אני מחפשת נעלי ספורט לבנות במידה 38 עד 300" }
@@ -125,6 +133,8 @@ Python  ──► Anthropic Messages API                (מפתח Anthropic)
 ---
 
 ## 3. ‏Python ← .NET (נתיבי Tools, כולם עם `X-Internal-Key`)
+
+**כותרות:** כל הקריאות בסעיף הזה נשלחות גם עם `X-Request-Id`: אותו מזהה שהגיע ל-ai-service ב-`POST /chat` (D-47). ה-server רושם אותו בכל שורת לוג.
 
 ### `GET /tools/schema` (D-12)
 ```json
