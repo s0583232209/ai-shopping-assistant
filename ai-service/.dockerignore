@@ -7,3 +7,5 @@ tests/
 requirements-dev.txt
 pytest.ini
 CLAUDE.md
+# השרת המדומה הוא כלי פיתוח מקומי בלבד (D-65)
+dev/
