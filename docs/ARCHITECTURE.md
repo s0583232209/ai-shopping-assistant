@@ -401,7 +401,7 @@ classDiagram
         +Price decimal
         +CategoryId int
         +AudienceId int
-        +Embedding "type per O-14"
+        +Embedding "float[], D-81"
         +Variants List~ProductVariant~
         +Images List~ProductImage~
     }

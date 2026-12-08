@@ -150,7 +150,9 @@ Shop.Api  ──►  Shop.Services  ──►  Shop.Domain
 ### 4.2 ‏Shop.Domain (D-04, ‏D-05, ‏D-17, ‏D-66)
 - תיקייה אחת, `Entities/`: ‏`Category`, ‏`Audience`, ‏`Color`, ‏`Size` (עם `SortOrder`), ‏`Product`, ‏`ProductVariant`, ‏`ProductImage`, ‏`StoreSetting`, ‏`ChatMessage`.
 - מחלקות C# רגילות, עם navigation properties (למשל `Product.Variants`, ‏`ProductVariant.Size`). **בלי attributes ובלי לוגיקה.**
-- **הטיפוס של `Product.Embedding`:** נקבע בכרטיס 1.2, אחרי O-04 (O-14). אם EF Core ידרוש `SqlVector<float>`, ‏Domain יהיה תלוי ב-SqlClient, וזה סותר את D-66.
+- **`Product.Embedding` הוא `float[]?`** (D-81). ההמרה לטיפוס הווקטורי של הספק נעשית ב-configuration של `Product` ב-Infrastructure.
+- **`ChatMessage.Role` הוא `string`**, עם `"user"` או `"assistant"` (D-82).
+- המוסכמות (`= ""`, ‏`null!`, קשרים בכיוון אחד): D-83.
 
 ### 4.3 ‏Shop.Services: הממשקים (D-41, ‏D-72, ‏D-74)
 
