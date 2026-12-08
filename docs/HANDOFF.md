@@ -19,7 +19,7 @@
 - **בטקסט עם עברית**, הקוד ותרשימי הזרימה בתוך בלוקים צריכים להיות באנגלית בלבד, כדי שהכיוון מימין לשמאל לא יתבלגן. ההסבר נכתב בעברית מחוץ לבלוק.
 
 ## 2א. קישורים
-- לוח Trello: https://trello.com/b/uXnMWFcd (הרשימות: ToDo, ‏Ready To Check, ‏Blocked, ‏Done). ‏Trello הוא מקור האמת למשימות (D-42).
+- לוח Trello: https://trello.com/b/uXnMWFcd (הרשימות: ToDo, ‏Ready To Check, ‏Blocked, ‏Done). ‏Trello הוא מקור האמת למשימות (D-42). ‏Claude Code לא קורא ממנו ולא כותב אליו בלי אישור מפורש לכל פעולה (D-70).
 - מאגר: https://github.com/s0583232209/ai-shopping-assistant (המשתמש עושה commits, D-44)
 
 ## 3. מצב נוכחי
@@ -29,11 +29,11 @@
 > - שלב ב' (הפירוק למחלקות ולקבצים):
 >   - **ai-service אושר** (D-50 עד D-60, כרטיס 0.2). הכללים של השכבה ב-`ai-service/CLAUDE.md`.
 >   - **client: הפירוק לרכיבים אושר** (D-63: דף קטלוג וצ'אט בצד שמאל. ‏D-64: תרשים הרכיבים). הפרטים (‏SessionId, ‏apiBaseUrl, שגיאות, בדיקות וכו') עדיין פתוחים בכרטיס 0.3.
->   - **server: המבנה הכללי נקבע** (D-41, ‏D-66 עד D-69: ארבעה פרויקטים בסגנון Car-Rental). הפירוק לקבצים ולמחלקות עוד לא אושר (כרטיס 0.4), ולכן הפירוט שלו ב-SPEC, ‏ARCHITECTURE ו-API הוא הצעה.
+>   - **server: הפירוק אושר** (D-71 עד D-79, כרטיס 0.4), על בסיס המבנה הכללי (D-41, ‏D-66 עד D-69). העיקרון המרכזי: שכבת Services לא יודעת שום דבר על המסד (D-74). הכללים של השכבה ב-`server/CLAUDE.md`. נשאר לפתוח כרטיסים מפורטים ב-Trello.
 > - אין קוד בשכבה לפני ששלב ב' שלה מאושר.
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
-- **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. **שמות המחלקות והנתיבים בהם הם הצעות (P-xx)** שעוד לא אושרו.
+- **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. שמות המחלקות אושרו בכל השכבות (D-50, ‏D-64, ‏D-71). פרטים שעדיין מסומנים P הם הצעות.
 - **קוד:** אין עדיין.
 - **המאגר:** נפתח ב-GitHub (D-49). הקישור בסעיף 2א.
 
@@ -44,7 +44,7 @@
 | LLM | Claude Haiku 5.5. מודול אחד ב-Python. תקציב של עד 4 דולר. ‏Gemini חסום בנטפרי |
 | מסד | SQL Server 2025: קונטיינר מקומית, ו-Cloud SQL Express בענן |
 | קטלוג | ‏Categories, ‏Audiences, ‏Colors, ‏Sizes(SortOrder), ‏Products(+Embedding), ‏ProductVariants(Stock), ‏ProductImages(ColorId NULL), ‏StoreSettings |
-| server | ארכיטקטורה נקייה בסגנון Car-Rental: ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure, ‏Shop.Api. ‏Repository לכל תחום. בלי CQRS (D-41, ‏D-66 עד D-69) |
+| server | ארכיטקטורה נקייה בסגנון Car-Rental: ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure, ‏Shop.Api. ‏Repository לכל תחום, ו-Services לא מכיר את המסד. ממשקים רק בגבולות. שגיאות כ-ProblemDetails. בלי CQRS (D-41, ‏D-66 עד D-79) |
 | מחיר | ברמת המוצר, ומחושב במקום אחד (`IPriceCalculator`). בלי `SalePrice` |
 | נתוני דמו | ‏`SeedData.json` עם שמות. נטען כשהמסד ריק, ונכשל על שם לא מוכר |
 | עברית חופשית | פרמטרים מובנים, ו-`text` שמדורג ב-`VECTOR_DISTANCE` אחרי `WHERE`. ‏embeddings של Cohere, מ-.NET |
@@ -66,8 +66,8 @@
 - **שלב ב' (D-30):**
   - ai-service (כרטיס 0.2): אושר.
   - client (0.3): הפירוק אושר (D-63, ‏D-64). נשארו שאלות פרטים, ופתיחת כרטיסים מפורטים.
-  - server (0.4): המבנה הכללי נקבע (D-41, ‏D-66 עד D-69). נשאר הפירוק לקבצים ולמחלקות.
-  - **שימו לב:** הסעיפים על .NET ב-SPEC וב-ARCHITECTURE נכתבו לפני D-67, ובהם פרויקט אחד (`Shop.Api`). בכרטיס 0.4 צריך לסדר אותם מחדש לפי ארבעת הפרויקטים.
+  - server (0.4): הפירוק אושר (D-71 עד D-79). SPEC §4 ו-ARCHITECTURE §4 סודרו לפי ארבעת הפרויקטים. נשארו כרטיסים מפורטים ב-Trello.
+- **O-14:** הטיפוס של `Product.Embedding` ב-Domain. נקבע בכרטיס 1.2, לפי O-04.
 - **O-01:** תוכן הקטלוג. נדרש לכרטיס 1.3.
 - **בדיקות טכניות במהלך העבודה:**
   - O-04: האם VECTOR קיים ב-Express
@@ -76,7 +76,7 @@
   - O-10: אזור בענן
 
 ## 6. הצעד הבא
-1. שלב ב' ל-ai-service (כרטיס 0.2) ול-client (0.3).
+1. פתיחת כרטיסים מפורטים ל-server ב-Trello (סוף כרטיס 0.4, באישור לפי D-70), וסגירת הפרטים של client (0.3).
 2. במקביל: כרטיס 1.1 (שלד המאגר, ‏docker compose עם SQL Server, ובדיקת O-04).
 3. אחרי כל פירוק שמאושר: עדכון הכרטיסים ב-Trello לכרטיסים מפורטים, ואז קוד ב-Claude Code.
 

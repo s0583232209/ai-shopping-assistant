@@ -396,6 +396,8 @@ ChatMessages (Id, SessionId, UserId NULL, Role, Content, CreatedAt)
 - רק המשתמש מעביר כרטיס ל-Done.
 - כשמשהו חוסם, הכרטיס עובר ל-Blocked עם הסבר.
 
+**עודכן ב-D-70:** כל קריאה וכל כתיבה דורשות אישור מפורש מראש.
+
 ## D-46 כללי CLAUDE.md אושרו
 **ההחלטה:** כל הכללים כ1 עד כ33 אושרו לפי ההמלצות, עם השינויים הבאים:
 - **כ20 מתפצל:**
@@ -657,3 +659,176 @@ Shop.Api  ──►  Shop.Services  ──►  Shop.Domain
 **ההחלטה:** `Shop.Services`, כמו בפרויקט הקודם של המשתמש.
 **נפסל:** `Shop.Application`, השם המקובל בארכיטקטורה נקייה.
 
+
+---
+
+## כללי עבודה
+
+## D-70 גישה ל-Trello רק באישור מפורש
+**ההחלטה:** ‏Claude Code לא קורא מ-Trello ולא כותב אליו בלי אישור מפורש של המשתמש, לכל פעולה בנפרד.
+- לפני כל פעולה, Claude Code מסביר בדיוק מה הוא רוצה לקרוא או לכתוב: איזה כרטיס, רשימה או לוח, ואילו שדות. בכתיבה הוא מציג גם את התוכן המדויק.
+- קישור לכרטיס שהמשתמש שלח אינו אישור לקרוא אותו.
+- אישור לפעולה אחת לא חל על הפעולה הבאה.
+- התהליך של D-45 נשאר: קריאת הכרטיס בתחילת העבודה, סימון הצ'קליסט והעברה ל-Ready To Check או ל-Blocked בסיום, ורק המשתמש מעביר ל-Done. ההבדל הוא שכל צעד כזה מבוצע רק אחרי אישור.
+
+**למה:** החלטת המשתמש. שליטה מלאה במה שנקרא מהלוח ובמה שנכתב אליו.
+**נפסל:** הגישה האוטומטית של D-45, שבה Claude Code קרא וכתב בלי לשאול.
+**מעדכן:** את D-45, ואת סעיפים 1 ו-5 ב-`CLAUDE.md`.
+
+---
+
+## שלב ב' של server: הפירוק לקבצים ולמחלקות (כרטיס 0.4)
+
+## D-71 פירוק server לקבצים ולמחלקות
+**ההחלטה:** ארבעת הפרויקטים של D-67, עם התוכן הבא:
+```
+server/
+  CLAUDE.md                     layer rules (D-79)
+  Shop.slnx
+  Shop.Domain/                  -> nothing
+    Entities/                   Category, Audience, Color, Size, Product, ProductVariant,
+                                ProductImage, StoreSetting, ChatMessage
+  Shop.Services/                -> Domain
+    Interfaces/                 ICatalogRepository, IChatHistoryRepository, ISettingsRepository,
+                                IEmbeddingService, IAiServiceClient, IDatabaseHealth,
+                                ITool, IPriceCalculator
+    Classes/                    ChatService, ProductCardBuilder, ProductSearchService,
+                                AlternativesFinder, CatalogValueResolver, FacetsService,
+                                SettingsService, PriceCalculator, ImageSelector, ToolRegistry
+    Tools/                      SearchProductsTool, SearchProductsInput,
+                                GetProductDetailsTool, GetProductDetailsInput
+    DTOs/                       ChatRequestDto, ChatResponseDto, ProductCardDto, HistoryMessageDto,
+                                AiChatResultDto, FacetsDto, ToolSchemaDto, ProductQuery,
+                                SearchResultDto, ProductMatchDto, AlternativeDto,
+                                ProductDetailsDto, VariantDto, AlternativeSettings, CatalogLookups
+    Exceptions/                 ToolValidationException, ChatValidationException,
+                                AiServiceUnavailableException
+    Options/ChatOptions         HistoryLimit, MaxMessageLength
+    ErrorMessages               fixed Hebrew texts (P-16)
+  Shop.Infrastructure/          -> Services, Domain   (the DAL + external clients)
+    Data/                       AppDbContext, Configurations/ (one per entity, D-66),
+                                Migrations/, SeedDataLoader, SeedDataFile, SeedData.json
+    Repositories/               CatalogRepository, ChatHistoryRepository, SettingsRepository,
+                                DatabaseHealth
+    Clients/                    CohereEmbeddingService, AiServiceClient
+    Options/                    CohereOptions, AiServiceOptions
+    Extensions/DependencyInjection   AddInfrastructure()
+  Shop.Api/                     -> Services, Infrastructure (DI registration only)
+    Controllers/                ChatController, ProductsController, ToolsController, HealthController
+    Handlers/GlobalExceptionHandler
+    Middleware/                 RequestIdMiddleware, InternalKeyMiddleware
+    Program.cs
+  Shop.Services.Tests/          xUnit, fake repositories (D-78)
+  Shop.Infrastructure.Tests/    xUnit against the SQL Server container, not run by default (D-78)
+```
+- **התפקיד של כל מחלקה:** ב-SPEC §4, ובתרשימים ב-ARCHITECTURE §4.
+- **ה-Tools יושבים ב-Services,** כי הם לוגיקה ולא HTTP. ‏`ToolsController` רק מעביר אליהם.
+- ‏**`ProductCardBuilder`** הוא המקום היחיד שבונה כרטיסים: `BuildAsync(ids)` לצ'אט, ו-`BuildCatalogAsync()` לקטלוג (D-15, ‏D-63, ‏D-76).
+- **לוגים (D-47), בלי חבילות חדשות:**
+  - `AddJsonConsole` עם scopes.
+  - ‏`HttpLogging` עם גופי הבקשה והתשובה. הוא מסתיר כל כותרת שלא הותרה במפורש, ולכן `X-Internal-Key` מוסתר אוטומטית.
+  - ‏EF Core רושם את השאילתות, עם `EnableSensitiveDataLogging` כדי שגם ערכי הפרמטרים יירשמו.
+  - הלקוחות של Cohere ו-Python רושמים במפורש כל קריאה, בלי המפתחות.
+  - ‏`RequestIdMiddleware` קורא את `X-Request-Id`, או יוצר מזהה חדש ורושם אזהרה כשהוא חסר, ופותח scope של לוג, כך שהמזהה מופיע בכל שורה.
+- **הטיפוס של `Product.Embedding`:** נקבע בכרטיס 1.2, אחרי O-04 (O-14).
+
+**למה:** כל מחלקה עושה דבר אחד, וכל אחת יושבת בשכבה שהקומפיילר אוכף (D-67).
+**נפסל:**
+- ה-Tools ב-Api: הם לוגיקה, וצריך לבדוק אותם בלי HTTP.
+- שתי מחלקות שבונות כרטיסים (צ'אט וקטלוג): שני מקומות לחישוב מחיר ותמונה.
+- ‏`ICatalogService` נפרד לקטלוג: מתודה אחת לא מצדיקה מחלקה.
+**מחליף:** את P-04.
+
+## D-72 ממשקים רק בגבולות
+**ההחלטה:** ממשק נכתב רק כשיש לו סיבה:
+- גבול מול המסד (Repositories, ‏`IDatabaseHealth`).
+- גבול מול שירות חיצוני (`IEmbeddingService`, ‏`IAiServiceClient`).
+- כמה מימושים (`ITool`).
+- המקום האחד למחיר (`IPriceCalculator`, ‏D-06), שהוא נקודת ההרחבה למבצעים.
+
+שירותי הלוגיקה (`ChatService`, ‏`ProductSearchService` וכו') נרשמים ב-DI כמחלקות רגילות.
+**למה:** פחות קבצים, ולכל ממשק יש הסבר. הבדיקות מחליפות את מה שמעבר לגבול, ולא את הלוגיקה עצמה.
+**נפסל:** ממשק לכל שירות, כמו `IService` ב-Car-Rental. ממשקים עם מימוש יחיד, שאף בדיקה לא מחליפה.
+
+## D-73 פורמט השגיאות: ProblemDetails, עם שדות החוזה
+**ההחלטה:** כל שגיאה מה-server היא `ProblemDetails`, ושדות החוזה של API.md נשארים ברמה העליונה כ-extensions:
+```json
+{ "type": "...", "title": "Bad Request", "status": 400,
+  "error": "INVALID_VALUE", "field": "color", "message": "Unknown color", "allowed": ["לבן", "שחור"] }
+```
+- ‏`GlobalExceptionHandler` ממפה: `ToolValidationException` ו-`ChatValidationException` ל-400, ‏`AiServiceUnavailableException` ל-503, וכל השאר ל-500 בלי פרטים פנימיים (ונרשם ללוג).
+- 429 של הגבלת הקצב נכתב באותו פורמט, ב-`OnRejected`.
+- ai-service מעביר את גוף ה-400 למודל כמו שהוא (SPEC §5.6), ולכן הוא לא משתנה.
+
+**למה:** מאחד את `GlobalExceptionHandler` של D-67 (ProblemDetails) עם החוזה הקיים. מי שקורא `error` או `allowed` ממשיך לקרוא אותם באותו מקום.
+**נפסל:** ‏JSON פשוט `{error, message}` בלי ProblemDetails (לא התקן של ASP.NET Core). ‏ProblemDetails בלי השדות (ה-client וה-ai-service יאבדו את הקודים).
+
+## D-74 שכבת הלוגיקה לא מכירה את המסד
+**ההחלטה:** רק `Shop.Infrastructure` (שכבת ה-DAL) ניגש למסד. ‏`Shop.Services` לא יודע אם המסד הוא SQL Server, ‏MySQL, ‏MongoDB או קובץ JSON.
+- ל-`Shop.Services` אין הפניה לשום חבילה של EF Core או של SqlClient. הקומפיילר אוכף את זה.
+- **ממשקי ה-Repository לא חושפים מושגים של מסד:** בלי `IQueryable`, ‏`DbSet`, ‏`Expression` או מחרוזות SQL. הם מקבלים אובייקטים פשוטים ומחזירים ישויות או DTOs.
+- **שאילתת חיפוש אחת:** `ICatalogRepository.SearchAsync(ProductQuery)`. ‏`ProductQuery` הוא אובייקט פשוט: `CategoryId`, ‏`AudienceId`, ‏`SizeIds`, ‏`ColorId`, ‏`ExcludeColorId`, ‏`MinPriceExclusive`, ‏`MaxPrice`, ‏`QueryVector`, ‏`Limit`.
+- **כל לוגיקת החלופות ב-Services:** `AlternativesFinder` מחליט מה להרפות ומחשב את הטווחים, ורק בונה `ProductQuery` חדש. כך הוא נבדק בלי מסד.
+- **החיפוש הווקטורי:** Services מחשב embedding (`float[]`) דרך `IEmbeddingService` ושם אותו ב-`QueryVector`. רק ה-Repository יודע איך לדרג לפיו (היום `VECTOR_DISTANCE`).
+- **פשרה מתועדת:** סינון המחיר נעשה ב-Repository מול העמודה `Price`, והמחיר המוצג מגיע מ-`PriceCalculator`. בהוספת מבצע צריך לעדכן את שניהם. זה נרשם בהערה ליד השאילתה וב-SPEC §4.4.
+
+**למה:** החלטת המשתמש: "רק ה-DAL ניגש למסד. ה-BL לא יודע עליו כלום." החלפת מסד = מימוש חדש ב-Infrastructure, בלי שינוי ב-Services.
+**נפסל:**
+- מתודה ב-Repository לכל סוג חלופה (`FindNearbySizeAsync` וכו'): הלוגיקה עוברת ל-DAL, ולא נבדקת בלי מסד.
+- ‏`Expression<Func<Product, decimal>>` אחד למחיר, לסינון ולהצגה: מעביר ל-DAL ביטוי של LINQ, כלומר מושג של EF.
+
+## D-75 ‏`/health` ב-server
+**ההחלטה:** ‏`HealthController` קורא ל-`IDatabaseHealth.CanConnectAsync()`, ומחזיר 200 `{status: "ok"}` או 503. המימוש (`DatabaseHealth`) יושב ב-Infrastructure.
+**למה:** Api לא נוגע ב-`AppDbContext` (D-67), והקוד מפורש.
+**נפסל:** ‏Health Checks המובנים של ASP.NET Core: פחות מפורשים, ודורשים חבילה לבדיקת EF.
+
+## D-76 ‏`GET /api/products`
+**ההחלטה:** ‏`ProductsController` קורא ל-`ProductCardBuilder.BuildCatalogAsync()`, ומחזיר את **כל** המוצרים, בלי עימוד.
+- המבנה זהה ל-`products` בתשובת `/api/chat` (`ProductCardDto`).
+- המחיר לפי D-06, והתמונה לפי D-05.
+- בלי הגבלת קצב, כי אין בו קריאה ל-LLM.
+
+**למה:**
+- רכיב `ProductCard` אחד ב-client (D-64), ולכן מבנה אחד.
+- מקום אחד שבונה כרטיסים, כך שמבצע ישתנה גם בקטלוג וגם בצ'אט.
+- הגבלת הקצב (D-20) מגינה על עלות ה-LLM, ופה אין LLM.
+- כ-30 מוצרים (O-01): עימוד מיותר בגודל הזה.
+
+**נפסל:** עימוד. מבנה נפרד לקטלוג. הגבלת קצב.
+**שיפור עתידי:** עימוד וסינון בקטלוג, כשהוא יגדל.
+**מחליף:** את P-28.
+
+## D-77 רישום ב-DI ומשך החיים
+**ההחלטה:**
+
+| שירות | משך חיים | למה |
+|-------|-----------|-----|
+| `AppDbContext` | Scoped | אחד לכל בקשה. ברירת המחדל של `AddDbContext` |
+| Repositories, ‏`DatabaseHealth` | Scoped | תלויים ב-`AppDbContext` |
+| `ChatService`, ‏`ProductSearchService`, ‏`AlternativesFinder`, ‏`CatalogValueResolver`, ‏`FacetsService`, ‏`SettingsService`, ‏`ProductCardBuilder` | Scoped | תלויים ב-Repositories. ה-resolver גם מחזיק את טבלאות העזר למשך בקשה אחת |
+| כל `ITool` (רישום נפרד לכל אחד), ‏`ToolRegistry` | Scoped | ‏`ToolRegistry` מקבל `IEnumerable<ITool>`. ‏Tool חדש = שורת רישום אחת |
+| `PriceCalculator`, ‏`ImageSelector` | Singleton | בלי מצב ובלי תלויות |
+| `CohereEmbeddingService`, ‏`AiServiceClient` | Transient, דרך `AddHttpClient<I, T>()` | ה-factory מנהל את החיבורים. אסור להחזיק אותם בתוך Singleton |
+| `ChatOptions`, ‏`CohereOptions`, ‏`AiServiceOptions` | Singleton, דרך `IOptions<T>` | נקבעים בעלייה ממשתני סביבה |
+| `GlobalExceptionHandler`, ה-middleware | Singleton (ברירת המחדל של המסגרת) | בלי מצב |
+| `SeedDataLoader` | Scoped, ומורץ ב-`Program.cs` בתוך `CreateScope()` | צריך `AppDbContext` |
+
+- **`AddInfrastructure()`** (ב-Infrastructure): ‏EF, ‏Repositories, ‏`DatabaseHealth` והלקוחות.
+- **`Program.cs`:** השירותים, ה-Tools, ‏CORS, הגבלת הקצב, ‏Forwarded Headers והלוגים.
+
+**למה:** כלל אצבע אחד: מי שתלוי במסד הוא Scoped, מי שבלי מצב הוא Singleton, ולקוחות HTTP דרך ה-factory.
+**נפסל:** הכול Scoped (מסתיר את ההבדל ולא מסביר אותו). ‏`HttpClient` שנוצר ידנית (מיצוי חיבורים).
+
+## D-78 בדיקות ב-server
+**ההחלטה:**
+- **`Shop.Services.Tests`:** בדיקות יחידה עם Repositories מדומים (מחלקות fake כתובות ביד, בלי ספריית mocking): החיפוש, החלופות, ה-resolver, ה-Tools, בדיקת סנכרון הסכמות (D-12), ‏`ChatService`, ‏`PriceCalculator` ו-`ImageSelector`. רצות כברירת מחדל.
+- **`Shop.Infrastructure.Tests`:** כמה בדיקות לשאילתת החיפוש, מול SQL Server בקונטיינר של docker compose. מסומנות `[Trait("Category", "Integration")]`, ולא רצות כברירת מחדל (`dotnet test --filter "Category!=Integration"`).
+
+**למה:** ה-fakes בודקים את הלוגיקה, אבל לא את השאילתה עצמה. השאילתה היא הלב של המערכת.
+**נפסל:** ‏EF InMemory (לא תומך ב-`VECTOR_DISTANCE`, ומתנהג אחרת מ-SQL Server). ספריית mocking (חבילה נוספת. ‏fake כתוב ביד ברור יותר).
+
+## D-79 שמות, ו-`server/CLAUDE.md`
+**ההחלטה:**
+- הסיומת `Dto`, לפי המוסכמה של C# (ולא `DTO` כמו ב-Car-Rental).
+- התיקיות ב-Infrastructure: `Data`, ‏`Repositories`, ‏`Clients`, ‏`Options`, ‏`Extensions`. ב-Api: `Controllers`, ‏`Handlers`, ‏`Middleware`. שגיאות הכתיב של Car-Rental (`Handllers`, ‏`Extentions`) תוקנו.
+- ‏`server/CLAUDE.md` נכתב בכרטיס הזה, כמו `ai-service/CLAUDE.md` (D-60).

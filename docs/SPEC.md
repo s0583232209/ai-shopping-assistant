@@ -56,7 +56,7 @@
 
 ---
 
-## 3. מבנה המאגר *(P-01)*
+## 3. מבנה המאגר *(P-01. ‏server לפי D-71)*
 
 ```
 /
@@ -65,19 +65,37 @@
 ├── docker-compose.yml             # sqlserver, backend, ai-service, client
 ├── .env.example                   # כל משתני הסביבה, בלי ערכים אמיתיים
 ├── docs/                          # התיקייה הזו
-├── server/                        # .NET (D-27). four projects (D-67); breakdown in card 0.4
-│   ├── Shop.Api/
-│   │   ├── Controllers/           # ChatController, ToolsController, HealthController
-│   │   ├── Chat/                  # ChatService, ChatHistoryStore, ProductCardBuilder, AiServiceClient
-│   │   ├── Tools/                 # ITool, ToolRegistry, SearchProductsTool, GetProductDetailsTool, Inputs
-│   │   ├── Catalog/               # ProductSearchService, AlternativesFinder, CatalogValueResolver,
-│   │   │                          # FacetsService, PriceCalculator, ImageSelector
-│   │   ├── Settings/              # ISettingsService, SettingsService
-│   │   ├── Embeddings/            # IEmbeddingService, CohereEmbeddingService
-│   │   ├── Data/                  # AppDbContext, Entities/, Migrations/, SeedDataLoader, SeedData.json
-│   │   ├── Infrastructure/        # InternalKeyMiddleware, error mapping
+├── server/                        # .NET (D-27). four projects (D-67, D-71)
+│   ├── CLAUDE.md                  # layer rules (D-79)
+│   ├── Shop.slnx
+│   ├── Shop.Domain/               # entities only, no EF (D-66)
+│   │   └── Entities/              # Category, Audience, Color, Size, Product, ProductVariant,
+│   │                              # ProductImage, StoreSetting, ChatMessage
+│   ├── Shop.Services/             # logic; knows nothing about the database (D-74)
+│   │   ├── Interfaces/            # ICatalogRepository, IChatHistoryRepository, ISettingsRepository,
+│   │   │                          # IEmbeddingService, IAiServiceClient, IDatabaseHealth, ITool, IPriceCalculator
+│   │   ├── Classes/               # ChatService, ProductCardBuilder, ProductSearchService, AlternativesFinder,
+│   │   │                          # CatalogValueResolver, FacetsService, SettingsService,
+│   │   │                          # PriceCalculator, ImageSelector, ToolRegistry
+│   │   ├── Tools/                 # SearchProductsTool(+Input), GetProductDetailsTool(+Input)
+│   │   ├── DTOs/                  # request/response records, ProductQuery, CatalogLookups, AlternativeSettings
+│   │   ├── Exceptions/            # ToolValidationException, ChatValidationException, AiServiceUnavailableException
+│   │   ├── Options/ChatOptions.cs
+│   │   └── ErrorMessages.cs       # fixed Hebrew texts
+│   ├── Shop.Infrastructure/       # the DAL + external clients
+│   │   ├── Data/                  # AppDbContext, Configurations/, Migrations/,
+│   │   │                          # SeedDataLoader, SeedDataFile, SeedData.json
+│   │   ├── Repositories/          # CatalogRepository, ChatHistoryRepository, SettingsRepository, DatabaseHealth
+│   │   ├── Clients/               # CohereEmbeddingService, AiServiceClient
+│   │   ├── Options/               # CohereOptions, AiServiceOptions
+│   │   └── Extensions/DependencyInjection.cs   # AddInfrastructure()
+│   ├── Shop.Api/                  # HTTP only
+│   │   ├── Controllers/           # ChatController, ProductsController, ToolsController, HealthController
+│   │   ├── Handlers/GlobalExceptionHandler.cs
+│   │   ├── Middleware/            # RequestIdMiddleware, InternalKeyMiddleware
 │   │   └── Program.cs
-│   └── Shop.Api.Tests/            # xUnit
+│   ├── Shop.Services.Tests/       # xUnit, hand-written fakes (D-78)
+│   └── Shop.Infrastructure.Tests/ # xUnit vs SQL Server container, Category=Integration (D-78)
 ├── ai-service/                    # D-50 (approved)
 │   ├── CLAUDE.md                  # layer rules (D-60)
 │   ├── app/
@@ -104,41 +122,80 @@
 
 ---
 
-## 4. ‏.NET Backend
+## 4. ‏.NET Backend (D-66 עד D-79)
 
-> **שימו לב:** הסעיף הזה נכתב לפני D-67, ובו פרויקט אחד (`Shop.Api`). המבנה הנכון הוא ארבעה פרויקטים, ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure ו-Shop.Api (D-66 עד D-69). את הסידור המלא לפי הפרויקטים עושים בכרטיס 0.4. עד אז, שמות המחלקות כאן הם הצעה (P-04).
+> הפירוק אושר בכרטיס 0.4 (D-71). הכללים של השכבה ב-`server/CLAUDE.md`.
 
-### 4.1 תצורה *(P-02, ‏P-06)*
+### 4.0 מבנה ותלויות (D-67, ‏D-71, ‏D-74)
+- ארבעה פרויקטים. העץ המלא בסעיף 3 וב-D-71.
+- **ההפניות בין הפרויקטים** הן האכיפה היחידה, והקומפיילר לא מאפשר תלות בלי הפניה:
+
+```
+Shop.Api  ──►  Shop.Services  ──►  Shop.Domain
+    │                ▲
+    └──► Shop.Infrastructure ──┘
+```
+
+- **העיקרון המרכזי (D-74):** רק `Shop.Infrastructure` ניגש למסד. ‏`Shop.Services` לא יודע איזה מסד יש מתחת, ואין לו הפניה ל-EF Core או ל-SqlClient. ממשקי ה-Repository לא חושפים `IQueryable`, ‏`DbSet`, ‏`Expression` או SQL.
+- **ממשקים רק בגבולות (D-72):** מסד, שירותים חיצוניים, ‏`ITool` ו-`IPriceCalculator`. שירותי הלוגיקה הם מחלקות רגילות.
+
+### 4.1 תצורה (D-28, ‏D-29, ‏D-32)
 - ‏.NET 10, ‏ASP.NET Core עם Controllers, ‏EF Core עבור SQL Server.
 - כל התצורה מגיעה ממשתני סביבה (טבלה בסעיף 8). אין סודות בקוד או ב-`appsettings.json`.
 - **CORS** פתוח רק למקור של Angular *(P-10)*.
-- **הגבלת קצב** עם ה-rate limiter המובנה: מדיניות fixed-window של 20 בקשות בדקה לכל כתובת IP, רק על `/api/chat` (D-20). כשחורגים מוחזר 429 *(P-12)*.
-  - **הערה ל-Cloud Run:** את ה-IP של הלקוח צריך לקרוא מ-`X-Forwarded-For`, כלומר להפעיל Forwarded Headers.
+- **הגבלת קצב** עם ה-rate limiter המובנה: fixed-window של 20 בקשות בדקה לכל כתובת IP, רק על `/api/chat` (D-20). כשחורגים מוחזר 429 בפורמט של D-73 *(הנוסח P-12, ‏P-16)*.
+  - **ב-Cloud Run:** את ה-IP של הלקוח קוראים מ-`X-Forwarded-For`, כלומר מפעילים Forwarded Headers.
+- **חבילות** (כל אחת באישור, בכרטיס שבו היא נדרשת): `Microsoft.EntityFrameworkCore.SqlServer` ו-`Microsoft.EntityFrameworkCore.Design` ב-Infrastructure, ו-xUnit בפרויקטי הבדיקות. בלי AutoMapper, בלי MediatR (D-68) ובלי ספריית mocking (D-78).
 
-### 4.2 נתונים (D-04, ‏D-05, ‏D-11, ‏D-17)
-- הישויות והאילוצים מופיעים ב-[ARCHITECTURE.md §3](ARCHITECTURE.md#3-מודל-נתונים-er).
-- **VECTOR:** הממד נקבע לפי O-05. דרך המיפוי ב-EF Core נקבעת לפי O-04. אם אין תמיכה ישירה, השאילתה הווקטורית נכתבת ב-SQL גולמי, ושאר הקוד נשאר ב-LINQ.
-- **`StoreSettings`** מאוכלסת מתוך `SeedData.json` *(מפתחות לפי P-17)*.
+### 4.2 ‏Shop.Domain (D-04, ‏D-05, ‏D-17, ‏D-66)
+- תיקייה אחת, `Entities/`: ‏`Category`, ‏`Audience`, ‏`Color`, ‏`Size` (עם `SortOrder`), ‏`Product`, ‏`ProductVariant`, ‏`ProductImage`, ‏`StoreSetting`, ‏`ChatMessage`.
+- מחלקות C# רגילות, עם navigation properties (למשל `Product.Variants`, ‏`ProductVariant.Size`). **בלי attributes ובלי לוגיקה.**
+- **הטיפוס של `Product.Embedding`:** נקבע בכרטיס 1.2, אחרי O-04 (O-14). אם EF Core ידרוש `SqlVector<float>`, ‏Domain יהיה תלוי ב-SqlClient, וזה סותר את D-66.
 
-### 4.3 טעינת נתוני דמו (D-07, ‏P-14)
-`SeedDataLoader.RunAsync()` רץ ב-`Program.cs` לפני `app.Run()`:
-1. ‏`Database.MigrateAsync()`.
-2. אם `Products` לא ריקה, יוצאים.
-3. קוראים את `SeedData.json`. הפורמט מופיע בסעיף 11.
-4. מכניסים את טבלאות העזר ואת `StoreSettings`.
-5. ממפים את השמות במוצרים למזהים. **שם לא מוכר זורק חריגה עם הודעה ברורה, והשרת לא עולה.**
-6. מחשבים embeddings לכל המוצרים בקריאה אחת (batch) ל-Cohere *(P-13: שם, תיאור, קטגוריה וקהל)*.
-7. מכניסים Products, ‏ProductVariants ו-ProductImages, בטרנזקציה אחת.
+### 4.3 ‏Shop.Services: הממשקים (D-41, ‏D-72, ‏D-74)
 
-### 4.4 ‏`IPriceCalculator`: המקום האחד למחיר (D-06)
-- `decimal GetDisplayPrice(Product p)` מחזיר בשלב הזה את `p.Price`.
-- **כל** מחיר שיוצא מ-.NET עובר דרכו: פלט שני ה-Tools, הכרטיסים וחישוב `overBy` בחלופות.
-- **סינון המחיר ב-SQL** משתמש כרגע בעמודה `Price`. בהוספת מבצע, יש לעדכן גם את תנאי הסינון. זה מתועד בהערה ליד השאילתה, כדי שלא ייווצר מקום שני בלי שמישהו ישים לב. *(P: אפשרות מתקדמת יותר היא `Expression<Func<Product, decimal>>` אחד שמשמש גם לסינון וגם להצגה. נחליט במימוש.)*
-
-### 4.5 ה-Tools (D-10, ‏D-12)
-
-**`ITool`**
 ```csharp
+// גבול מול המסד: רק אובייקטים פשוטים נכנסים ויוצאים
+public interface ICatalogRepository
+{
+    Task<CatalogLookups> GetLookupsAsync(CancellationToken ct);            // categories, audiences, colors, sizes
+    Task<List<Product>> SearchAsync(ProductQuery query, CancellationToken ct); // the one search query
+    Task<Product?> GetDetailsAsync(int productId, CancellationToken ct);   // with all variants (stock 0 included)
+    Task<List<Product>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct); // for chat cards
+    Task<List<Product>> GetAllAsync(CancellationToken ct);                 // for the catalog page
+}
+
+public interface IChatHistoryRepository
+{
+    Task<List<ChatMessage>> GetRecentAsync(Guid sessionId, int count, CancellationToken ct); // oldest first
+    Task AddAsync(ChatMessage userMessage, ChatMessage assistantMessage, CancellationToken ct); // one save
+}
+
+public interface ISettingsRepository
+{
+    Task<List<StoreSetting>> GetAllAsync(CancellationToken ct);
+}
+
+public interface IDatabaseHealth
+{
+    Task<bool> CanConnectAsync(CancellationToken ct);
+}
+
+// גבול מול שירותים חיצוניים
+public interface IEmbeddingService
+{
+    Task<List<float[]>> EmbedDocumentsAsync(IReadOnlyList<string> texts, CancellationToken ct);
+    Task<float[]> EmbedQueryAsync(string text, CancellationToken ct);
+}
+
+public interface IAiServiceClient
+{
+    // throws AiServiceUnavailableException on network error, timeout or 5xx (D-34)
+    Task<AiChatResultDto> ChatAsync(List<HistoryMessageDto> history, string message,
+                                    string requestId, CancellationToken ct);
+}
+
+// כמה מימושים
 public interface ITool
 {
     string Name { get; }               // "search_products"
@@ -147,84 +204,198 @@ public interface ITool
     Type InputType { get; }            // used by the schema-sync unit test
     Task<object> ExecuteAsync(JsonElement input, CancellationToken ct);
 }
-```
-- **`ToolRegistry`** מקבל את כל ה-`ITool` דרך DI. הוא מחזיר את רשימת הסכמות, ומריץ Tool לפי שם. שם לא מוכר מחזיר 404.
-- **הוספת Tool חדש** = מחלקה אחת שמממשת `ITool`, ורישום אחד ב-DI. ‏Python לא משתנה (D-12). זה התרגול לראיון (סעיף 12).
 
-**`SearchProductsTool`**
+// המקום האחד למחיר (D-06)
+public interface IPriceCalculator
+{
+    decimal GetDisplayPrice(Product product);
+}
+```
+
+**`ProductQuery`** (D-74) הוא הקלט היחיד של החיפוש. הוא מתאר **מה** מחפשים, ולא **איך**:
+```csharp
+public record ProductQuery(
+    int? CategoryId, int? AudienceId,
+    IReadOnlyList<int>? SizeIds,       // null = any size. alternatives pass the nearby sizes
+    int? ColorId, int? ExcludeColorId, // ExcludeColorId is used by OTHER_COLOR
+    decimal? MinPriceExclusive, decimal? MaxPrice, // MinPriceExclusive is used by PRICE_ABOVE_MAX
+    float[]? QueryVector,              // null = order by price
+    int Limit);
+```
+
+### 4.4 ‏Shop.Services: המחלקות
+
+**`PriceCalculator : IPriceCalculator`** (D-06)
+- `GetDisplayPrice(p)` מחזיר בשלב הזה את `p.Price`.
+- **כל** מחיר שיוצא מה-server עובר דרכו: פלט שני ה-Tools, הכרטיסים וחישוב `overBy` בחלופות.
+- **פשרה מתועדת (D-74):** סינון המחיר נעשה ב-Repository מול העמודה `Price`. בהוספת מבצע צריך לעדכן גם את `PriceCalculator` וגם את תנאי הסינון ב-`CatalogRepository`. זה כתוב בהערה בשני המקומות.
+
+**`ImageSelector`** (D-05): `Select(images, colorId)` מחזיר תמונה לפי צבע אם יש, ואחרת את התמונה הכללית.
+
+**`CatalogValueResolver`** (D-04, ‏D-13)
+- בקריאה הראשונה בבקשה טוען את `GetLookupsAsync()`, ומחזיק את התוצאה עד סוף הבקשה (Scoped).
+- `ResolveCategoryIdAsync`, ‏`ResolveAudienceIdAsync`, ‏`ResolveColorIdAsync`, ‏`ResolveSizeAsync` (מחזיר את ה-`Size`, כולל `SortOrder`).
+- ערך לא מוכר זורק `ToolValidationException(INVALID_VALUE, field, allowed)`.
+
+**`FacetsService`** (D-09): `GetAsync()` מחזיר `FacetsDto`. המידות לפי `SortOrder`, והשאר לפי שם *(P)*.
+
+**`SettingsService`** (D-11, ‏P-17): `GetAlternativeSettingsAsync()` קורא את `ISettingsRepository` **בכל** חיפוש, ומחזיר `AlternativeSettings(PriceTolerancePercent, SizeStep, PerType)`. מפתח חסר או ערך לא תקין זורק חריגה, כלומר 500, כי זו תקלת תצורה.
+
+**`ToolRegistry`** (D-12)
+- מקבל את כל ה-`ITool` דרך DI (`IEnumerable<ITool>`).
+- `GetSchemas()` מחזיר `List<ToolSchemaDto>`, ‏`Exists(name)`, ו-`ExecuteAsync(name, input)`.
+- ‏`JsonException` בפענוח הקלט מתורגמת ל-`ToolValidationException(INVALID_VALUE)`.
+
+**`SearchProductsTool : ITool`** (D-10)
 - **קלט:** `SearchProductsInput(string? Category, string? Audience, string? Size, string? Color, decimal? MaxPrice, string? Text, string[]? Strict, int? Limit)`.
 - **שלבים:**
-  1. ולידציה של `Strict` (רק `size`, ‏`price`, ‏`color`) ושל `Limit` (1 עד 10, ברירת מחדל 5, *P-08*).
-  2. ‏`CatalogValueResolver` מתרגם שמות למזהים. ערך לא מוכר זורק `ToolValidationException(INVALID_VALUE, field, allowed)`.
-  3. ‏`ProductSearchService.SearchAsync(criteria)`.
+  1. ולידציה של `Strict` (רק `size`, ‏`price`, ‏`color`, אחרת `INVALID_STRICT`) ושל `Limit` (1 עד 10, ברירת מחדל 5, *P-08*).
+  2. קריאה ל-`ProductSearchService.SearchAsync(input)`.
 - **תיאור למודל (טיוטה, P-15):**
   > Search the store catalog. Use exact values from the valid-values list in the system prompt. Only products with stock > 0 for the requested size/color are returned. Put constraints the customer insisted on in `strict`. If there are no matches, `alternatives` explains what was relaxed.
 
-**`ProductSearchService.SearchAsync`**: שאילתה אחת, בפסאודו-SQL:
+**`ProductSearchService`** (D-08, ‏D-11)
+1. ‏`CatalogValueResolver` מתרגם שמות למזהים.
+2. ‏`IEmbeddingService.EmbedQueryAsync(text)` **רק** כשנשלח `Text` (P-14).
+3. בונה `ProductQuery` וקורא ל-`ICatalogRepository.SearchAsync`.
+4. אם אין שורות, קורא ל-`AlternativesFinder.FindAsync` (סעיף 4.5).
+5. ממפה ל-`SearchResultDto`: לכל מוצר `availableSizes` ו-`availableColors` (רק מלאי גדול מ-0), והמחיר דרך `IPriceCalculator`. תמיד `checkedAt = DateTime.UtcNow`.
+
+**`GetProductDetailsTool : ITool`** (D-10)
+- **קלט:** `GetProductDetailsInput(int? ProductId)`. חסר: `MISSING_FIELD`. לא קיים: `NOT_FOUND`.
+- קורא ל-`ICatalogRepository.GetDetailsAsync`, ומחזיר `ProductDetailsDto`: פרטים, מחיר דרך `IPriceCalculator`, ‏`variants` (כולל מלאי 0, כדי שהמודל יוכל לומר "אזל") ו-`checkedAt`. הפורמט ב-[API.md](API.md).
+
+**`ChatService`** (D-15, ‏D-17, ‏D-20, ‏D-34, ‏D-35)
+`HandleAsync(ChatRequestDto request, string requestId)`:
+1. ולידציה: `sessionId` הוא UUID, ו-`message` באורך 1 עד `MaxMessageLength` (500) אחרי חיתוך רווחים. אחרת `ChatValidationException` (`INVALID_REQUEST` או `MESSAGE_TOO_LONG`).
+2. ‏`IChatHistoryRepository.GetRecentAsync(sessionId, HistoryLimit)`: עד 10 הודעות (D-17), מהישנה לחדשה.
+3. ‏`IAiServiceClient.ChatAsync(history, message, requestId)`. כשל זורק `AiServiceUnavailableException`, כלומר 503 `AI_UNAVAILABLE`, ולא נשמר דבר.
+4. שמירת הודעת המשתמש ו-`replyWithMarkers` כהודעת העוזר, גם כש-`outcome` אינו `ok` (D-35).
+5. ‏`ProductCardBuilder.BuildAsync(productIds)`.
+6. מחזיר `ChatResponseDto(reply, products)`.
+
+**`ProductCardBuilder`** (D-05, ‏D-06, ‏D-15, ‏D-76): המקום היחיד שבונה כרטיסים.
+- `BuildAsync(ids)`: ‏`GetByIdsAsync`, והכרטיסים לפי סדר ה-`ids`.
+- `BuildCatalogAsync()`: ‏`GetAllAsync`, כל המוצרים, בלי עימוד.
+- בשניהם: מחיר דרך `IPriceCalculator`, תמונה דרך `ImageSelector` (עם `colorId = null`, כי כרגע יש רק תמונות כלליות), ומידות וצבעים עם מלאי גדול מ-0.
+
+**`ErrorMessages`:** הנוסחים הקבועים בעברית שה-server מחזיר (סעיף 7).
+
+### 4.5 ‏`AlternativesFinder` (D-11, ‏D-74, ‏P-17, ‏P-18)
+- **הגדרות:** `SettingsService.GetAlternativeSettingsAsync()`, **בכל** חיפוש. כך שינוי במסד נכנס לתוקף מיד.
+- **לא ניגש למסד בעצמו.** הוא מחליט מה להרפות, מחשב טווחים, ובונה `ProductQuery` חדש לכל ניסיון. ה-Repository רק מריץ.
+- **שלושה ניסיונות**, כל אחד מרפה תנאי אחד, וכל אחד מדולג אם התנאי לא נשלח או מופיע ב-`strict`:
+
+| reason | מה מורפה | איך זה נראה ב-`ProductQuery` | מה נשאר |
+|--------|----------|-------------------------------|---------|
+| `SIZE_NEARBY` | מידה ב-`SortOrder` בטווח ±`SizeStep` (לא כולל המידה המבוקשת) | `SizeIds` = המידות הסמוכות (מתוך `CatalogLookups`) | כל השאר, כולל צבע ומחיר |
+| `PRICE_ABOVE_MAX` | מחיר בין `maxPrice` ל-`maxPrice × (1 + tolerance/100)`. בפלט `overBy` | `MinPriceExclusive = maxPrice`, ‏`MaxPrice` = התקרה החדשה | כל השאר |
+| `OTHER_COLOR` | צבע שונה מהמבוקש | `ColorId = null`, ‏`ExcludeColorId` = הצבע המבוקש | כל השאר, כולל מידה ומחיר |
+
+- קטגוריה וקהל נשמרים תמיד, ומלאי גדול מ-0 נדרש תמיד.
+- מכל סוג לוקחים עד `PerType` תוצאות (`Limit = PerType`), לפי סדר המחיר *(P)*.
+- **מקרה קצה:** מוצר יכול להופיע בשני סוגים (למשל גם `SIZE_NEARBY` וגם `OTHER_COLOR`). זה תקין, כי כל חלופה מסבירה ויתור אחר.
+- כל חלופה שחושבה נרשמת בלוג, עם קוד ה-`reason` (D-47).
+
+### 4.6 ‏Shop.Infrastructure (D-07, ‏D-32, ‏D-66, ‏D-74)
+
+**`Data/`**
+- **`AppDbContext`:** ‏`DbSet` לכל ישות. ‏`OnModelCreating` רק מפעיל את ה-configurations.
+- **`Configurations/`:** ‏`IEntityTypeConfiguration` לכל ישות: מפתחות, אינדקסים, ‏UNIQUE, ‏CHECK ו-VECTOR (D-66). האילוצים ב-[ARCHITECTURE.md §3](ARCHITECTURE.md#3-מודל-נתונים-er).
+- **`Migrations/`:** נוצרות עם `dotnet ef`.
+- **`SeedDataLoader.RunAsync()`** (D-07, ‏P-13, ‏P-14): רץ ב-`Program.cs` לפני `app.Run()`:
+  1. ‏`Database.MigrateAsync()`.
+  2. אם `Products` לא ריקה, יוצאים.
+  3. קוראים את `SeedData.json` לתוך `SeedDataFile`. הפורמט בסעיף 11.
+  4. מכניסים את טבלאות העזר ואת `StoreSettings`.
+  5. ממפים את השמות במוצרים למזהים. **שם לא מוכר זורק חריגה עם הודעה ברורה, והשרת לא עולה.**
+  6. מחשבים embeddings לכל המוצרים בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync` *(P-13: שם, תיאור, קטגוריה וקהל)*.
+  7. מכניסים Products, ‏ProductVariants ו-ProductImages, בטרנזקציה אחת.
+
+**`Repositories/`**
+- **`CatalogRepository : ICatalogRepository`**. השאילתה של `SearchAsync`, בפסאודו-SQL:
 ```sql
 SELECT TOP (@limit) p.*
 FROM Products p
 WHERE (@categoryId IS NULL OR p.CategoryId = @categoryId)
   AND (@audienceId IS NULL OR p.AudienceId = @audienceId)
-  AND (@maxPrice   IS NULL OR p.Price <= @maxPrice)        -- see 4.4 note
+  AND (@maxPrice   IS NULL OR p.Price <= @maxPrice)          -- see 4.4 price note
+  AND (@minPriceEx IS NULL OR p.Price >  @minPriceEx)
   AND EXISTS (SELECT 1 FROM ProductVariants v
               WHERE v.ProductId = p.Id AND v.Stock > 0
-                AND (@sizeId  IS NULL OR v.SizeId  = @sizeId)
-                AND (@colorId IS NULL OR v.ColorId = @colorId))
+                AND (@sizeIds IS NULL OR v.SizeId IN (@sizeIds))
+                AND (@colorId IS NULL OR v.ColorId = @colorId)
+                AND (@excludeColorId IS NULL OR v.ColorId <> @excludeColorId))
 ORDER BY
   CASE WHEN @queryVector IS NULL THEN 0
        ELSE VECTOR_DISTANCE('cosine', p.Embedding, @queryVector) END,
-  p.Price                                                  -- P: default order
+  p.Price                                                    -- P: default order
 ```
-- ‏`@queryVector` מחושב ב-`IEmbeddingService.EmbedQueryAsync(text)` **רק** כשנשלח `Text` (D-08, ‏P-14).
-- **בפלט:** `availableSizes` ו-`availableColors` לכל מוצר, רק עם מלאי גדול מ-0, והמחיר דרך `IPriceCalculator`.
-- אם אין שורות, `AlternativesFinder.FindAsync` (סעיף 4.6).
-- תמיד מוחזר `checkedAt = DateTime.UtcNow`.
+  - LINQ, חוץ מהדירוג הווקטורי אם EF Core לא יתמוך בו ישירות (O-04). אז רק השאילתה הזו נכתבת ב-SQL גולמי, ורק בתוך הקובץ הזה (D-32).
+  - השאילתה טוענת גם את הווריאנטים (עם המידה והצבע), כדי ש-Services יחשב `availableSizes` ו-`availableColors` בלי שאילתה נוספת.
+- **`ChatHistoryRepository`**, ‏**`SettingsRepository`**, ‏**`DatabaseHealth`** (`Database.CanConnectAsync()`, ‏D-75).
 
-**`GetProductDetailsTool`**
-- **קלט:** `GetProductDetailsInput(int ProductId)`.
-- מוצר לא קיים זורק `ToolValidationException(NOT_FOUND, "productId")`.
-- **פלט:** פרטי המוצר, `variants` (כולל מלאי 0, כדי שהמודל יוכל לומר "אזל") ו-`checkedAt`. הפורמט ב-[API.md](API.md).
+**`Clients/`** (typed `HttpClient`, ‏D-77)
+- **`CohereEmbeddingService : IEmbeddingService`** (D-08, ‏O-05): כל קריאה נרשמת בלוג (מספר הטקסטים, המודל, משך הזמן), בלי המפתח.
+- **`AiServiceClient : IAiServiceClient`** (D-19, ‏D-34): ‏`POST /chat` עם `X-Internal-Key` ו-`X-Request-Id`. רשת, timeout או 5xx זורקים `AiServiceUnavailableException`. הגוף נרשם בלוג.
 
-### 4.6 ‏`AlternativesFinder` (D-11, ‏P-17, ‏P-18)
-- **הגדרות:** `ISettingsService.GetAlternativeSettingsAsync()` מחזיר `(PriceTolerancePercent, SizeStep, PerType)`, ונקרא **בכל** חיפוש. כך שינוי במסד נכנס לתוקף מיד.
-- **שלושה ניסיונות**, כל אחד מרפה תנאי אחד, וכל אחד מדולג אם התנאי לא נשלח או מופיע ב-`strict`:
+**`Extensions/DependencyInjection.AddInfrastructure(configuration)`:** ‏`AddDbContext` (עם `EnableSensitiveDataLogging`, ‏D-71), ה-Repositories, ‏`DatabaseHealth`, ‏`AddHttpClient` לשני הלקוחות, וה-Options שלהם.
 
-| reason | מה מורפה | מה נשאר |
-|--------|----------|---------|
-| `SIZE_NEARBY` | מידה ב-`SortOrder` בטווח ±`SizeStep` (לא כולל המידה המבוקשת) | כל השאר, כולל צבע ומחיר |
-| `PRICE_ABOVE_MAX` | מחיר בין `maxPrice` ל-`maxPrice × (1 + tolerance/100)`. בפלט `overBy` | כל השאר |
-| `OTHER_COLOR` | צבע שונה מהמבוקש | כל השאר, כולל מידה ומחיר |
+### 4.7 ‏Shop.Api (D-19, ‏D-29, ‏D-73, ‏D-75, ‏D-76)
 
-- קטגוריה וקהל נשמרים תמיד, ומלאי גדול מ-0 נדרש תמיד.
-- מכל סוג לוקחים עד `PerType` תוצאות, לפי סדר המחיר *(P)*.
-- **מקרה קצה:** מוצר יכול להופיע בשני סוגים (למשל גם `SIZE_NEARBY` וגם `OTHER_COLOR`). זה תקין, כי כל חלופה מסבירה ויתור אחר.
+**Controllers** (דקים: מקבלים, קוראים לשירות אחד, מחזירים)
 
-### 4.7 ‏`/api/chat`: ‏`ChatService.HandleAsync` (D-15, ‏D-17, ‏D-20)
-1. ולידציה: `sessionId` הוא UUID, ו-`message` באורך 1 עד 500 אחרי חיתוך רווחים. אחרת 400.
-2. ‏`ChatHistoryStore.GetRecentAsync(sessionId, HistoryLimit)`: עד 10 הודעות (D-17), מהישנה לחדשה.
-3. ‏`IAiServiceClient.ChatAsync(history, message)` עם `X-Internal-Key`. כישלון או 5xx מחזירים 503 `AI_UNAVAILABLE` *(P-16)*.
-4. שמירת הודעת המשתמש ושמירת `replyWithMarkers` כהודעת העוזר.
-   - *(P)*: שומרים גם כש-`outcome` אינו `ok`, כדי שההיסטוריה תשקף את מה שהלקוח ראה.
-5. ‏`ProductCardBuilder.BuildAsync(productIds)`: שליפה מהמסד, מחיר דרך `IPriceCalculator`, תמונה דרך `ImageSelector` (עם `colorId = null`, כי כרגע יש רק תמונות כלליות, D-05), ומידות וצבעים זמינים. הכרטיסים לפי סדר `productIds`.
-6. החזרת `{ reply, products }`.
+| Controller | נתיב | קורא ל- |
+|------------|------|---------|
+| `ChatController` | `POST /api/chat` (עם הגבלת קצב) | `ChatService.HandleAsync(request, HttpContext.TraceIdentifier)` |
+| `ProductsController` | `GET /api/products` | `ProductCardBuilder.BuildCatalogAsync()` |
+| `ToolsController` | `GET /tools/schema`, ‏`GET /tools/facets`, ‏`POST /tools/{name}` | `ToolRegistry`, ‏`FacetsService`. שם לא מוכר מחזיר 404 |
+| `HealthController` | `GET /health` | `IDatabaseHealth.CanConnectAsync()`: ‏200 `{status: "ok"}` או 503 |
 
-### 4.8 ‏`/tools/*` (D-12, ‏D-13, ‏D-19)
-- ‏`InternalKeyMiddleware`: לכל נתיב שמתחיל ב-`/tools`, בודק את `X-Internal-Key` מול `INTERNAL_API_KEY`, בהשוואה בזמן קבוע (`CryptographicOperations.FixedTimeEquals`). אם לא תואם, 401.
-- ‏`ToolsController.ExecuteAsync`: ‏`ToolValidationException` מתורגמת ל-400 עם `{error, field, message, allowed}`. כל חריגה אחרת מחזירה 500 **בלי פרטים פנימיים**, ונרשמת ללוג.
-- ‏`GET /tools/facets`: ‏`FacetsService` שולף שמות מארבע טבלאות העזר. המידות ממוינות לפי `SortOrder`.
+**`Middleware/`**
+- **`RequestIdMiddleware`** (D-47): קורא את `X-Request-Id`. אם הוא חסר, יוצר מזהה חדש ורושם אזהרה, כמו ב-ai-service (D-53). שם אותו ב-`HttpContext.TraceIdentifier`, מחזיר אותו בכותרת התשובה, ופותח scope של לוג, כך שהמזהה מופיע בכל שורת לוג של הבקשה.
+- **`InternalKeyMiddleware`** (D-19): רק לנתיבים שמתחילים ב-`/tools`. בודק את `X-Internal-Key` מול `INTERNAL_API_KEY` בהשוואה בזמן קבוע (`CryptographicOperations.FixedTimeEquals`). אם לא תואם, 401.
 
-### 4.9 לוגים ב-server (D-43, ‏D-47)
-- **מזהה בקשה:** ה-server קורא את `X-Request-Id` שה-client יצר, ומצרף אותו לכל שורת לוג של הבקשה. הוא שולח אותו כמו שהוא ל-ai-service ב-`POST /chat`. בקריאות ל-`/tools/*`, ‏ai-service שולח את אותו מזהה, וה-server רושם אותו.
-  - *(P)* כשהכותרת חסרה, ה-server יוצר מזהה חדש ורושם אזהרה, כמו ב-ai-service (D-53).
-- **מה נרשם:**
-  - כל בקשה ותשובה, כולל הגוף, הסטטוס ומשך הזמן
-  - השאילתות שהורצו
-  - החלופות שחושבו, ולמה (קוד ה-`reason`)
-  - הקריאות ל-Cohere
-- **פורמט:** ‏JSON מובנה ל-stdout. מקומית הוא מוצג בטרמינל של docker compose, ובענן הוא נכנס ל-Cloud Logging.
-- **סודות:** הערכים של `X-Internal-Key` ושל מפתח Cohere מוסתרים בלוג. כל השאר, כולל תוכן השיחות, נשמר במלואו (D-43).
+**`Handlers/GlobalExceptionHandler`** (D-73): ממפה חריגות ל-`ProblemDetails`, עם שדות החוזה ברמה העליונה:
+
+| חריגה | סטטוס | שדות |
+|-------|--------|------|
+| `ToolValidationException` | 400 | `error`, ‏`field`, ‏`message`, ‏`allowed` |
+| `ChatValidationException` | 400 | `error`, ‏`message` |
+| `AiServiceUnavailableException` | 503 | `error: AI_UNAVAILABLE`, ‏`message` |
+| כל השאר | 500 | בלי פרטים פנימיים. נרשם בלוג |
+
+**`Program.cs`:** רק חיווט, לפי הסדר:
+1. **רישום:** `AddInfrastructure`, השירותים וה-Tools (D-77), ‏Options, ‏`AddExceptionHandler`, ‏`AddProblemDetails`, ‏`AddHttpLogging` (עם גופים), ‏`AddJsonConsole`, ‏CORS, ‏rate limiter, ‏Controllers.
+2. **הרצת `SeedDataLoader`** בתוך `CreateScope()`.
+3. **צינור הבקשה:** Forwarded Headers, ‏`RequestIdMiddleware`, ‏HttpLogging, ‏`UseExceptionHandler`, ‏CORS, ‏rate limiter, ‏`InternalKeyMiddleware`, ‏`MapControllers`.
+
+### 4.8 רישום ב-DI ומשך החיים (D-77)
+הטבלה המלאה ב-D-77. בקיצור:
+- **Scoped:** כל מה שתלוי במסד: `AppDbContext`, ה-Repositories, שירותי הלוגיקה, ה-Tools ו-`ToolRegistry`.
+- **Singleton:** מה שבלי מצב: `PriceCalculator`, ‏`ImageSelector`, ה-Options וה-middleware.
+- **Transient דרך `AddHttpClient`:** ‏`CohereEmbeddingService` ו-`AiServiceClient`.
+- **Tool חדש:** מחלקה ב-`Shop.Services/Tools/`, ושורה אחת ב-`Program.cs`: `builder.Services.AddScoped<ITool, NewTool>();`.
+
+### 4.9 לוגים ב-server (D-43, ‏D-47, ‏D-71)
+- **מזהה בקשה:** ‏`RequestIdMiddleware` (סעיף 4.7). ‏`ChatService` מעביר אותו ל-`AiServiceClient`, שמעביר אותו ל-ai-service ב-`POST /chat`. בקריאות ל-`/tools/*`, ‏ai-service שולח את אותו מזהה.
+- **איך, בלי חבילות חדשות:**
+  - **פורמט:** `AddJsonConsole` עם scopes. ‏JSON ל-stdout. מקומית בטרמינל של docker compose, ובענן ב-Cloud Logging.
+  - **בקשות ותשובות:** `HttpLogging`, כולל הגוף, הסטטוס ומשך הזמן.
+  - **השאילתות שהורצו:** הלוג של EF Core, עם `EnableSensitiveDataLogging` לערכי הפרמטרים.
+  - **החלופות ולמה:** שורת לוג מפורשת ב-`AlternativesFinder`.
+  - **הקריאות ל-Cohere ול-ai-service:** שורות לוג מפורשות בלקוחות.
+- **סודות:** ‏`HttpLogging` מסתיר כל כותרת שלא הותרה במפורש, ולכן `X-Internal-Key` מוסתר אוטומטית. מפתח Cohere לא נרשם אף פעם. כל השאר, כולל תוכן השיחות, נשמר במלואו (D-43).
 - הלוגים ב-ai-service: סעיף 5.8. ב-client: ‏`ChatApi` יוצר את המזהה (סעיף 6).
+
+### 4.10 בדיקות ב-server (D-78)
+- **`Shop.Services.Tests`** (רצות כברירת מחדל): fakes כתובים ביד ל-Repositories, ל-`IEmbeddingService` ול-`IAiServiceClient`.
+  - ‏`AlternativesFinder`: כל `reason`, כיבוד `strict`, ‏`PerType`, קטגוריה וקהל לא מורפים, ושה-`ProductQuery` שנבנה נכון.
+  - ‏`ProductSearchService`, ‏`CatalogValueResolver` (ערך לא מוכר מחזיר `allowed`), שני ה-Tools, ‏`ToolRegistry`.
+  - **בדיקת סנכרון הסכמות (D-12):** לכל `ITool`, שמות המאפיינים ב-`InputType` (ב-camelCase) שווים למפתחות ב-`InputSchema.properties`.
+  - ‏`ChatService` (שמירה גם כש-`outcome` אינו `ok`, ‏503, ולידציה), ‏`ProductCardBuilder`, ‏`PriceCalculator`, ‏`ImageSelector`.
+- **`Shop.Infrastructure.Tests`** (`[Trait("Category", "Integration")]`, לא רצות כברירת מחדל): ‏`CatalogRepository.SearchAsync` מול SQL Server בקונטיינר: כל מסנן, הסתרת וריאנט עם מלאי 0, ‏`SizeIds`, ‏`ExcludeColorId`, ‏`MinPriceExclusive`, ודירוג וקטורי.
+- **הרצה:** `dotnet test server/ --filter "Category!=Integration"`. האינטגרציה: `dotnet test server/ --filter "Category=Integration"`, כשהמסד של docker compose רץ.
 
 ---
 
@@ -515,7 +686,7 @@ missing header --> uuid4 + warning
   - שדה הקלט מוגבל ל-500 תווים, עם מונה.
   - ‏`sessionId`: ‏`crypto.randomUUID()`. האם נשמר ב-`sessionStorage` *(P-09, פתוח)*.
 - **`ChatApi.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`, עם `X-Request-Id` חדש לכל שליחה (D-47). המקור של `apiBaseUrl` *(P, פתוח)*.
-- **`CatalogApi.getProducts()`:** ‏`GET {apiBaseUrl}/api/products` *(P-28)*.
+- **`CatalogApi.getProducts()`:** ‏`GET {apiBaseUrl}/api/products` (D-76).
 - **`errorMessageFor(error)`:** אם השרת החזיר `message` (‏400, ‏429, ‏503) מציגים אותו (D-34). אחרת, הודעה כללית *(P, נוסח פתוח)*.
 - **`WaitingIndicator`:** טקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
 - **`ProductCard`:** תמונה, שם, מחיר עם "₪", מידות זמינות וצבעים זמינים. אותו רכיב בקטלוג ובצ'אט. ‏**כל התוכן מוצג כטקסט, בלי `innerHTML`.**
@@ -622,8 +793,8 @@ missing header --> uuid4 + warning
 
 | פיצ'ר אפשרי | מה משנים |
 |--------------|----------|
-| ‏`check_availability` (D-10) | מחלקה חדשה שמממשת `ITool`, ורישום ב-DI. אפשר לשקול שורה בפרומפט. ‏Python לא משתנה |
-| מבצעים (D-06) | מיגרציה עם `SalePrice NULL`, ‏`IPriceCalculator`, תנאי המחיר בשאילתה (4.4), שדה בפלט ה-Tool, ושורה בפרומפט |
+| ‏`check_availability` (D-10) | מחלקה חדשה ב-`Shop.Services/Tools/` שמממשת `ITool`, ושורת רישום ב-`Program.cs`. אפשר לשקול שורה בפרומפט. ‏Python לא משתנה |
+| מבצעים (D-06) | שדה ב-`Product` ומיגרציה עם `SalePrice NULL`, ‏`PriceCalculator`, תנאי המחיר ב-`CatalogRepository` (4.4, ‏D-74), שדה בפלט ה-Tool, ושורה בפרומפט |
 | ‏RAG על מידע החנות (D-08) | טבלת קטעים עם VECTOR, טעינה דרך `IEmbeddingService`, ו-Tool בשם `search_store_info` (מחלקה אחת) |
 | שינוי אחוז החלופות (D-11) | ‏`UPDATE StoreSettings`, בלי פריסה |
 | החלפת מודל (D-02) | משתנה הסביבה `LLM_MODEL` |

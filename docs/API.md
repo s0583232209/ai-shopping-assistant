@@ -59,7 +59,11 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 - ‏`imageUrl` מגיע לפי כלל הבחירה של D-05.
 - ‏`availableSizes` ו-`availableColors` כוללים רק ערכים עם מלאי גדול מ-0 *(P)*.
 
-**שגיאות** *(P-12, P-16)*:
+**שגיאות** *(P-12, P-16)*. כל גוף שגיאה הוא `ProblemDetails`, ושדות החוזה (`error`, ‏`message`) יושבים ברמה העליונה (D-73). לדוגמה:
+```json
+{ "type": "...", "title": "Bad Request", "status": 400, "error": "MESSAGE_TOO_LONG", "message": "<fixed Hebrew text>" }
+```
+בטבלה מופיעים רק שדות החוזה:
 | קוד | גוף | מתי |
 |-----|-----|-----|
 | 400 | `{ "error": "INVALID_REQUEST", "message": "..." }` | שדה חסר, או `sessionId` לא תקין |
@@ -69,7 +73,7 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 
 > תקלות בתוך הלולאה (Tool נכשל, או חריגה ממספר הקריאות) **אינן** שגיאת HTTP כלפי Angular. ‏Python מחזיר `reply` עם הודעה קבועה, ו-`outcome` מתאים (סעיף 2).
 
-### `GET /api/products` *(D-63. הפרטים הם P-28)*
+### `GET /api/products` (D-63, ‏D-76)
 מחזיר את מוצרי הקטלוג לדף הבית.
 
 **תשובה 200:** מערך באותו מבנה של `products` בתשובת `/api/chat`:
@@ -80,7 +84,8 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 ]
 ```
 - נבנה באותו מקום שבונה את כרטיסי הצ'אט. המחיר לפי D-06, והתמונה לפי D-05.
-- בלי הגבלת קצב, כי אין בו קריאה ל-LLM *(P-28)*.
+- מחזיר את **כל** המוצרים, בלי עימוד (D-76).
+- בלי הגבלת קצב, כי אין בו קריאה ל-LLM (D-76).
 
 ### `GET /health`
 החזרת 200 `{ "status": "ok" }` אם יש חיבור למסד, ואחרת 503 *(P-11)*.
@@ -236,9 +241,10 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 - ‏`variants` ממוינים לפי צבע, ובתוך כל צבע לפי `SortOrder` של המידה *(P)*.
 
 ### שגיאות ב-Tools (D-13, הקודים הם *P-19*)
-**400: שגיאה שהמודל יכול לתקן.** ‏Python מעביר אותה למודל כ-`tool_result` עם `is_error: true`:
+**400: שגיאה שהמודל יכול לתקן.** ‏Python מעביר את הגוף כמו שהוא למודל, כ-`tool_result` עם `is_error: true`. הגוף הוא `ProblemDetails`, עם שדות החוזה ברמה העליונה (D-73):
 ```json
-{ "error": "INVALID_VALUE", "field": "color", "message": "Unknown color", "allowed": ["לבן", "שחור", "כחול"] }
+{ "type": "...", "title": "Bad Request", "status": 400,
+  "error": "INVALID_VALUE", "field": "color", "message": "Unknown color", "allowed": ["לבן", "שחור", "כחול"] }
 ```
 | קוד | מתי |
 |-----|-----|
@@ -247,5 +253,6 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 | `INVALID_STRICT` | ערך לא חוקי ב-`strict` |
 | `NOT_FOUND` | ‏`productId` לא קיים |
 
+**404:** שם Tool לא מוכר ב-`POST /tools/{name}`. ‏Python מתייחס אליו כתקלת מערכת.
 **401:** בלי `X-Internal-Key` תקין. זה באג קונפיגורציה, ו-Python מתייחס אליו כתקלת מערכת.
 **5xx או timeout של יותר מ-`TOOL_TIMEOUT_SECONDS`:** תקלת מערכת. המודל **לא** מקבל אותה. ‏Python מחזיר `outcome: "tool_failure"`.

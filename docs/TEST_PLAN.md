@@ -8,7 +8,8 @@
 
 | שכבה | כלי | מה נבדק | קריטריון קבלה |
 |------|-----|---------|----------------|
-| ‏.NET יחידה | xUnit, ומסד בדיקה בקונטיינר או EF InMemory *(להחליט, ראו הערה)* | ‏`ProductSearchService`: מידה, צבע, מחיר, הסתרת וריאנט עם מלאי 0. ‏`AlternativesFinder`: כל `reason`, כיבוד `strict`, אחת מכל סוג, קטגוריה וקהל לא מורפים. ‏`CatalogValueResolver`: ערך לא מוכר מחזיר `allowed`. ‏`ImageSelector`. ‏`IPriceCalculator` | AC-1, AC-4, AC-5, AC-6 |
+| ‏.NET יחידה *(D-78)* | xUnit ב-`Shop.Services.Tests`, עם fakes כתובים ביד ל-Repositories ולשירותים החיצוניים, בלי מסד | ‏`AlternativesFinder`: כל `reason`, כיבוד `strict`, אחת מכל סוג, קטגוריה וקהל לא מורפים, וה-`ProductQuery` שנבנה. ‏`ProductSearchService`, ‏`CatalogValueResolver` (ערך לא מוכר מחזיר `allowed`), ה-Tools, ‏`ChatService`, ‏`ProductCardBuilder`, ‏`ImageSelector`, ‏`PriceCalculator` | AC-1, AC-4, AC-5, AC-6 |
+| ‏.NET שאילתת החיפוש *(D-78)* | xUnit ב-`Shop.Infrastructure.Tests`, מול SQL Server בקונטיינר. `Category=Integration`, לא רץ כברירת מחדל | ‏`CatalogRepository.SearchAsync`: כל מסנן, הסתרת וריאנט עם מלאי 0, טווחי החלופות ודירוג וקטורי | AC-1, AC-4 |
 | ‏.NET סנכרון סכמות | xUnit | לכל `ITool`, שמות המאפיינים ב-`InputType` (ב-camelCase) שווים למפתחות ב-`InputSchema.properties` | AC-13 |
 | ‏.NET אינטגרציה | xUnit עם `WebApplicationFactory` ומסד בדיקה | ‏`/tools/*` מחזיר נתונים מהמסד ולא נתונים קבועים. 401 בלי מפתח. 400 עם הגוף הנכון. ‏`/api/chat`: מעל 500 תווים מחזיר 400, ומעל 20 בקשות בדקה מחזיר 429 (עם `IAiServiceClient` מדומה) | AC-11, AC-12 |
 | ‏Python יחידה *(D-50)* | pytest עם anyio, ‏`FakeLlm` ו-`FakeToolsGateway` | הלולאה: מסלול תקין, ‏400 שחוזר למודל, ‏`ToolSystemError` שעוצר בלי קריאה נוספת למודל, כשל ב-facets, עצירה ב-`MAX_TOOL_CALLS`, ‏`llm_incomplete`, שני Tools בהודעה אחת, ואיסוף `allowed_ids` | AC-8, ‏AC-14 |
@@ -19,7 +20,7 @@
 | Angular | הכלי שמגיע עם Angular CLI | ‏`ChatPanel` מציג תשובה וכרטיסים, ושגיאה כהודעת מערכת. ‏`WaitingIndicator` מחליף טקסט לפי זמן. ‏`errorMessageFor`. ההיקף המדויק פתוח (כרטיס 0.3) | — |
 | מקצה לקצה | ידני, בענן | השאלה מהמטלה, מקרה בלי התאמה, ושאלת המשך | AC-1, AC-5, AC-10 |
 
-**הערה על מסד הבדיקה:** אם `VECTOR_DISTANCE` נדרש בשאילתה, ‏EF InMemory לא יספיק לבדיקות החיפוש עם `text`. אז צריך SQL Server אמיתי בקונטיינר (Testcontainers או ה-compose). ייקבע אחרי O-04.
+**מסד הבדיקה (D-78):** לוגיקה נבדקת בלי מסד. השאילתה עצמה נבדקת מול SQL Server של docker compose. ‏EF InMemory נפסל, כי הוא לא תומך ב-`VECTOR_DISTANCE`. שורת האינטגרציה עם `WebApplicationFactory` עדיין הצעה (P-25).
 
 ## סט ההערכה (טיוטה, כ-10 שאלות)
 
