@@ -1,0 +1,8 @@
+# חבילות זמן הריצה של ai-service (D-59). גרסה מדויקת לכל חבילה.
+fastapi==0.165.2
+uvicorn==0.56.0
+pydantic-settings==2.16.4
+anthropic==2.18.0
+httpx2==2.18.1
+truststore==0.10.5
+python-json-logger==4.2.0

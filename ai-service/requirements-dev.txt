@@ -1,0 +1,4 @@
+# חבילות לפיתוח ולבדיקות בלבד (D-59). לא מותקנות באימג'.
+-r requirements.txt
+pytest==9.2.0
+# בלי httpx: ‏TestClient של Starlette 1.10 עובד עם httpx2, שכבר מותקנת (נבדק בכרטיס 1.1, D-59).

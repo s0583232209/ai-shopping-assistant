@@ -1,0 +1,5 @@
+# קבצים שלא נשלחים ל-docker build: התלויות נבנות מחדש בתוך האימג'
+node_modules/
+dist/
+.angular/
+.vscode/
