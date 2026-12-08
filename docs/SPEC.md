@@ -24,7 +24,9 @@
 1. ‏Cloud Run IAM
 2. הרשמה וניהול משתמשים
 
-**מחוץ להיקף:** עגלה ותשלום. דף קטלוג נפרד פתוח (O-08).
+**מחוץ להיקף:** עגלה ותשלום.
+
+**האתר (D-63):** דף קטלוג עם תמונות, וחלון צ'אט בצד שמאל.
 
 **עקרונות על (D-01, ‏D-13, ‏D-21):**
 1. **המודל אינו גבול אבטחה.** כל מה שאסור צריך להיות בלתי אפשרי בקוד.
@@ -86,7 +88,7 @@
 │   │   ├── log_setup.py           # JSON logs, request id, secret redaction
 │   │   ├── chat_loop.py           # ChatLoop, collect_product_ids()
 │   │   ├── llm_gateway.py         # LlmGateway, AnthropicGateway, LlmResponse
-│   │   ├── tools_client.py        # ToolsClient, ToolResult, ToolSystemError
+│   │   ├── tools_gateway.py        # ToolsGateway, ToolResult, ToolSystemError
 │   │   ├── prompt_builder.py      # FIXED_RULES, build_system()
 │   │   ├── markers.py             # extract_products()
 │   │   └── messages.py            # fixed Hebrew messages
@@ -94,8 +96,9 @@
 │   ├── pytest.ini
 │   ├── requirements.txt
 │   └── requirements-dev.txt
-└── frontend/                      # Angular (P-05)
-    └── src/app/...
+└── client/                        # Angular (D-27, D-64)
+    └── src/app/                   # App, CatalogPage, ChatPanel, MessageBubble, ProductCard,
+                                   # WaitingIndicator, CatalogApi, ChatApi, models
 ```
 
 ---
@@ -219,12 +222,12 @@ ORDER BY
 main.py ──► security.py, log_setup.py, config.py
    └──► ChatLoop (chat_loop.py)
            ├──► LlmGateway   (llm_gateway.py)   ──► Anthropic API
-           ├──► ToolsClient  (tools_client.py)  ──► server /tools/*
+           ├──► ToolsGateway  (tools_gateway.py)  ──► server /tools/*
            ├──► build_system (prompt_builder.py)
            ├──► extract_products (markers.py)
            └──► fixed messages (messages.py)
 ```
-- ‏`ChatLoop` מקבל את התלויות שלו **בבנאי**. בבדיקות מעבירים לו `FakeLlm` ו-`FakeToolsClient`.
+- ‏`ChatLoop` מקבל את התלויות שלו **בבנאי**. בבדיקות מעבירים לו `FakeLlm` ו-`FakeToolsGateway`.
 - רק `llm_gateway.py` מייבא את `anthropic`.
 
 ### 5.1 ‏`config.py` (D-56, ‏D-14, ‏D-02)
@@ -275,7 +278,7 @@ async def require_internal_key(x_internal_key: str | None = Header(None),
 
 # main.py: wiring only
 truststore.inject_into_ssl()                     # always, at startup (D-58)
-app = FastAPI(lifespan=...)                      # builds ToolsClient, gateway, ChatLoop once
+app = FastAPI(lifespan=...)                      # builds ToolsGateway, gateway, ChatLoop once
 
 @app.middleware("http")
 async def log_requests(request, call_next)       # request id + body/status/duration (D-53)
@@ -293,7 +296,7 @@ async def health() -> dict                       # {"status": "ok"}
 ### 5.3 ‏`chat_loop.py` (D-09, ‏D-13, ‏D-14, ‏D-15, ‏D-55, ‏D-57)
 ```python
 class ChatLoop:
-    def __init__(self, llm: LlmGateway, tools: ToolsClient, settings: Settings): ...
+    def __init__(self, llm: LlmGateway, tools: ToolsGateway, settings: Settings): ...
     async def run(self, history: list[HistoryMessage], message: str) -> ChatResponse: ...
 
 def collect_product_ids(tool_result: dict) -> set[int]
@@ -390,7 +393,7 @@ def extract_products(text: str, allowed_ids: set[int]) -> MarkerResult
 
 **מקרי בדיקה חובה:** סימון כפול, מזהה שאינו ב-`allowed_ids`, טקסט בלי סימונים, סימון בסוף משפט לפני נקודה, וסימון שבור (`[P 12]`) שלא נתפס.
 
-### 5.6 ‏`tools_client.py` (D-12, ‏D-13, ‏D-14, ‏D-19, ‏D-52)
+### 5.6 ‏`tools_gateway.py` (D-12, ‏D-13, ‏D-14, ‏D-19, ‏D-52)
 ```python
 @dataclass
 class ToolResult:
@@ -399,7 +402,7 @@ class ToolResult:
 
 class ToolSystemError(Exception): ...
 
-class ToolsClient:
+class ToolsGateway:
     def __init__(self, settings: Settings, http: httpx2.AsyncClient | None = None): ...
     async def get_schemas(self) -> list[dict]     # cached after first success
     async def get_facets(self) -> dict            # every request
@@ -460,17 +463,17 @@ def configure_logging(settings: Settings) -> None # python-json-logger to stdout
 ```
 .NET --POST /chat (X-Request-Id: abc)--> middleware: request_id_var.set("abc")
     every log line: "requestId": "abc"
-    ToolsClient --> server: X-Request-Id: abc
+    ToolsGateway --> server: X-Request-Id: abc
 missing header --> uuid4 + warning
 ```
 
 ### 5.9 בדיקות (D-50, ‏D-51)
-- ‏**`tests/fakes.py`:** ‏`FakeLlm(scripted: list[LlmResponse])` רושם כל קריאה. ‏`FakeToolsClient(results, facets)` מחזיר תוצאה או זורק חריגה לפי שם ה-Tool.
+- ‏**`tests/fakes.py`:** ‏`FakeLlm(scripted: list[LlmResponse])` רושם כל קריאה. ‏`FakeToolsGateway(results, facets)` מחזיר תוצאה או זורק חריגה לפי שם ה-Tool.
 - בדיקות אסינכרוניות רצות עם `@pytest.mark.anyio`.
 - **קובץ בדיקה לכל קובץ קוד:**
   - `test_chat_loop.py`
   - `test_markers.py`
-  - `test_tools_client.py` (עם `MockTransport`)
+  - `test_tools_gateway.py` (עם `MockTransport`)
   - `test_prompt_builder.py`
   - `test_anthropic_gateway.py` (אובייקט `Message` שנבנה ידנית)
   - `test_api.py` (עם `TestClient` ו-`dependency_overrides`)
@@ -479,22 +482,29 @@ missing header --> uuid4 + warning
 
 ---
 
-## 6. ‏Angular Frontend *(P-05, ‏P-09)*
+## 6. ‏Angular Frontend (D-63, ‏D-64)
 
-- **תצוגה:** ‏`dir="rtl"` ו-`lang="he"` ב-`index.html`. רכיבים עצמאיים (standalone), ‏signals, ‏HttpClient. בלי ספריית UI.
-- **`SessionService`:** אם אין `sessionId` ב-`sessionStorage`, יוצר אחד עם `crypto.randomUUID()`.
-- **`ChatApiService.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`. ‏`apiBaseUrl` מגיע מקובץ תצורה שנטען בזמן ריצה *(P: ‏`assets/config.json`, כך שאותו build עובד מקומית ובענן)*.
-- **`ChatPageComponent.send(text)`:**
+> המבנה מאושר. הפרטים שמסומנים *P* עדיין פתוחים (כרטיס 0.3).
+> התרשים ב-ARCHITECTURE §6.
+
+- **תצוגה:** ‏`dir="rtl"` ו-`lang="he"` ב-`index.html`. רכיבים עצמאיים (standalone) ו-signals. בלי ספריית UI ובלי Router.
+- **`App`:** מעטפת בלבד: כותרת, ‏`CatalogPage` ו-`ChatPanel`.
+- **`CatalogPage`:** ב-`ngOnInit` קורא ל-`CatalogApi.getProducts()`, ומציג רשת של `ProductCard`. מצבי טעינה ושגיאה מוצגים כטקסט.
+- **`ChatPanel`:** חלון בצד שמאל של המסך (`position: fixed`), שנפתח ונסגר עם `toggle()`. ‏`send(text)`:
   1. מוסיף את הודעת המשתמש לרשימה.
-  2. ‏`isWaiting = true`.
-  3. קורא לשרת.
-  4. בהצלחה, מוסיף את הודעת העוזר עם `products`. בשגיאה, מוסיף הודעת מערכת עם ה-`message` מהשרת, או הודעה כללית.
-  5. ‏`isWaiting = false`.
+  2. ‏`isWaiting.set(true)`.
+  3. קורא ל-`ChatApi.send(sessionId, text)`.
+  4. בהצלחה, מוסיף את הודעת העוזר עם `products`. בשגיאה, מוסיף הודעת מערכת עם `errorMessageFor(error)`.
+  5. ‏`isWaiting.set(false)`.
   - כפתור השליחה מושבת בזמן ההמתנה ובהודעה ריקה.
   - שדה הקלט מוגבל ל-500 תווים, עם מונה.
-- **`WaitingIndicatorComponent`:** טקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
-- **`ProductCardComponent`:** תמונה, שם, מחיר עם "₪", מידות זמינות וצבעים זמינים. ‏**כל התוכן מוצג כטקסט, בלי `innerHTML`.**
-- **`MessageBubbleComponent`:** טקסט, ואחריו כרטיסים. ההודעות של המשתמש מיושרות לצד אחד, ושל העוזר לצד השני.
+  - ‏`sessionId`: ‏`crypto.randomUUID()`. האם נשמר ב-`sessionStorage` *(P-09, פתוח)*.
+- **`ChatApi.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`, עם `X-Request-Id` חדש לכל שליחה (D-47). המקור של `apiBaseUrl` *(P, פתוח)*.
+- **`CatalogApi.getProducts()`:** ‏`GET {apiBaseUrl}/api/products` *(P-28)*.
+- **`errorMessageFor(error)`:** אם השרת החזיר `message` (‏400, ‏429, ‏503) מציגים אותו (D-34). אחרת, הודעה כללית *(P, נוסח פתוח)*.
+- **`WaitingIndicator`:** טקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
+- **`ProductCard`:** תמונה, שם, מחיר עם "₪", מידות זמינות וצבעים זמינים. אותו רכיב בקטלוג ובצ'אט. ‏**כל התוכן מוצג כטקסט, בלי `innerHTML`.**
+- **`MessageBubble`:** טקסט, ואחריו כרטיסים. ההודעות של המשתמש מיושרות לצד אחד, ושל העוזר לצד השני.
 
 ---
 

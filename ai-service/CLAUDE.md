@@ -27,7 +27,7 @@
 - 400 מוחזר למודל כ-`is_error`. כל השאר (401, ‏404, ‏5xx, ‏timeout, רשת) זורק `ToolSystemError`, והמודל לא נקרא שוב.
 
 ## מצב
-- אין מצב בין בקשות, חוץ ממטמון הסכמות ב-`ToolsClient`.
+- אין מצב בין בקשות, חוץ ממטמון הסכמות ב-`ToolsGateway`.
 
 ## לוגים (D-47, ‏D-53)
 - רק דרך `logging` עם ההגדרות מ-`log_setup.py`. בלי `print`.
@@ -35,7 +35,7 @@
 - כל קריאה יוצאת ל-server נשלחת עם `X-Request-Id` מתוך `request_id_var`.
 
 ## בדיקות
-- בלי רשת בבדיקות יחידה: `FakeLlm`, ‏`FakeToolsClient` (ב-`tests/fakes.py`), ו-`httpx2.MockTransport`.
+- בלי רשת בבדיקות יחידה: `FakeLlm`, ‏`FakeToolsGateway` (ב-`tests/fakes.py`), ו-`httpx2.MockTransport`.
 - בדיקות אסינכרוניות מסומנות `@pytest.mark.anyio`.
 - בדיקות מול LLM אמיתי מסומנות `@pytest.mark.eval`.
 - הרצה, מתוך `ai-service/`: `pytest -m "not eval"`.

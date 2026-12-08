@@ -448,16 +448,16 @@ ai-service/app/
   chat_loop.py      ChatLoop.run(), collect_product_ids()
   llm_gateway.py    LlmGateway (ABC), AnthropicGateway, LlmResponse, ToolCall, LlmUsage,
                     create_gateway(), estimate_cost_usd()
-  tools_client.py   ToolsClient, ToolResult, ToolSystemError
+  tools_gateway.py   ToolsGateway, ToolResult, ToolSystemError
   prompt_builder.py FIXED_RULES, build_system(facets)
   markers.py        extract_products() -> MarkerResult
   messages.py       fixed Hebrew messages
 ```
-- **תלויות בבנאי:** ‏`ChatLoop` מקבל `LlmGateway`, ‏`ToolsClient` ו-`Settings` בבנאי, בלי ספריית DI. בבדיקות מעבירים מימושים מדומים.
+- **תלויות בבנאי:** ‏`ChatLoop` מקבל `LlmGateway`, ‏`ToolsGateway` ו-`Settings` בבנאי, בלי ספריית DI. בבדיקות מעבירים מימושים מדומים.
 - ‏**`LlmGateway`** הוא מחלקה מופשטת (`ABC`). המימוש המדומה יורש ממנה.
-- ‏**`ToolsClient`** מקבל לקוח HTTP אופציונלי בבנאי. בבדיקות מעבירים לקוח עם `MockTransport`.
+- ‏**`ToolsGateway`** מקבל לקוח HTTP אופציונלי בבנאי. בבדיקות מעבירים לקוח עם `MockTransport`.
 - ‏**`main.py`** רק מחווט. ‏`get_chat_loop` הוא dependency, כדי שבבדיקות אפשר יהיה להחליף אותו.
-- **בדיקות:** ‏`tests/fakes.py` (`FakeLlm`, ‏`FakeToolsClient`), וקובץ בדיקה לכל קובץ קוד. הבדיקות שמסומנות `eval` לא רצות כברירת מחדל.
+- **בדיקות:** ‏`tests/fakes.py` (`FakeLlm`, ‏`FakeToolsGateway`), וקובץ בדיקה לכל קובץ קוד. הבדיקות שמסומנות `eval` לא רצות כברירת מחדל.
 
 **למה:** כל חלק נבדק בלי רשת ובלי עלות, ואפשר להסביר כל קובץ במשפט אחד.
 **נפסל:**
@@ -477,7 +477,7 @@ ai-service/app/
 ## D-53 לוגים ב-ai-service
 **ההחלטה:**
 - ‏`logging` הסטנדרטי עם `python-json-logger` ל-JSON ב-stdout.
-- **מזהה בקשה:** middleware קורא את `X-Request-Id` ושומר אותו ב-`ContextVar`. ‏filter מוסיף אותו לכל שורת לוג, ו-`ToolsClient` מעביר אותו הלאה בכותרת. אם הכותרת חסרה, נוצר uuid4 ונרשמת אזהרה.
+- **מזהה בקשה:** middleware קורא את `X-Request-Id` ושומר אותו ב-`ContextVar`. ‏filter מוסיף אותו לכל שורת לוג, ו-`ToolsGateway` מעביר אותו הלאה בכותרת. אם הכותרת חסרה, נוצר uuid4 ונרשמת אזהרה.
 - **הסתרת סודות בשתי שכבות:** ‏`SecretStr` ב-Settings, ו-filter שמחליף כל מופע של **ערך** של סוד (המפתח הפנימי ומפתח Anthropic) ב-`***`, וגם את ערכי הכותרות `x-internal-key`, ‏`x-api-key` ו-`authorization`.
 - **מה נרשם** (לפי D-47): בקשה ותשובה של `/chat` (גוף, סטטוס, משך), הפרומפט המלא בכל סבב, כל קריאה ל-Tool (קלט, פלט, סטטוס, משך), התשובה הגולמית, וסיכום לבקשה (טוקנים, עלות משוערת, `outcome` ומספר הקריאות).
 
@@ -541,3 +541,47 @@ ai-service/app/
 **למה:** ההיסטוריה מראה לאיזה פיצ'ר שייך כל commit, ו-`main` נשאר יציב.
 - **פורמט שם הענף:** `card-<מספר כרטיס>-<תיאור קצר באנגלית>`, למשל `card-2.2-claude-loop`. כך כל ענף מקושר לכרטיס ב-Trello (אושר מ-P-27).
 - **מי יוצר:** Claude Code מציע שם, והמשתמש יוצר את הענף, כמו ב-commits (D-44).
+
+## D-62 שם המחלקה: ‏`ToolsGateway`
+**ההחלטה:** המחלקה שדרכה ai-service פונה ל-`/tools/*` של ה-server נקראת `ToolsGateway`, והקובץ `tools_gateway.py`. בהתאם, המימוש המדומה נקרא `FakeToolsGateway`, וקובץ הבדיקה `test_tools_gateway.py`. החלפת השם עודכנה בכל המסמכים, כולל D-50.
+**למה:** המילה "client" מתבלבלת עם תיקיית ה-Angular (`client/`, ‏D-27). השם החדש מקביל ל-`LlmGateway`: שני שערים מ-ai-service החוצה, אחד ל-LLM ואחד ל-Tools של ה-server.
+**נפסל:**
+- ‏`ToolsClient`: המונח המקובל ב-HTTP, אבל מבלבל בפרויקט הזה.
+- ‏`ServerToolsClient` ו-`ToolsApiClient`: עדיין מכילים "client".
+
+---
+
+## שלב ב' של client (כרטיס 0.3)
+
+## D-63 מבנה האתר: דף קטלוג, וצ'אט בצד שמאל
+**ההחלטה:** כל העמוד הוא קטלוג של מוצרים עם תמונות, בסגנון דפי הבית של חנויות אופנה. הצ'אט הוא חלון בצד שמאל של המסך, מעל הקטלוג.
+- הקטלוג נטען מה-server בנתיב חדש (`GET /api/products`). פרטי הנתיב הם הצעה (P-28).
+- ‏`ProductCard` הוא אותו רכיב בקטלוג ובצ'אט. בשני המקומות הנתונים נבנים ב-server מהמסד, באותו מבנה (D-15).
+**למה:** החלטת המשתמש. אתר שנראה כמו חנות אמיתית, והעוזר הוא כלי עזר בתוכה.
+**נפסל:** עמוד שכולו צ'אט (ההצעה המקורית ב-P-05).
+**מחליף:** את O-08 (האם צריך דף קטלוג).
+
+## D-64 פירוק client לרכיבים
+**ההחלטה:** תרשים המחלקות ב-ARCHITECTURE §6 אושר:
+```
+App               shell only: header + CatalogPage + ChatPanel, no logic, no Router
+CatalogPage       loads products once (ngOnInit), grid of ProductCard, loading/error state
+ChatPanel         fixed on the left, toggle(), messages, isWaiting, draft, sessionId, send()
+MessageBubble     one message: text, then product cards (display only)
+ProductCard       image, name, price, sizes, colors (display only), used in catalog and chat
+WaitingIndicator  time-based text (D-16), clears timers in ngOnDestroy
+CatalogApi        getProducts()
+ChatApi           send(sessionId, message), creates X-Request-Id (D-47)
+errorMessageFor   pure function: error -> Hebrew text
+```
+- **שמות בסגנון החדש של Angular CLI:** בלי הסיומת `Component` או `Service` (למשל `ChatPanel` בקובץ `chat-panel.ts`).
+- הטיפוס של מוצר ב-`models.ts` נקרא `Product`, כדי שלא יתנגש בשם הרכיב `ProductCard`.
+- רק `CatalogApi` ו-`ChatApi` מדברים עם ה-server.
+- אין `SessionService`. ה-`sessionId` מוחזק ב-`ChatPanel`. איפה הוא נשמר (בזיכרון או ב-`sessionStorage`) עדיין פתוח.
+**למה:** מינימום מושגים, כי ל-Angular יש למפתח הכי פחות ניסיון. כל רכיב עושה דבר אחד, ורכיבי התצוגה בלי לוגיקה.
+**נפסל:**
+- ‏`ChatPage` כשורש, בלי `App`: לא מתאים לאתר עם קטלוג.
+- הסגנון הישן (`ChatPageComponent`, ‏`ChatApiService`): לא מה שה-CLI מייצר היום.
+- ‏Router: יש מסך אחד.
+**מחליף:** את P-05.
+
