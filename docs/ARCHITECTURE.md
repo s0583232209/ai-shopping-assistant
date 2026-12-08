@@ -43,11 +43,11 @@ flowchart LR
     CLAUDE["Anthropic API<br/>Claude Haiku 5.5"]
     COHERE["Cohere API<br/>embeddings"]
 
-    NG -- "POST /api/chat" --> CHAT
+    NG -- "POST /api/chat + X-Request-Id" --> CHAT
     NG -- "GET /api/products" --> PRODUCTS
     PRODUCTS --> DB
-    CHAT -- "POST /chat + X-Internal-Key" --> LOOP
-    LOOP -- "GET schema / facets<br/>POST tools + X-Internal-Key" --> KEYMW --> TOOLS
+    CHAT -- "POST /chat + X-Internal-Key + X-Request-Id" --> LOOP
+    LOOP -- "GET schema / facets<br/>POST tools + X-Internal-Key<br/>+ X-Request-Id" --> KEYMW --> TOOLS
     LOOP --> GW --> CLAUDE
     CHAT --> DB
     TOOLS --> DB
@@ -179,6 +179,8 @@ erDiagram
 
 ## 4. מחלקות .NET
 *(השמות הם P-04 ו-P-06)*
+
+> **שימו לב:** הסעיף הזה נכתב לפני D-67, ובו פרויקט אחד. המבנה הנכון הוא ארבעה פרויקטים, ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure ו-Shop.Api (D-66 עד D-69). את הסידור של התרשימים לפי הפרויקטים עושים בכרטיס 0.4.
 
 ### 4.1 שכבת ה-API והשירותים
 
@@ -543,6 +545,8 @@ classDiagram
 
 ## 7. תרשימי רצף לפי סוג בקשה
 
+> **מזהה בקשה (D-47):** בכל הקריאות בין Angular, ‏.NET ו-Python עובר אותו `X-Request-Id`, שה-client יצר. הוא מופיע במפורש ב-S1, ובשאר התרשימים הוא לא מצויר, כדי לא להעמיס.
+
 ### S1. חיפוש עם התאמות (המקרה מהמטלה)
 *(D-09, ‏D-10, ‏D-12, ‏D-15, ‏D-17)*
 
@@ -560,21 +564,21 @@ sequenceDiagram
 
     U->>NG: "white sneakers size 38 up to 300" (Hebrew)
     NG->>NG: show waiting indicator
-    NG->>API: POST /api/chat {sessionId, message}
+    NG->>API: POST /api/chat {sessionId, message} + X-Request-Id
     API->>API: rate limit (20/min/IP), length <= 500
     API->>DB: last 10 ChatMessages of session
-    API->>PY: POST /chat {history, message} + X-Internal-Key
+    API->>PY: POST /chat {history, message} + X-Internal-Key + X-Request-Id
     opt first request since startup
-        PY->>T: GET /tools/schema
+        PY->>T: GET /tools/schema + X-Request-Id
         T-->>PY: tool definitions (cached in memory)
     end
-    PY->>T: GET /tools/facets
+    PY->>T: GET /tools/facets + X-Request-Id
     T->>DB: SELECT names (4 lookup tables)
     T-->>PY: categories, audiences, colors, sizes
     PY->>PY: system = fixed rules + facets at the end
     PY->>LLM: messages + tools (round 1)
     LLM-->>PY: tool_use search_products {category, audience, color, size, maxPrice}
-    PY->>T: POST /tools/search_products
+    PY->>T: POST /tools/search_products + X-Request-Id
     T->>T: resolve names -> ids (validate)
     opt text parameter present
         T->>CO: embed query text
