@@ -9,7 +9,6 @@
 ## 1. ההקשר
 
 ### הפרויקט
-
 - **מטלת בית** למשרת Fullstack & AI: עוזר קניות בעברית חופשית לחנות אופנה. הלקוח כותב, למשל, "נעלי ספורט לבנות במידה 38 עד 300 ש"ח", והמערכת עונה **רק** לפי מלאי ומחירים אמיתיים מהמסד.
 - **הרכיבים:**
   - ‏Angular, שפונה רק ל-.NET.
@@ -21,7 +20,6 @@
 - **בראיון ההמשך:** המפתח יתבקש להסביר כל שורה ולהוסיף **פיצ'ר קטן בזמן אמת**.
 
 ### גודל המערכת בצד ה-.NET
-
 - **כ-9 טבלאות:**
   - קטלוג: Categories, ‏Audiences, ‏Colors, ‏Sizes, ‏Products, ‏ProductVariants (מלאי לכל מידה וצבע), ‏ProductImages
   - StoreSettings
@@ -33,7 +31,6 @@
 - **כתיבה למסד:** כמעט אין. רק שמירת הודעות צ'אט, וטעינת נתוני דמו בעלייה.
 
 ### החלטות שכבר התקבלו ומגבילות את הבחירה
-
 1. **שכבות מופרדות** (כמה פרויקטים), בסגנון Clean Architecture. המטרה היא שהפרדת השכבות, היפוך התלות וה-DI יבואו לידי ביטוי מובהק.
 2. **EF Core** לגישה לנתונים (מיגרציות ו-LINQ), אלא אם מקרה מסוים מסובך מאוד.
 3. **מקרה שייתכן שיחייב SQL גולמי:** דירוג סמנטי עם `VECTOR_DISTANCE` של SQL Server 2025, בתוך אותה שאילתה שמסננת ב-`WHERE`. עוד לא ידוע אם EF Core תומך בזה ישירות.
@@ -47,25 +44,20 @@
 לכל אפשרות: מבנה, דוגמת קוד קצרה (אותה פעולה: חיפוש מוצרים במלאי), יתרונות, חסרונות והערכת זמן. **הערכות הזמן הן הערכה גסה ולא מדידה**, ביחס לאפשרות הפשוטה ביותר.
 
 ### אפשרות א': פרויקט אחד עם תיקיות לפי נושא
-
 **נפסלה (D-39).** מופיעה כאן רק לשם השוואה.
-
 ```
 Shop.Api/  Controllers/  Catalog/  Tools/  Chat/  Data/
 ```
-
 - **יתרונות:** מינימום קבצים והפניות.
 - **חסרונות:** ההפרדה בין השכבות היא הסכמה בלבד, והקומפיילר לא אוכף אותה. היפוך התלות לא נראה לעין.
 
 ### אפשרות ב': ‏Clean Architecture "קלה", עם `IAppDbContext`
-
 ```
 Shop.Domain          entities
 Shop.Application     services + interfaces (IAppDbContext, IEmbeddingService, IAiServiceClient)
 Shop.Infrastructure  AppDbContext : IAppDbContext, migrations, external clients
 Shop.Api             controllers, middleware, Program.cs (composition root)
 ```
-
 ```csharp
 // Shop.Application
 public interface IAppDbContext
@@ -87,7 +79,6 @@ public class ProductSearchService(IAppDbContext db)
           .ToListAsync();
 }
 ```
-
 - **יתרונות:**
   - השאילתה יושבת ליד הלוגיקה, ואפשר לקרוא את הכול במקום אחד.
   - אין שכבת עטיפה מעל EF.
@@ -100,8 +91,7 @@ public class ProductSearchService(IAppDbContext db)
   - אם יידרש SQL גולמי לשאילתה הווקטורית, הוא ייכתב בתוך Application, והדליפה תגדל.
 - **זמן נוסף:** בסיס ההשוואה של אפשרויות השכבות.
 
-### אפשרות ג': ‏Repository לכל תחום _(הבחירה הזמנית)_
-
+### אפשרות ג': ‏Repository לכל תחום *(הבחירה הזמנית)*
 ```
 Shop.Domain          entities
 Shop.Application     services + interfaces:
@@ -113,7 +103,6 @@ Shop.Infrastructure  AppDbContext, CatalogRepository, ChatHistoryRepository, Set
                      migrations, external clients
 Shop.Api             controllers, middleware, Program.cs
 ```
-
 ```csharp
 // Shop.Application
 public interface ICatalogRepository
@@ -141,7 +130,6 @@ public class CatalogRepository(AppDbContext db) : ICatalogRepository
         db.Products.Where(/* same LINQ as option B */).ToListAsync();
 }
 ```
-
 - **יתרונות:**
   - Application לא מכיר את EF Core בכלל. השכבות נקיות, והקומפיילר אוכף את זה.
   - השאילתה הווקטורית, גם אם תהיה SQL גולמי, יושבת ב-Infrastructure, במקום הטבעי שלה.
@@ -155,12 +143,10 @@ public class CatalogRepository(AppDbContext db) : ICatalogRepository
 - **זמן נוסף, לעומת ב':** כשעה עד שעתיים.
 
 ### אפשרות ד': ‏Repository לכל טבלה (וגם Unit of Work)
-
 ```
 IProductRepository, IProductVariantRepository, ICategoryRepository, IColorRepository,
 ISizeRepository, IChatMessageRepository, ISettingsRepository, ... + IUnitOfWork
 ```
-
 - **יתרונות:** הדפוס ה"קלאסי" מהספרים. ‏Application נקי מ-EF.
 - **חסרונות:**
   - הרבה קבצים (כ-8 ממשקים ו-8 מימושים).
@@ -170,13 +156,11 @@ ISizeRepository, IChatMessageRepository, ISettingsRepository, ... + IUnitOfWork
 - **זמן נוסף, לעומת ב':** כשעתיים עד ארבע שעות.
 
 ### אפשרות ה': ‏CQRS עם handlers (בסגנון MediatR)
-
 ```
 Shop.Application/Catalog/SearchProducts/SearchProductsQuery.cs
 Shop.Application/Catalog/SearchProducts/SearchProductsHandler.cs   (uses IAppDbContext)
 Shop.Application/Chat/SendMessage/SendMessageCommand.cs ...
 ```
-
 - **יתרונות:**
   - כל פעולה היא מחלקה קטנה ועצמאית.
   - פופולרי מאוד בתבניות Clean Architecture.
@@ -188,40 +172,36 @@ Shop.Application/Chat/SendMessage/SendMessageCommand.cs ...
 - **זמן נוסף, לעומת ב':** כשעה עד שלוש שעות, ועוד זמן הכנה להסבר.
 
 ### אפשרות ו': ‏Vertical Slice Architecture
-
 ```
 Features/SearchProducts/  (endpoint + query + handler + EF access, all in one folder)
 Features/GetProductDetails/
 Features/Chat/
 ```
-
 - **יתרונות:** כל פיצ'ר במקום אחד, וזה נוח מאוד להוספת פיצ'ר בזמן אמת בראיון. מעט הפשטות.
 - **חסרונות:** לא עונה על הדרישה של שכבות מופרדות (החלטה 1 בסעיף 1). פחות מוכר למראיינים מסוימים.
 
 ### מחוץ לדיון: ‏Dapper או ADO.NET במקום EF Core
-
 נפסל (D-32), כי הרצון הוא להראות EF Core. ייתכן שיהיה בשימוש **רק** לשאילתה הווקטורית, אם EF לא יתמוך בה.
 
 ---
 
 ## 3. טבלת השוואה
 
-| קריטריון                                | ב' קלה                      | **ג' לפי תחום**                 | ד' לפי טבלה | ה' CQRS                    |
-| --------------------------------------- | --------------------------- | ------------------------------- | ----------- | -------------------------- |
-| הפרדת שכבות שהקומפיילר אוכף             | חלקית (Application מכיר EF) | **מלאה**                        | מלאה        | חלקית (handlers מכירים EF) |
-| ‏DI והיפוך תלות לעין                    | כן                          | **כן**                          | כן          | כן                         |
-| מספר קבצים נוספים                       | מינימלי                     | **בינוני**                      | גבוה        | בינוני-גבוה                |
-| קריאות: השאילתה ליד הלוגיקה             | כן                          | **לא**                          | לא          | כן                         |
-| בדיקת לוגיקה בלי מסד                    | קשה                         | **קל**                          | קל          | קשה                        |
-| מקום טבעי לשאילתה הווקטורית (SQL גולמי) | לא                          | **כן**                          | כן          | לא                         |
-| סיכון ל-over-engineering בעיני מראיין   | נמוך                        | **נמוך-בינוני**                 | גבוה        | בינוני                     |
-| הוספת פיצ'ר בזמן אמת בראיון             | מהיר                        | **בינוני** (ממשק, מימוש, שירות) | איטי        | בינוני                     |
-| זמן נוסף, לעומת ב' (הערכה)              | —                           | **1–2 שעות**                    | 2–4 שעות    | 1–3 שעות                   |
+| קריטריון | ב' קלה | **ג' לפי תחום** | ד' לפי טבלה | ה' CQRS |
+|----------|---------|------------------|--------------|----------|
+| הפרדת שכבות שהקומפיילר אוכף | חלקית (Application מכיר EF) | **מלאה** | מלאה | חלקית (handlers מכירים EF) |
+| ‏DI והיפוך תלות לעין | כן | **כן** | כן | כן |
+| מספר קבצים נוספים | מינימלי | **בינוני** | גבוה | בינוני-גבוה |
+| קריאות: השאילתה ליד הלוגיקה | כן | **לא** | לא | כן |
+| בדיקת לוגיקה בלי מסד | קשה | **קל** | קל | קשה |
+| מקום טבעי לשאילתה הווקטורית (SQL גולמי) | לא | **כן** | כן | לא |
+| סיכון ל-over-engineering בעיני מראיין | נמוך | **נמוך-בינוני** | גבוה | בינוני |
+| הוספת פיצ'ר בזמן אמת בראיון | מהיר | **בינוני** (ממשק, מימוש, שירות) | איטי | בינוני |
+| זמן נוסף, לעומת ב' (הערכה) | — | **1–2 שעות** | 2–4 שעות | 1–3 שעות |
 
 ---
 
 ## 4. הנימוק לבחירה הזמנית (ג')
-
 1. **שכבות נקיות באמת.** ‏Application לא מכיר EF, ולכן ההפרדה וה-DI מובהקים, כפי שהמפתח ביקש.
 2. **הלוגיקה החשובה ביותר נבדקת מהר.** החלופות והחיפוש נבדקים בלי מסד. זה הנושא שהמטלה מדגישה ("להתנהג הגיונית כשאין מה להציע").
 3. **מקום טבעי ל-SQL גולמי**, אם השאילתה הווקטורית תחייב אותו.

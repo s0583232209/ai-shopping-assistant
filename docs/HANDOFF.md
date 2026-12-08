@@ -26,7 +26,10 @@
 > **חשוב:**
 > - `CLAUDE.md` **אושר** (D-46).
 > - שלב א' של הארכיטקטורה (השכבות והחוזים) **אושר**.
-> - שלב ב' (הפירוק למחלקות ולקבצים) **עוד לא אושר**. לכן הפירוט ב-SPEC, ‏ARCHITECTURE ו-API הוא הצעה.
+> - שלב ב' (הפירוק למחלקות ולקבצים):
+>   - **ai-service אושר** (D-50 עד D-60, כרטיס 0.2). הכללים של השכבה ב-`ai-service/CLAUDE.md`.
+>   - **client: הפירוק לרכיבים אושר** (D-63: דף קטלוג וצ'אט בצד שמאל. ‏D-64: תרשים הרכיבים). הפרטים (‏SessionId, ‏apiBaseUrl, שגיאות, בדיקות וכו') עדיין פתוחים בכרטיס 0.3.
+>   - ל-server עוד לא אושר, ולכן הפירוט שלו ב-SPEC, ‏ARCHITECTURE ו-API הוא הצעה.
 > - אין קוד בשכבה לפני ששלב ב' שלה מאושר.
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
@@ -41,7 +44,6 @@
 | LLM | Claude Haiku 5.5. מודול אחד ב-Python. תקציב של עד 4 דולר. ‏Gemini חסום בנטפרי |
 | מסד | SQL Server 2025: קונטיינר מקומית, ו-Cloud SQL Express בענן |
 | קטלוג | ‏Categories, ‏Audiences, ‏Colors, ‏Sizes(SortOrder), ‏Products(+Embedding), ‏ProductVariants(Stock), ‏ProductImages(ColorId NULL), ‏StoreSettings |
-| server | ארכיטקטורה נקייה בסגנון Car-Rental: ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure, ‏Shop.Api. ‏Repository לכל תחום. בלי CQRS (D-41, ‏D-50 עד D-53) |
 | מחיר | ברמת המוצר, ומחושב במקום אחד (`IPriceCalculator`). בלי `SalePrice` |
 | נתוני דמו | ‏`SeedData.json` עם שמות. נטען כשהמסד ריק, ונכשל על שם לא מוכר |
 | עברית חופשית | פרמטרים מובנים, ו-`text` שמדורג ב-`VECTOR_DISTANCE` אחרי `WHERE`. ‏embeddings של Cohere, מ-.NET |
@@ -61,10 +63,11 @@
 
 ## 5. מה פתוח (הפירוט ב-[OPEN_ITEMS.md](OPEN_ITEMS.md))
 - **שלב ב' (D-30):**
-  - ai-service (כרטיס 0.2) ו-client (0.3): אפשר להתחיל עכשיו.
-  - server (0.4): המבנה נקבע (D-51). אחרי השכבות האחרות (D-48).
-  - **שימו לב:** הסעיפים על .NET ב-SPEC וב-ARCHITECTURE נכתבו לפני D-51, ובהם פרויקט אחד (`Shop.Api`). בשלב ב' של ה-server צריך לסדר אותם מחדש לפי ארבעת הפרויקטים.
+  - ai-service (כרטיס 0.2): אושר.
+  - client (0.3): הפירוק אושר (D-63, ‏D-64). נשארו שאלות פרטים, ופתיחת כרטיסים מפורטים.
+  - server (0.4): לפי D-41, אחרי השכבות האחרות (D-48).
 - **O-01:** תוכן הקטלוג. נדרש לכרטיס 1.3.
+- **0.5:** חוות הדעת של המומחים על הגישה לנתונים (Blocked).
 - **בדיקות טכניות במהלך העבודה:**
   - O-04: האם VECTOR קיים ב-Express
   - O-05: מודל ה-embeddings של Cohere והממד שלו
