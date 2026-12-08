@@ -11,7 +11,7 @@
 | ‏.NET יחידה | xUnit, ומסד בדיקה בקונטיינר או EF InMemory *(להחליט, ראו הערה)* | ‏`ProductSearchService`: מידה, צבע, מחיר, הסתרת וריאנט עם מלאי 0. ‏`AlternativesFinder`: כל `reason`, כיבוד `strict`, אחת מכל סוג, קטגוריה וקהל לא מורפים. ‏`CatalogValueResolver`: ערך לא מוכר מחזיר `allowed`. ‏`ImageSelector`. ‏`IPriceCalculator` | AC-1, AC-4, AC-5, AC-6 |
 | ‏.NET סנכרון סכמות | xUnit | לכל `ITool`, שמות המאפיינים ב-`InputType` (ב-camelCase) שווים למפתחות ב-`InputSchema.properties` | AC-13 |
 | ‏.NET אינטגרציה | xUnit עם `WebApplicationFactory` ומסד בדיקה | ‏`/tools/*` מחזיר נתונים מהמסד ולא נתונים קבועים. 401 בלי מפתח. 400 עם הגוף הנכון. ‏`/api/chat`: מעל 500 תווים מחזיר 400, ומעל 20 בקשות בדקה מחזיר 429 (עם `IAiServiceClient` מדומה) | AC-11, AC-12 |
-| ‏Python יחידה *(D-50)* | pytest עם anyio, ‏`FakeLlm` ו-`FakeToolsClient` | הלולאה: מסלול תקין, ‏400 שחוזר למודל, ‏`ToolSystemError` שעוצר בלי קריאה נוספת למודל, כשל ב-facets, עצירה ב-`MAX_TOOL_CALLS`, ‏`llm_incomplete`, שני Tools בהודעה אחת, ואיסוף `allowed_ids` | AC-8, ‏AC-14 |
+| ‏Python יחידה *(D-50)* | pytest עם anyio, ‏`FakeLlm` ו-`FakeToolsGateway` | הלולאה: מסלול תקין, ‏400 שחוזר למודל, ‏`ToolSystemError` שעוצר בלי קריאה נוספת למודל, כשל ב-facets, עצירה ב-`MAX_TOOL_CALLS`, ‏`llm_incomplete`, שני Tools בהודעה אחת, ואיסוף `allowed_ids` | AC-8, ‏AC-14 |
 | ‏Python לקוח Tools *(D-50)* | pytest עם `httpx2.MockTransport` | מיפוי 200, ‏400, ‏401, ‏404, ‏5xx ו-timeout. סכמות נשלפות פעם אחת. הכותרות נשלחות | — |
 | ‏Python סימונים | pytest | ‏`extract_products`: כל מקרי סעיף 5.5 ב-SPEC | AC-9 |
 | ‏Python ‏API ולוגים *(D-50)* | pytest עם TestClient | ‏`/chat` מחזיר 401 בלי מפתח, ו-422 לגוף לא תקין. הלוג הוא JSON, כולל מזהה בקשה, ובלי סודות | AC-12 |

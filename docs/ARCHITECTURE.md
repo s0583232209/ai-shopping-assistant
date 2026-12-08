@@ -24,11 +24,12 @@
 ```mermaid
 flowchart LR
     subgraph Browser
-        NG["Angular SPA<br/>chat UI, RTL"]
+        NG["Angular SPA, RTL<br/>catalog page +<br/>chat panel (left)"]
     end
 
     subgraph DotNet[".NET API (public)"]
         CHAT["/api/chat<br/>validation, rate limit,<br/>history, product cards"]
+        PRODUCTS["/api/products<br/>catalog cards (P)"]
         TOOLS["/tools/*<br/>schema, facets,<br/>search_products, get_product_details"]
         KEYMW["InternalKeyMiddleware"]
     end
@@ -43,6 +44,8 @@ flowchart LR
     COHERE["Cohere API<br/>embeddings"]
 
     NG -- "POST /api/chat" --> CHAT
+    NG -- "GET /api/products" --> PRODUCTS
+    PRODUCTS --> DB
     CHAT -- "POST /chat + X-Internal-Key" --> LOOP
     LOOP -- "GET schema / facets<br/>POST tools + X-Internal-Key" --> KEYMW --> TOOLS
     LOOP --> GW --> CLAUDE
@@ -55,7 +58,7 @@ flowchart LR
 
 | רכיב | אחראי על | לא באחריותו |
 |------|----------|--------------|
-| Angular | חלון צ'אט, כרטיסים, אינדיקציית המתנה, ‏`SessionId` | שום לוגיקה עסקית, אף פעם לא פונה ל-Python |
+| Angular | דף קטלוג עם תמונות, חלון צ'אט בצד שמאל, כרטיסים, אינדיקציית המתנה, ‏`SessionId` | שום לוגיקה עסקית, אף פעם לא פונה ל-Python |
 | .NET | ולידציה, הגבלת קצב, היסטוריה, בניית כרטיסים מהמסד, מימוש ה-Tools, חלופות, embeddings, ‏SQL | קריאה ל-LLM |
 | Python | פרומפט, לולאת Tools, טיפול בשגיאות, אימות ומחיקת סימונים | גישה ל-SQL, שמירת מצב בין בקשות |
 | SQL | קטלוג, וריאנטים, תמונות, הגדרות, היסטוריה, וקטורים | — |
@@ -407,8 +410,8 @@ classDiagram
         +raw_content list
         +usage LlmUsage
     }
-    class ToolsClient {
-        +ToolsClient(settings, http=None)
+    class ToolsGateway {
+        +ToolsGateway(settings, http=None)
         +get_schemas() list
         +get_facets() dict
         +call(name, input) ToolResult
@@ -432,19 +435,19 @@ classDiagram
     main --> log_setup
     main --> Settings
     ChatLoop --> LlmGateway
-    ChatLoop --> ToolsClient
+    ChatLoop --> ToolsGateway
     ChatLoop --> prompt_builder
     ChatLoop --> markers
     AnthropicGateway --|> LlmGateway
-    ToolsClient ..> ToolSystemError : raises
+    ToolsGateway ..> ToolSystemError : raises
     LlmGateway ..> LlmResponse
-    ToolsClient ..> ToolResult
+    ToolsGateway ..> ToolResult
 ```
 
 **הערות:**
 - ‏**`LlmGateway`** הוא המקום היחיד שמדבר עם ספק LLM (D-02). רק `llm_gateway.py` מייבא את `anthropic`. ‏`AsyncAnthropic`, ‏`max_tokens`, ‏effort ו-timeout מגיעים ממשתני סביבה (D-56).
-- ‏**`ChatLoop`** מקבל את התלויות שלו בבנאי. בבדיקות מעבירים לו `FakeLlm` ו-`FakeToolsClient` (D-50).
-- ‏**`ToolsClient`**:
+- ‏**`ChatLoop`** מקבל את התלויות שלו בבנאי. בבדיקות מעבירים לו `FakeLlm` ו-`FakeToolsGateway` (D-50).
+- ‏**`ToolsGateway`**:
   - ‏`get_schemas()` טוען בקריאה המוצלחת הראשונה ושומר בזיכרון (D-12). ‏`get_facets()` נקרא **בכל** בקשה (D-09).
   - ‏`call()`: תשובת 400 מוחזרת כ-`ToolResult(is_error=True)`. תשובת 401, ‏404, ‏5xx, ‏timeout או שגיאת רשת זורקת `ToolSystemError` (D-13).
   - הוא עובד עם `httpx2.AsyncClient` (D-52), ושולח `X-Internal-Key` ו-`X-Request-Id` בכל קריאה.
@@ -455,43 +458,86 @@ classDiagram
 ---
 
 ## 6. רכיבי Angular
-*(השמות הם P-05 ו-P-09)*
+*(מאושר: D-63, ‏D-64. הפרטים שמסומנים P עדיין פתוחים)*
+
+**מבנה המסך:** כל העמוד הוא קטלוג עם תמונות, בסגנון דפי הבית של חנויות אופנה. הצ'אט הוא חלון בצד שמאל של המסך, מעל הקטלוג.
+
+```
++--------------------------------------------------------------+
+| header: store name                                           |
++--------------------------------------------------------------+
+| +-------------+                                              |
+| | ChatPanel   |   CatalogPage                                |
+| |             |   +------+ +------+ +------+ +------+        |
+| | messages    |   | card | | card | | card | | card |        |
+| | + cards     |   +------+ +------+ +------+ +------+        |
+| |             |   +------+ +------+ +------+ +------+        |
+| | [input][>]  |   | card | | card | | card | | card |        |
+| +-------------+   +------+ +------+ +------+ +------+        |
++--------------------------------------------------------------+
+```
 
 ```mermaid
 classDiagram
     direction LR
-    class ChatPageComponent {
-        +messages signal~ChatMessageView[]~
+    class App {
+        root shell: header + catalog + chat
+    }
+    class CatalogPage {
+        +products signal~Product[]~
+        +status signal~loading|ready|error~
+        +ngOnInit() load products
+    }
+    class ChatPanel {
+        +isOpen signal~boolean~
+        +messages signal~ChatMessage[]~
         +isWaiting signal~boolean~
+        +draft signal~string~
+        -sessionId string
+        +toggle()
         +send(text)
     }
-    class MessageBubbleComponent {
-        +message input
+    class MessageBubble {
+        +message input~ChatMessage~
     }
-    class ProductCardComponent {
-        +product input
+    class ProductCard {
+        +product input~Product~
     }
-    class WaitingIndicatorComponent {
-        +text signal
-        -timer
+    class WaitingIndicator {
+        +text signal~string~
+        -timers
+        +ngOnDestroy() clear timers
     }
-    class ChatApiService {
-        +send(sessionId, message) Observable~ChatResponse~
+    class CatalogApi {
+        +getProducts() Promise~Product[]~
     }
-    class SessionService {
-        +sessionId string
+    class ChatApi {
+        +send(sessionId, message) Promise~ChatResponse~
+    }
+    class errorMessageFor {
+        <<function>>
+        error -> Hebrew text
     }
 
-    ChatPageComponent --> ChatApiService
-    ChatPageComponent --> SessionService
-    ChatPageComponent *-- MessageBubbleComponent
-    MessageBubbleComponent *-- ProductCardComponent
-    ChatPageComponent *-- WaitingIndicatorComponent
+    App *-- CatalogPage
+    App *-- ChatPanel
+    CatalogPage *-- ProductCard
+    ChatPanel *-- MessageBubble
+    ChatPanel *-- WaitingIndicator
+    MessageBubble *-- ProductCard
+    CatalogPage --> CatalogApi
+    ChatPanel --> ChatApi
+    ChatPanel --> errorMessageFor
+    CatalogPage --> errorMessageFor
 ```
 
-- ‏**`WaitingIndicatorComponent`**: טקסטים לפי זמן בניסוח שתמיד נכון (D-16). "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, ו"לוקח קצת יותר זמן מהרגיל..." אחרי 8 שניות. הזמנים הם *P*.
-- ‏**`SessionService`**: ‏`crypto.randomUUID()` שנשמר ב-`sessionStorage` *(P-09)*.
-- שגיאות 400, ‏429 ו-503 מוצגות כהודעת מערכת בתוך השיחה, עם ה-`message` שהשרת החזיר.
+- **`App`**: מעטפת בלבד. כותרת, ‏`CatalogPage` ו-`ChatPanel`. בלי לוגיקה. בלי Router, כי יש מסך אחד.
+- **`CatalogPage`**: טוען את המוצרים פעם אחת כשהוא עולה (`ngOnInit`), ומציג רשת של `ProductCard`. המודל (הטיפוס ב-`models.ts`) נקרא `Product`, כדי שלא יתנגש בשם הרכיב. מצבי טעינה ושגיאה מוצגים כטקסט.
+- **`ProductCard`**: **אותו רכיב** בקטלוג ובתוך הצ'אט. בשני המקומות הנתונים מגיעים מהמסד דרך ה-server, באותו מבנה (D-15).
+- **`ChatPanel`**: מה שהיה `ChatPageComponent`. ממוקם בצד שמאל של המסך (`position: fixed`), ונפתח ונסגר עם `toggle()`. ‏`sessionId` מוחזק כאן. איפה הוא נשמר (בזיכרון או ב-`sessionStorage`) עדיין פתוח (P-09).
+- **`WaitingIndicator`**: טקסטים לפי זמן בניסוח שתמיד נכון (D-16). "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, ו"לוקח קצת יותר זמן מהרגיל..." אחרי 8 שניות. הזמנים הם *P*.
+- **`CatalogApi` ו-`ChatApi`**: שני הקבצים היחידים שמדברים עם ה-server. ‏`ChatApi` יוצר `X-Request-Id` לכל שליחה (D-47).
+- שגיאות 400, ‏429 ו-503 בצ'אט מוצגות כהודעת מערכת בתוך השיחה, עם ה-`message` שהשרת החזיר (D-34).
 
 ---
 
@@ -706,6 +752,26 @@ sequenceDiagram
     end
 ```
 
+### S8. טעינת דף הקטלוג *(D-63. הנתיב הוא P-28)*
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant NG as Angular CatalogPage
+    participant API as .NET /api/products
+    participant DB as SQL Server
+
+    U->>NG: open site
+    NG->>NG: status = loading
+    NG->>API: GET /api/products
+    API->>DB: products + variants with stock + images
+    API->>API: build cards (price via IPriceCalculator, image via D-05)
+    API-->>NG: Product[]
+    NG-->>U: grid of product cards
+    Note over NG,API: no LLM and no ai-service involved<br/>same card shape as in chat answers (D-15)
+```
+
 ---
 
 ## 8. אלגוריתם החלופות
@@ -740,7 +806,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S["run(history, message)"] --> F["schemas (cached) + facets = tools_client"]
+    S["run(history, message)"] --> F["schemas (cached) + facets = tools_gateway"]
     F -- "ToolSystemError" --> FAIL0["return fixed message,<br/>outcome = tool_failure<br/>(model never called)"]
     F --> P["system = fixed rules + facets"]
     P --> L["response = await llm.complete(system, messages, tools)"]
@@ -752,7 +818,7 @@ flowchart TD
     Q -- yes --> RAW["append assistant raw_content (unchanged)"]
     RAW --> C{"for each tool_use:<br/>tool_calls + 1 <= MAX_TOOL_CALLS?"}
     C -- no --> LIM["return fixed message,<br/>outcome = limit_reached"]
-    C -- yes --> X["result = await tools_client.call(name, input)"]
+    C -- yes --> X["result = await tools_gateway.call(name, input)"]
     X -- "ToolSystemError" --> FAIL["return fixed message,<br/>outcome = tool_failure"]
     X -- "ok or is_error" --> AID["allowed_ids += collect_product_ids(result)"]
     AID --> APP["all tool_results of the round<br/>in ONE user message"]

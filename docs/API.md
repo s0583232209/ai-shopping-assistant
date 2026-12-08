@@ -7,6 +7,7 @@
 
 ```
 Angular ──► .NET   POST /api/chat                 (ציבורי, עם הגבלת קצב)
+Angular ──► .NET   GET  /api/products             (ציבורי, D-63)
 .NET    ──► Python POST /chat                     (X-Internal-Key)
 Python  ──► .NET   GET  /tools/schema             (X-Internal-Key)
 Python  ──► .NET   GET  /tools/facets             (X-Internal-Key)
@@ -59,6 +60,19 @@ Python  ──► Anthropic Messages API                (מפתח Anthropic)
 | 503 | `{ "error": "AI_UNAVAILABLE", "message": "<fixed Hebrew text>" }` | שירות ה-Python לא זמין, או החזיר שגיאה |
 
 > תקלות בתוך הלולאה (Tool נכשל, או חריגה ממספר הקריאות) **אינן** שגיאת HTTP כלפי Angular. ‏Python מחזיר `reply` עם הודעה קבועה, ו-`outcome` מתאים (סעיף 2).
+
+### `GET /api/products` *(D-63. הפרטים הם P-28)*
+מחזיר את מוצרי הקטלוג לדף הבית.
+
+**תשובה 200:** מערך באותו מבנה של `products` בתשובת `/api/chat`:
+```json
+[
+  { "productId": 12, "name": "Cloud Runner", "price": 279, "imageUrl": "...",
+    "availableSizes": ["37", "38", "39"], "availableColors": ["לבן", "כחול"] }
+]
+```
+- נבנה באותו מקום שבונה את כרטיסי הצ'אט. המחיר לפי D-06, והתמונה לפי D-05.
+- בלי הגבלת קצב, כי אין בו קריאה ל-LLM *(P-28)*.
 
 ### `GET /health`
 החזרת 200 `{ "status": "ok" }` אם יש חיבור למסד, ואחרת 503 *(P-11)*.
