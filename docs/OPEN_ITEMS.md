@@ -29,7 +29,7 @@
 | **P-04** | **שמות מחלקות ב-.NET:** כפי שמופיעים ב-[SPEC.md](SPEC.md) ובתרשים המחלקות ב-[ARCHITECTURE.md](ARCHITECTURE.md) | פירוק לפי אחריות |
 | **P-05** | **Angular:** רכיבים עצמאיים (standalone). ‏`ChatPageComponent`, ‏`MessageBubbleComponent`, ‏`ProductCardComponent`, ‏`WaitingIndicatorComponent`, ‏`ChatApiService`, ‏`SessionService`. ‏`dir="rtl"`. בלי ספריית UI חיצונית | מינימום מושגים, כי ל-Angular יש הכי פחות ניסיון |
 | **P-06** | **Minimal API או Controllers ב-.NET:** ההצעה היא Controllers, כי הם מפורשים וקל להסביר אותם | פשטות להסבר |
-| **P-27** | **פורמט שם הענף (D-61):** `card-<מספר כרטיס>-<תיאור קצר באנגלית>`, למשל `card-2.2-claude-loop`. כך כל ענף מקושר לכרטיס ב-Trello | קישור ישיר בין ענף לכרטיס |
+| ~~P-27~~ | **הועבר ל-D-61** (פורמט שם הענף) | — |
 
 ### חוזים ונתיבים
 | מזהה | ההצעה |
