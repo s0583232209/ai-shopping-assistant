@@ -1,0 +1,29 @@
+# קבצים שלא נכנסים למאגר: סודות, תעודות מקומיות ותוצרי build
+
+# סודות (CLAUDE.md, עיקרון 11: אין סודות במאגר)
+.env
+
+# תעודת נטפרי לבנייה מקומית בלבד (O-11). רק התיקייה עצמה נשמרת
+certs/*
+!certs/.gitkeep
+
+# .NET
+bin/
+obj/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# עורכים ומערכת הפעלה
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

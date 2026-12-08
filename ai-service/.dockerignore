@@ -1,0 +1,9 @@
+# קבצים שלא נשלחים ל-docker build: סביבה מקומית, בדיקות ומטמון
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+requirements-dev.txt
+pytest.ini
+CLAUDE.md
