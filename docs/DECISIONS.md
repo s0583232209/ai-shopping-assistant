@@ -431,3 +431,112 @@ ChatMessages (Id, SessionId, UserId NULL, Role, Content, CreatedAt)
 
 ## D-25 README
 **ההחלטה:** ה-README נכתב בעברית. הוא כולל סעיף "RAG: מתי כן ומתי לא", שעונה על שלוש השאלות מהמבחן, ותרשים זרימה של בקשה.
+
+---
+
+## שלב ב' של ai-service (כרטיס 0.2)
+
+## D-50 פירוק ai-service לקבצים ולמחלקות
+**ההחלטה:** כל קובץ אחראי על דבר אחד:
+```
+ai-service/app/
+  main.py           FastAPI app, routes, wiring only
+  config.py         Settings (pydantic-settings), secrets as SecretStr
+  schemas.py        ChatRequest, HistoryMessage, ChatResponse (explicit camelCase aliases)
+  security.py       require_internal_key (hmac.compare_digest)
+  log_setup.py      JSON logging, request id (ContextVar), secret redaction
+  chat_loop.py      ChatLoop.run(), collect_product_ids()
+  llm_gateway.py    LlmGateway (ABC), AnthropicGateway, LlmResponse, ToolCall, LlmUsage,
+                    create_gateway(), estimate_cost_usd()
+  tools_client.py   ToolsClient, ToolResult, ToolSystemError
+  prompt_builder.py FIXED_RULES, build_system(facets)
+  markers.py        extract_products() -> MarkerResult
+  messages.py       fixed Hebrew messages
+```
+- **תלויות בבנאי:** ‏`ChatLoop` מקבל `LlmGateway`, ‏`ToolsClient` ו-`Settings` בבנאי, בלי ספריית DI. בבדיקות מעבירים מימושים מדומים.
+- ‏**`LlmGateway`** הוא מחלקה מופשטת (`ABC`). המימוש המדומה יורש ממנה.
+- ‏**`ToolsClient`** מקבל לקוח HTTP אופציונלי בבנאי. בבדיקות מעבירים לקוח עם `MockTransport`.
+- ‏**`main.py`** רק מחווט. ‏`get_chat_loop` הוא dependency, כדי שבבדיקות אפשר יהיה להחליף אותו.
+- **בדיקות:** ‏`tests/fakes.py` (`FakeLlm`, ‏`FakeToolsClient`), וקובץ בדיקה לכל קובץ קוד. הבדיקות שמסומנות `eval` לא רצות כברירת מחדל.
+
+**למה:** כל חלק נבדק בלי רשת ובלי עלות, ואפשר להסביר כל קובץ במשפט אחד.
+**נפסל:**
+- ‏`Protocol` במקום `ABC`: פחות מפורש להסבר.
+- ‏`alias_generator` אוטומטי ל-camelCase: קסם בשביל שני שדות.
+- ספריית DI: מיותרת בהיקף הזה.
+
+## D-51 ai-service אסינכרוני
+**ההחלטה:** ‏`async def` בכל השכבות: ‏`AsyncAnthropic`, ‏`httpx2.AsyncClient`, ומימושים מדומים אסינכרוניים. בדיקות אסינכרוניות רצות עם תוסף ה-pytest של `anyio`. ‏anyio מגיעה ממילא עם FastAPI, ולכן זו לא חבילה חדשה.
+**למה:** זו הדרך המקובלת לשירות שרוב הזמן שלו עובר בהמתנה לרשת (LLM ו-Tools). המשתמש העדיף את זה.
+**נפסל:** סינכרוני עם threadpool. פשוט יותר לקריאה, אבל עושה רושם פחות מקצועי.
+
+## D-52 לקוח HTTP ל-Tools
+**ההחלטה:** ‏`httpx2`, אותה ספרייה שה-SDK של Anthropic (גרסה 1.x) בנוי עליה.
+**נפסל:** ‏`httpx`, כי היא הייתה מוסיפה ספריית HTTP שנייה בזמן ריצה.
+
+## D-53 לוגים ב-ai-service
+**ההחלטה:**
+- ‏`logging` הסטנדרטי עם `python-json-logger` ל-JSON ב-stdout.
+- **מזהה בקשה:** middleware קורא את `X-Request-Id` ושומר אותו ב-`ContextVar`. ‏filter מוסיף אותו לכל שורת לוג, ו-`ToolsClient` מעביר אותו הלאה בכותרת. אם הכותרת חסרה, נוצר uuid4 ונרשמת אזהרה.
+- **הסתרת סודות בשתי שכבות:** ‏`SecretStr` ב-Settings, ו-filter שמחליף כל מופע של **ערך** של סוד (המפתח הפנימי ומפתח Anthropic) ב-`***`, וגם את ערכי הכותרות `x-internal-key`, ‏`x-api-key` ו-`authorization`.
+- **מה נרשם** (לפי D-47): בקשה ותשובה של `/chat` (גוף, סטטוס, משך), הפרומפט המלא בכל סבב, כל קריאה ל-Tool (קלט, פלט, סטטוס, משך), התשובה הגולמית, וסיכום לבקשה (טוקנים, עלות משוערת, `outcome` ומספר הקריאות).
+
+**נפסל:**
+- formatter שכתוב ידנית: יותר קוד שלנו.
+- ‏`structlog`: עוד מושג שלם.
+- 400 על מזהה חסר: לא סיבה להפיל שיחה.
+
+## D-54 כשל מול ספק ה-LLM
+**ההחלטה:** כשל מול Anthropic (‏5xx, ‏429 או שגיאת רשת, אחרי הניסיונות החוזרים של ה-SDK) לא נתפס בלולאה. ‏FastAPI מחזיר 500, וה-server מתרגם אותו ל-503 `AI_UNAVAILABLE` (D-34).
+**למה:** זה קורה לעתים רחוקות, ו-D-34 כבר מכסה את המקרה. אין שינוי בחוזה.
+**פשרה מתועדת:** במקרה כזה ההודעה לא נשמרת בהיסטוריה (חריג ל-D-35).
+**נפסל:** ‏outcome חדש בשם `llm_failure`.
+
+## D-55 המודל עצר באמצע: ‏`llm_incomplete`
+**ההחלטה:** כש-`stop_reason` הוא `max_tokens` או `refusal`, ‏ai-service מחזיר הודעה קבועה עם `outcome: "llm_incomplete"` ו-`productIds` ריק. זה ערך רביעי ב-`outcome` (שינוי בחוזה, API.md §2). ה-server מתייחס אליו כמו לכל `outcome` שאינו `ok`.
+**למה:** הלקוח לא מקבל חצי משפט. ל-Haiku 5.5 אין fallback בצד השרת.
+**נפסל:** החזרת הטקסט החלקי עם `ok`. מיפוי ל-`tool_failure` (סמנטיקה שגויה).
+
+## D-56 פרמטרים של ה-LLM
+**ההחלטה:** משתני סביבה של ai-service:
+- ‏`LLM_MAX_TOKENS=4096`: החשיבה של Haiku 5.5 נספרת בתוך המגבלה, ו-1024 עלול לקטוע תשובות.
+- ‏`LLM_EFFORT=medium`: ברירת המחדל של Haiku 5.5. ‏`low` יימדד מול סט ההערכה (כרטיס 2.5).
+- ‏`LLM_TIMEOUT_SECONDS=30`: ברירת המחדל של ה-SDK היא 10 דקות.
+- ‏`LLM_INPUT_PRICE_PER_MTOK=0.10` ו-`LLM_OUTPUT_PRICE_PER_MTOK=0.50`, להערכת העלות בלוג. החלפת מודל (D-02) מגיעה יחד עם המחיר שלו, בלי שינוי קוד.
+
+**נפסל:** ‏`max_tokens=1024`. מחירים כקבועים בקוד.
+
+## D-57 פרטי הלולאה
+**ההחלטה:**
+- כמה Tools באותו סבב רצים **לפי הסדר**, וכל אחד נספר בנפרד. כל התוצאות חוזרות בהודעת user אחת.
+- ‏`allowed_ids` נאסף מ-`productId` ב-`matches`, ב-`alternatives` ובתוצאה של `get_product_details`.
+- עד `MAX_TOOL_CALLS` (5) קריאות מותרות. הקריאה השישית מחזירה `limit_reached`.
+- גם `get_schemas` ו-`get_facets` רצים עם `TOOL_TIMEOUT_SECONDS`. כשל בהם מחזיר `tool_failure` עוד לפני שהמודל נקרא (נגזר מ-D-13 ומ-D-14).
+- ‏`raw_content` של תשובת המודל (כולל בלוקי thinking) חוזר להיסטוריה של הלולאה בלי שינוי.
+
+## D-58 truststore
+**ההחלטה:** ‏`truststore.inject_into_ssl()` רץ **תמיד** בעליית השירות, בכל סביבה.
+**למה:** הוא משתמש במאגר התעודות של מערכת ההפעלה, וב-Cloud Run אין לזה נזק. כך יש פחות תצורה.
+**הערה:** בקונטיינר מקומי (Linux), תעודת נטפרי לא נמצאת במאגר של הקונטיינר. זה נפתר בכרטיס 1.1 (O-11).
+**נפסל:** הפעלה לפי משתנה סביבה.
+
+## D-59 חבילות ai-service
+**ההחלטה:**
+- **בזמן ריצה:** ‏`fastapi`, ‏`uvicorn` (בלי `[standard]`), ‏`pydantic-settings`, ‏`anthropic`, ‏`httpx2`, ‏`truststore`, ‏`python-json-logger`.
+- **בפיתוח:** ‏`pytest`, ו-`httpx` (נדרשת ל-`TestClient` של FastAPI. אם Starlette כבר עבר ל-httpx2, היא תוסר).
+- הגרסאות ננעלות בהתקנה, גרסה מדויקת לכל חבילה.
+
+**‏Python 3.14 (D-28):** לא ידועה חבילה ברשימה שלא תומכת. האימות בפועל ייעשה בהתקנה בכרטיס 1.1.
+**מחליף:** את החלק של Python ב-P-03.
+
+## D-60 ‏ai-service/CLAUDE.md
+**ההחלטה:** הכללים של השכבה אושרו כפי שהוצעו, בהתאמה ל-D-51 ול-D-53. הקובץ נמצא ב-`ai-service/CLAUDE.md`.
+
+## D-61 ענף לכל פיצ'ר, ושם הענף בהודעת ה-commit
+**ההחלטה:**
+- כל פיצ'ר מפותח על ענף חדש, ולא ישירות על `main`.
+- כל הודעת commit מתחילה בשם הענף, ואחריו הסבר מה נעשה.
+- הכלל נוסף ל-`CLAUDE.md` (סעיף Git), לבקשת המשתמש.
+
+**למה:** ההיסטוריה מראה לאיזה פיצ'ר שייך כל commit, ו-`main` נשאר יציב.
+**פתוח:** הפורמט של שם הענף (P-27).

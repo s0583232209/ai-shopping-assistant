@@ -46,6 +46,7 @@
 | AC-7 | שאלה מחוץ לתחום מוחזרת בנימוס לנושא הקניות, בלי קריאה ל-Tool | סט ההערכה |
 | AC-8 | תקלת מערכת ב-Tool מחזירה הודעה קבועה, והמודל לא נקרא שוב | pytest עם LLM מדומה |
 | AC-9 | המודל לא יכול לגרום להצגת כרטיס של מוצר שלא הופיע בתוצאת Tool | pytest על `extract_products` |
+| AC-14 | תשובה שנקטעה (`max_tokens` או `refusal`) מחזירה הודעה קבועה עם `outcome=llm_incomplete` (D-55) | pytest עם LLM מדומה |
 | AC-10 | "יש את זה בכחול?" אחרי חיפוש מתייחס למוצר הנכון, ובודק מלאי מחדש | סט ההערכה |
 | AC-11 | יותר מ-20 הודעות בדקה מאותה כתובת IP מחזירות 429. הודעה מעל 500 תווים מחזירה 400 | בדיקת אינטגרציה |
 | AC-12 | נתיבי `/tools/*` ו-`/chat` מחזירים 401 בלי `X-Internal-Key` | בדיקת אינטגרציה ו-pytest |
@@ -75,19 +76,24 @@
 │   │   ├── Infrastructure/        # InternalKeyMiddleware, error mapping
 │   │   └── Program.cs
 │   └── Shop.Api.Tests/            # xUnit
-├── ai-service/
+├── ai-service/                    # D-50 (approved)
+│   ├── CLAUDE.md                  # layer rules (D-60)
 │   ├── app/
-│   │   ├── main.py                # FastAPI: /chat, /health
+│   │   ├── main.py                # FastAPI wiring: /chat, /health
 │   │   ├── config.py              # Settings (pydantic-settings)
 │   │   ├── schemas.py             # ChatRequest, ChatResponse, HistoryMessage
-│   │   ├── chat_loop.py           # ChatLoop
+│   │   ├── security.py            # require_internal_key
+│   │   ├── log_setup.py           # JSON logs, request id, secret redaction
+│   │   ├── chat_loop.py           # ChatLoop, collect_product_ids()
 │   │   ├── llm_gateway.py         # LlmGateway, AnthropicGateway, LlmResponse
 │   │   ├── tools_client.py        # ToolsClient, ToolResult, ToolSystemError
 │   │   ├── prompt_builder.py      # FIXED_RULES, build_system()
 │   │   ├── markers.py             # extract_products()
 │   │   └── messages.py            # fixed Hebrew messages
-│   ├── tests/                     # pytest (unit + eval)
-│   └── requirements.txt
+│   ├── tests/                     # pytest: fakes.py, unit tests, eval/
+│   ├── pytest.ini
+│   ├── requirements.txt
+│   └── requirements-dev.txt
 └── frontend/                      # Angular (P-05)
     └── src/app/...
 ```
@@ -204,49 +210,135 @@ ORDER BY
 
 ---
 
-## 5. ‏Python AI Service *(P-03)*
+## 5. ‏Python AI Service (D-50 עד D-60)
 
-### 5.1 ‏`config.py`
-‏`Settings` דרך pydantic-settings, עם המשתנים מסעיף 8. ערך חסר מפיל את השירות בעלייה.
+> הפירוק לקבצים אושר בשלב ב' (D-50). השכבה **אסינכרונית** (D-51). הכללים לעבודה בשכבה נמצאים ב-[ai-service/CLAUDE.md](../ai-service/CLAUDE.md) (D-60).
 
-### 5.2 ‏`main.py`
-- ‏`POST /chat`: תלות (dependency) שבודקת את `X-Internal-Key` בזמן קבוע (`hmac.compare_digest`). אם לא תואם, 401. אחרת `ChatLoop.run(...)`.
-- ‏`GET /health`: מחזיר 200.
-- **לוגים מפורטים, כולל תוכן השיחות** (D-43, ‏D-47). ערכי סודות מוסתרים.
+### 5.0 מבנה ותלויות (D-50)
+```
+main.py ──► security.py, log_setup.py, config.py
+   └──► ChatLoop (chat_loop.py)
+           ├──► LlmGateway   (llm_gateway.py)   ──► Anthropic API
+           ├──► ToolsClient  (tools_client.py)  ──► server /tools/*
+           ├──► build_system (prompt_builder.py)
+           ├──► extract_products (markers.py)
+           └──► fixed messages (messages.py)
+```
+- ‏`ChatLoop` מקבל את התלויות שלו **בבנאי**. בבדיקות מעבירים לו `FakeLlm` ו-`FakeToolsClient`.
+- רק `llm_gateway.py` מייבא את `anthropic`.
 
-### 5.3 ‏`ChatLoop.run(history, message)` (D-09, ‏D-13, ‏D-14, ‏D-15)
+### 5.1 ‏`config.py` (D-56, ‏D-14, ‏D-02)
+```python
+class Settings(BaseSettings):
+    anthropic_api_key: SecretStr
+    internal_api_key: SecretStr
+    backend_url: str
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-haiku-5-5"
+    llm_max_tokens: int = 4096
+    llm_effort: str = "medium"
+    llm_timeout_seconds: float = 30
+    llm_input_price_per_mtok: float = 0.10
+    llm_output_price_per_mtok: float = 0.50
+    max_tool_calls: int = 5
+    tool_timeout_seconds: float = 5
+    log_level: str = "INFO"
+
+def get_settings() -> Settings      # created once at startup
+```
+- ערך חובה חסר מפיל את השירות בעלייה.
+- הסודות מוגדרים כ-`SecretStr`, כך שהם מוצגים כ-`**********` בכל הדפסה (D-53).
+
+### 5.2 ‏`schemas.py`, ‏`security.py`, ‏`main.py`
+```python
+class HistoryMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+class ChatRequest(BaseModel):
+    history: list[HistoryMessage]
+    message: str
+
+class ChatResponse(BaseModel):
+    reply: str
+    reply_with_markers: str = Field(alias="replyWithMarkers")
+    product_ids: list[int] = Field(alias="productIds")
+    outcome: Literal["ok", "tool_failure", "limit_reached", "llm_incomplete"]
+```
+- ‏camelCase דרך כינוי (alias) מפורש לכל שדה (D-50).
+
+```python
+# security.py
+async def require_internal_key(x_internal_key: str | None = Header(None),
+                               settings: Settings = Depends(get_settings)) -> None
+    # hmac.compare_digest; HTTPException(401) on mismatch (D-19)
+
+# main.py: wiring only
+truststore.inject_into_ssl()                     # always, at startup (D-58)
+app = FastAPI(lifespan=...)                      # builds ToolsClient, gateway, ChatLoop once
+
+@app.middleware("http")
+async def log_requests(request, call_next)       # request id + body/status/duration (D-53)
+
+def get_chat_loop() -> ChatLoop                  # overridable in tests
+
+@app.post("/chat", dependencies=[Depends(require_internal_key)])
+async def chat(req: ChatRequest, loop: ChatLoop = Depends(get_chat_loop)) -> ChatResponse
+
+@app.get("/health")
+async def health() -> dict                       # {"status": "ok"}
+```
+- כשל מול Anthropic לא נתפס, ולכן FastAPI מחזיר 500, וה-server מתרגם ל-503 (D-54).
+
+### 5.3 ‏`chat_loop.py` (D-09, ‏D-13, ‏D-14, ‏D-15, ‏D-55, ‏D-57)
+```python
+class ChatLoop:
+    def __init__(self, llm: LlmGateway, tools: ToolsClient, settings: Settings): ...
+    async def run(self, history: list[HistoryMessage], message: str) -> ChatResponse: ...
+
+def collect_product_ids(tool_result: dict) -> set[int]
+    # productId from matches[], alternatives[], or top-level (get_product_details)
+```
 התרשים ב-[ARCHITECTURE.md §9](ARCHITECTURE.md#9-לולאת-ה-tools-ב-python). בפסאודו-קוד:
 ```python
-tools = tools_client.get_schemas()            # cached after first call (D-12)
-facets = tools_client.get_facets()            # every request (D-09)
-system = prompt_builder.build_system(facets)  # fixed rules first, facets last
+try:
+    tools = await self.tools.get_schemas()          # cached after first success (D-12)
+    facets = await self.tools.get_facets()          # every request (D-09)
+except ToolSystemError:
+    return fixed(TOOL_FAILURE, "tool_failure")      # model never called (D-57)
+system = build_system(facets)                       # fixed rules first, facets last
 messages = [*history_as_messages, {"role": "user", "content": message}]
 allowed_ids, tool_calls = set(), 0
 
 while True:
-    resp = llm.complete(system, messages, tools)
+    resp = await self.llm.complete(system, messages, tools)
+    if resp.stop_reason in ("max_tokens", "refusal"):
+        return fixed(LLM_INCOMPLETE, "llm_incomplete")            # D-55
     if not resp.tool_calls:
         m = extract_products(resp.text, allowed_ids)
         return ChatResponse(reply=m.clean_text, reply_with_markers=m.marked_text,
                             product_ids=m.product_ids, outcome="ok")
-    messages.append({"role": "assistant", "content": resp.raw_content})
+    messages.append({"role": "assistant", "content": resp.raw_content})  # unchanged (D-57)
     results = []
-    for call in resp.tool_calls:
+    for call in resp.tool_calls:                    # sequential, each counted (D-57)
         tool_calls += 1
-        if tool_calls > settings.max_tool_calls:
-            return fixed(LIMIT_REACHED, outcome="limit_reached")
+        if tool_calls > self.settings.max_tool_calls:
+            return fixed(LIMIT_REACHED, "limit_reached")
         try:
-            r = tools_client.call(call.name, call.input)
+            r = await self.tools.call(call.name, call.input)
         except ToolSystemError:
-            return fixed(TOOL_FAILURE, outcome="tool_failure")   # model not called again
-        allowed_ids |= product_ids_in(r.content)
+            return fixed(TOOL_FAILURE, "tool_failure")             # model not called again
+        allowed_ids |= collect_product_ids(r.content)
         results.append(tool_result_block(call.id, r.content, is_error=r.is_error))
-    messages.append({"role": "user", "content": results})
+    messages.append({"role": "user", "content": results})          # one message per round
 ```
-- **קריאות במקביל:** אם המודל מבקש כמה Tools באותו סבב, הם רצים לפי הסדר, וכל אחד נספר *(P)*.
-- **`product_ids_in`** אוסף `productId` מ-`matches`, מ-`alternatives` ומתוצאה של `get_product_details`.
+- בסוף כל בקשה נרשמת שורת סיכום: הטוקנים מכל הסבבים, העלות המשוערת, ה-`outcome` ומספר הקריאות (D-53).
 
 ### 5.4 ‏`prompt_builder.py`: טיוטת פרומפט המערכת *(P-15)*
+```python
+FIXED_RULES: str
+def build_system(facets: dict) -> str     # FIXED_RULES + valid-values lists at the end (D-09)
+```
 החלק הקבוע מגיע ראשון, והרשימות בסוף (D-09). זו טיוטה ראשונה, שתכויל מול סט ההערכה:
 ```text
 You are the shopping assistant of an online fashion store. Always answer in Hebrew.
@@ -283,27 +375,107 @@ sizes: {sizes}
 ### 5.5 ‏`markers.py`: ‏`extract_products(text, allowed_ids)` (D-15, ‏D-17)
 ```python
 MARKER = re.compile(r"\s*\[P(\d+)\]")
+
+@dataclass
+class MarkerResult:
+    product_ids: list[int]
+    clean_text: str
+    marked_text: str
+
+def extract_products(text: str, allowed_ids: set[int]) -> MarkerResult
 ```
-**הפונקציה מחזירה `MarkerResult`:**
 - ‏`product_ids`: מזהים מתוך הטקסט שנמצאים ב-`allowed_ids`, בלי כפילויות, לפי סדר ההופעה.
 - ‏`clean_text`: הטקסט בלי שום סימון. **זה מה שהלקוח רואה.**
 - ‏`marked_text`: הטקסט עם הסימונים התקינים בלבד (סימונים לא תקינים נמחקו). **זה מה שנשמר בהיסטוריה.**
 
 **מקרי בדיקה חובה:** סימון כפול, מזהה שאינו ב-`allowed_ids`, טקסט בלי סימונים, סימון בסוף משפט לפני נקודה, וסימון שבור (`[P 12]`) שלא נתפס.
 
-### 5.6 ‏`tools_client.py` (D-12, ‏D-13, ‏D-14, ‏D-19)
-- ‏`httpx.Client` עם `timeout = TOOL_TIMEOUT_SECONDS`, והכותרת `X-Internal-Key` בכל קריאה.
-- **‏`call(name, input)`:**
+### 5.6 ‏`tools_client.py` (D-12, ‏D-13, ‏D-14, ‏D-19, ‏D-52)
+```python
+@dataclass
+class ToolResult:
+    content: dict
+    is_error: bool
+
+class ToolSystemError(Exception): ...
+
+class ToolsClient:
+    def __init__(self, settings: Settings, http: httpx2.AsyncClient | None = None): ...
+    async def get_schemas(self) -> list[dict]     # cached after first success
+    async def get_facets(self) -> dict            # every request
+    async def call(self, name: str, input: dict) -> ToolResult
+```
+- ‏`httpx2.AsyncClient` עם `timeout = TOOL_TIMEOUT_SECONDS`. כל קריאה נשלחת עם `X-Internal-Key` ועם `X-Request-Id` (D-53).
+- **מיפוי התשובות:**
   - 200 מחזיר `ToolResult(content, is_error=False)`.
   - 400 מחזיר `ToolResult(content=body, is_error=True)`.
-  - 401, ‏404, ‏5xx, timeout או שגיאת רשת זורקים `ToolSystemError`.
-- **truststore** בפיתוח מקומי בלבד, מאחורי נטפרי. אסור לכבות בדיקת תעודות.
+  - 401, ‏404, ‏5xx, ‏timeout או שגיאת רשת זורקים `ToolSystemError`.
+- כל קריאה נרשמת בלוג עם הקלט, הפלט, הסטטוס ומשך הזמן (D-53).
+- הפרמטר `http` אופציונלי. בבדיקות מעבירים לקוח עם `httpx2.MockTransport`.
 
-### 5.7 ‏`llm_gateway.py` (D-02)
-- **`LlmGateway.complete(system, messages, tools) -> LlmResponse`** הוא החוזה היחיד ש-ChatLoop מכיר.
-- **`AnthropicGateway`** משתמש ב-SDK הרשמי. ‏`model = LLM_MODEL`, ‏`max_tokens` *(P: ‏1024)*.
-  - הוא מתרגם את התשובה ל-`LlmResponse`: ‏`text` מאחד את בלוקי הטקסט, ‏`tool_calls` מכיל את בלוקי ה-`tool_use`, ו-`raw_content` הוא התוכן המקורי שמוחזר להיסטוריה של הלולאה.
-- **בחירת ספק:** לפי `LLM_PROVIDER`. כרגע יש רק `anthropic`.
+### 5.7 ‏`llm_gateway.py` (D-02, ‏D-56)
+```python
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    input: dict
+
+@dataclass
+class LlmUsage:
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+
+@dataclass
+class LlmResponse:
+    stop_reason: str
+    text: str
+    tool_calls: list[ToolCall]
+    raw_content: list
+    usage: LlmUsage
+
+class LlmGateway(ABC):
+    @abstractmethod
+    async def complete(self, system: str, messages: list, tools: list) -> LlmResponse: ...
+
+class AnthropicGateway(LlmGateway):
+    def __init__(self, settings: Settings): ...   # AsyncAnthropic(timeout=LLM_TIMEOUT_SECONDS)
+
+def create_gateway(settings: Settings) -> LlmGateway          # by LLM_PROVIDER
+def estimate_cost_usd(usage: LlmUsage, settings: Settings) -> float
+```
+- ‏`AnthropicGateway` שולח `model = LLM_MODEL`, ‏`max_tokens = LLM_MAX_TOKENS` ו-`output_config.effort = LLM_EFFORT`.
+- הוא מתרגם את התשובה ל-`LlmResponse`: ‏`text` מאחד את בלוקי הטקסט, ‏`tool_calls` מכיל את בלוקי ה-`tool_use`, ו-`raw_content` הוא התוכן המקורי, כולל בלוקי thinking.
+- כל סבב נרשם בלוג עם הפרומפט המלא, התשובה הגולמית והטוקנים (D-53).
+
+### 5.8 ‏`log_setup.py` (D-47, ‏D-53)
+```python
+request_id_var: ContextVar[str]
+class RequestIdFilter(logging.Filter): ...        # adds requestId to every record
+class SecretRedactingFilter(logging.Filter): ...  # secret values + secret headers -> ***
+def configure_logging(settings: Settings) -> None # python-json-logger to stdout
+```
+```
+.NET --POST /chat (X-Request-Id: abc)--> middleware: request_id_var.set("abc")
+    every log line: "requestId": "abc"
+    ToolsClient --> server: X-Request-Id: abc
+missing header --> uuid4 + warning
+```
+
+### 5.9 בדיקות (D-50, ‏D-51)
+- ‏**`tests/fakes.py`:** ‏`FakeLlm(scripted: list[LlmResponse])` רושם כל קריאה. ‏`FakeToolsClient(results, facets)` מחזיר תוצאה או זורק חריגה לפי שם ה-Tool.
+- בדיקות אסינכרוניות רצות עם `@pytest.mark.anyio`.
+- **קובץ בדיקה לכל קובץ קוד:**
+  - `test_chat_loop.py`
+  - `test_markers.py`
+  - `test_tools_client.py` (עם `MockTransport`)
+  - `test_prompt_builder.py`
+  - `test_anthropic_gateway.py` (אובייקט `Message` שנבנה ידנית)
+  - `test_api.py` (עם `TestClient` ו-`dependency_overrides`)
+  - `test_logging.py`
+- ‏`tests/eval/` מסומן `eval`. ב-`pytest.ini` מוגדר `-m "not eval"` כברירת מחדל.
 
 ---
 
@@ -332,6 +504,7 @@ MARKER = re.compile(r"\s*\[P(\d+)\]")
 |------|------|---------------|
 | `TOOL_FAILURE` | Python, ‏`outcome=tool_failure` | "לא הצלחתי לבדוק את המלאי כרגע. נסו שוב בעוד רגע." |
 | `LIMIT_REACHED` | Python, ‏`outcome=limit_reached` | "לא הצלחתי להשלים את הבדיקה. אפשר לנסח את הבקשה בצורה פשוטה יותר?" |
+| `LLM_INCOMPLETE` | Python, ‏`outcome=llm_incomplete` (D-55) | "לא הצלחתי להשלים את התשובה. נסו לנסח את השאלה שוב." |
 | `RATE_LIMITED` | ‏.NET, 429 | "נשלחו הרבה הודעות בזמן קצר. נסו שוב בעוד דקה." |
 | `MESSAGE_TOO_LONG` | ‏.NET, 400 | "ההודעה ארוכה מדי (עד 500 תווים)." |
 | `AI_UNAVAILABLE` | ‏.NET, 503 | "העוזר לא זמין כרגע. נסו שוב בעוד רגע." |
@@ -358,6 +531,12 @@ MARKER = re.compile(r"\s*\[P(\d+)\]")
 | Python | `INTERNAL_API_KEY` | — | Secret Manager, ‏D-19 |
 | Python | `MAX_TOOL_CALLS` | `5` | D-14 |
 | Python | `TOOL_TIMEOUT_SECONDS` | `5` | D-14 |
+| Python | `LLM_MAX_TOKENS` | `4096` | D-56 |
+| Python | `LLM_EFFORT` | `medium` | D-56 |
+| Python | `LLM_TIMEOUT_SECONDS` | `30` | D-56 |
+| Python | `LLM_INPUT_PRICE_PER_MTOK` | `0.10` | D-56 |
+| Python | `LLM_OUTPUT_PRICE_PER_MTOK` | `0.50` | D-56 |
+| Python | `LOG_LEVEL` | `INFO` | D-53 |
 | Angular | `apiBaseUrl` (קובץ תצורה) | — | P |
 
 ההגדרות העסקיות (אחוז המחיר, צעד המידה ומספר החלופות לכל סוג) **אינן** משתני סביבה. הן יושבות ב-`StoreSettings` במסד (D-11, ‏D-14).
