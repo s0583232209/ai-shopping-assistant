@@ -1,0 +1,3 @@
+# בקשות לבדיקה ידנית של ה-server מתוך VS Code / Visual Studio.
+# נתיבים יתווספו כאן בכל כרטיס שמוסיף Controller.
+@Shop.Api_HostAddress = http://localhost:5255
