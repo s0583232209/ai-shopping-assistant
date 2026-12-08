@@ -10,6 +10,10 @@ certs/*
 # .NET
 bin/
 obj/
+# הגדרות אישיות של Visual Studio לכל פרויקט (למשל פרופיל ההרצה), לא שייכות למאגר
+*.user
+# תוצאות של dotnet test (לוגים וכיסוי)
+TestResults/
 
 # Node / Angular
 node_modules/
