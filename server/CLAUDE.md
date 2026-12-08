@@ -1,0 +1,60 @@
+# CLAUDE.md: server (.NET)
+
+> בנוסף ל-CLAUDE.md הראשי. כאן רק כללים שרלוונטיים לשכבה הזו.
+> מאושר (D-79). שינוי בקובץ דורש אישור, ונרשם ב-`docs/DECISIONS.md`.
+> הפירוק המלא ב-`docs/SPEC.md` §4, ובתרשימים ב-`docs/ARCHITECTURE.md` §4 ו-§8.
+
+## מבנה (D-67, ‏D-71)
+- ארבעה פרויקטים. ההפניות ביניהם הן האכיפה, ו**אסור להוסיף הפניה** שלא מופיעה כאן:
+  - `Shop.Domain`: לא מפנה לשום דבר.
+  - `Shop.Services`: מפנה רק ל-Domain.
+  - `Shop.Infrastructure`: מפנה ל-Services ול-Domain.
+  - `Shop.Api`: מפנה ל-Services, ול-Infrastructure רק בשביל `AddInfrastructure()`.
+- התיקיות בסגנון Car-Rental: `Classes`, ‏`Interfaces`, ‏`DTOs`, ‏`Exceptions`. הסיומת `Dto` (D-79).
+
+## Services לא יודע שום דבר על המסד (D-74)
+- רק `Shop.Infrastructure` ניגש למסד. ‏Services לא יודע אם מתחת יש SQL Server, ‏MySQL, ‏MongoDB או קובץ JSON.
+- **אין** ב-Services חבילה של EF Core או של SqlClient.
+- ממשקי ה-Repository **לא** חושפים `IQueryable`, ‏`DbSet`, ‏`Expression` או SQL. נכנסים אובייקטים פשוטים, ויוצאים ישויות או DTOs.
+- חיפוש מוצרים = `ICatalogRepository.SearchAsync(ProductQuery)` אחד. לוגיקת החלופות ב-`AlternativesFinder` רק בונה `ProductQuery` חדש. **לא מוסיפים מתודת Repository לכל סוג חלופה.**
+- SQL גולמי מותר רק ב-`CatalogRepository`, ורק לדירוג הווקטורי אם EF Core לא תומך בו (D-32, ‏O-04).
+
+## Domain (D-66)
+- מחלקות C# רגילות. בלי attributes ובלי לוגיקה.
+- כל הגדרות המסד (מפתחות, אינדקסים, ‏UNIQUE, ‏CHECK, ‏VECTOR) ב-`Infrastructure/Data/Configurations/`, קובץ לכל ישות.
+
+## ממשקים (D-72)
+- ממשק רק בגבול: מסד, שירות חיצוני, כמה מימושים (`ITool`), או המקום האחד למחיר (`IPriceCalculator`).
+- שירות לוגיקה עם מימוש אחד נרשם כמחלקה רגילה, בלי ממשק.
+
+## מחיר וכרטיסים (D-06, ‏D-15, ‏D-76)
+- כל מחיר שיוצא מה-server עובר דרך `IPriceCalculator`.
+- סינון המחיר ב-`CatalogRepository` משתמש בעמודה `Price`. **שינוי בחישוב המחיר מחייב שינוי בשני המקומות.** יש על זה הערה בשניהם.
+- כרטיסים נבנים רק ב-`ProductCardBuilder`, גם לצ'אט וגם לקטלוג.
+
+## Controllers ושגיאות (D-29, ‏D-73)
+- Controller דק: מקבל, קורא לשירות אחד, מחזיר. אין בו לוגיקה.
+- שגיאה = חריגה מ-`Shop.Services/Exceptions/`. ‏`GlobalExceptionHandler` מתרגם אותה ל-`ProblemDetails`, עם שדות החוזה (`error`, ‏`message`, ‏`field`, ‏`allowed`) ברמה העליונה.
+- 500 יוצא **בלי** פרטים פנימיים, והחריגה נרשמת בלוג.
+
+## DI (D-77)
+- תלוי במסד: Scoped. בלי מצב: Singleton. לקוחות HTTP: רק דרך `AddHttpClient<I, T>()`.
+- אסור ש-Singleton יקבל שירות Scoped או לקוח HTTP.
+- רישום התשתית ב-`AddInfrastructure()`. כל השאר ב-`Program.cs`.
+
+## Tool חדש (D-12)
+- מחלקה ב-`Shop.Services/Tools/` שמממשת `ITool`, עם סכמה כתובה ביד, ו-record קלט.
+- שורה אחת ב-`Program.cs`: `builder.Services.AddScoped<ITool, NewTool>();`.
+- בדיקת יחידה, ובדיקת הסנכרון בין הסכמה ל-record חייבת לעבור.
+- ai-service לא משתנה.
+
+## לוגים (D-47, ‏D-71)
+- בלי חבילות חדשות: `AddJsonConsole`, ‏`HttpLogging` עם גופים, והלוג של EF Core עם `EnableSensitiveDataLogging`.
+- המזהה מ-`X-Request-Id` מופיע בכל שורה (`RequestIdMiddleware`), ועובר ל-ai-service.
+- שורות לוג מפורשות: החלופות ולמה, והקריאות ל-Cohere ול-ai-service.
+- `X-Internal-Key` ומפתח Cohere לא נרשמים אף פעם.
+
+## בדיקות (D-78)
+- `Shop.Services.Tests`: עם fakes כתובים ביד, בלי מסד ובלי ספריית mocking. רצות כברירת מחדל.
+- `Shop.Infrastructure.Tests`: מול SQL Server של docker compose, עם `[Trait("Category", "Integration")]`. לא רצות כברירת מחדל.
+- הרצה רגילה: `dotnet test server/ --filter "Category!=Integration"`.

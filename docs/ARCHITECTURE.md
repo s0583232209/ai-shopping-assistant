@@ -1,7 +1,7 @@
 # ארכיטקטורה ושרטוטים
 
 > **מעמד:** חלוקת האחריות בין הרכיבים והזרימות נגזרות מהחלטות (D-xx מצוינות ליד כל שרטוט).
-> **שמות המחלקות, הקבצים והשיטות הם הצעה** (P-04 ל-.NET). ב-ai-service הם אושרו (D-50), וב-client אושרו (D-64). מותר לשנות אותם, ובתנאי שמעדכנים את הקובץ הזה ואת SPEC.md.
+> **שמות המחלקות, הקבצים והשיטות אושרו** בכל השכבות: ai-service (D-50), ‏client (D-64) ו-server (D-71). מותר לשנות אותם, ובתנאי שמעדכנים את הקובץ הזה ואת SPEC.md.
 > התוויות בשרטוטים באנגלית, כדי שהשרטוטים לא יתבלגנו בכיוון מימין לשמאל.
 
 ## תוכן
@@ -29,7 +29,7 @@ flowchart LR
 
     subgraph DotNet[".NET API (public)"]
         CHAT["/api/chat<br/>validation, rate limit,<br/>history, product cards"]
-        PRODUCTS["/api/products<br/>catalog cards (P)"]
+        PRODUCTS["/api/products<br/>catalog cards (D-76)"]
         TOOLS["/tools/*<br/>schema, facets,<br/>search_products, get_product_details"]
         KEYMW["InternalKeyMiddleware"]
     end
@@ -178,46 +178,88 @@ erDiagram
 ---
 
 ## 4. מחלקות .NET
-*(השמות הם P-04 ו-P-06)*
+*(D-66 עד D-79. הפירוט המלא של כל מחלקה ב-[SPEC.md §4](SPEC.md))*
 
-> **שימו לב:** הסעיף הזה נכתב לפני D-67, ובו פרויקט אחד. המבנה הנכון הוא ארבעה פרויקטים, ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure ו-Shop.Api (D-66 עד D-69). את הסידור של התרשימים לפי הפרויקטים עושים בכרטיס 0.4.
+### 4.0 הפרויקטים וההפניות (D-67, ‏D-74)
 
-### 4.1 שכבת ה-API והשירותים
+```mermaid
+flowchart LR
+    API["Shop.Api<br/>Controllers, Middleware,<br/>GlobalExceptionHandler, Program.cs"]
+    SVC["Shop.Services<br/>logic, Tools, DTOs,<br/>interfaces (repositories, clients)"]
+    DOM["Shop.Domain<br/>entities only"]
+    INF["Shop.Infrastructure<br/>EF Core, repositories,<br/>Cohere + ai-service clients"]
+    DB[("SQL Server")]
+    EXT["Cohere / ai-service"]
+
+    API --> SVC
+    API -- "DI registration only" --> INF
+    SVC --> DOM
+    INF --> SVC
+    INF --> DOM
+    INF --> DB
+    INF --> EXT
+```
+
+- החצים הם הפניות בין פרויקטים. הקומפיילר לא מאפשר תלות בלי חץ.
+- **היפוך התלות:** הממשקים מוגדרים ב-Services, ו-Infrastructure מממש אותם. ל-Services אין חץ אל Infrastructure, ולכן הוא לא יכול להשתמש ב-EF, ולא יודע איזה מסד יש מתחת (D-74).
+
+### 4.1 ‏Shop.Api
 
 ```mermaid
 classDiagram
     direction LR
-
     class ChatController {
-        +PostAsync(ChatRequest) ChatResponse
+        +PostAsync(ChatRequestDto) ChatResponseDto
+    }
+    class ProductsController {
+        +GetAsync() List~ProductCardDto~
     }
     class ToolsController {
-        +GetSchema() ToolSchemasResponse
-        +GetFacetsAsync() FacetsResponse
+        +GetSchema() ToolSchemas
+        +GetFacetsAsync() FacetsDto
         +ExecuteAsync(name, JsonElement) IActionResult
     }
     class HealthController {
         +GetAsync() IActionResult
     }
+    class RequestIdMiddleware {
+        +InvokeAsync(HttpContext)
+    }
+    class InternalKeyMiddleware {
+        +InvokeAsync(HttpContext)
+    }
+    class GlobalExceptionHandler {
+        +TryHandleAsync(HttpContext, Exception) bool
+    }
+
+    ChatController --> ChatService
+    ProductsController --> ProductCardBuilder
+    ToolsController --> ToolRegistry
+    ToolsController --> FacetsService
+    HealthController --> IDatabaseHealth
+```
+
+- ה-Controllers דקים: מקבלים, קוראים לשירות אחד, מחזירים.
+- ‏**`RequestIdMiddleware`** קורא את `X-Request-Id` (או יוצר מזהה חדש) ושם אותו ב-`TraceIdentifier` (D-47).
+- ‏**`InternalKeyMiddleware`** חל רק על נתיבים שמתחילים ב-`/tools` (D-19).
+- ‏**`GlobalExceptionHandler`** מתרגם חריגות ל-`ProblemDetails` עם שדות החוזה (D-73).
+
+### 4.2 ‏Shop.Services
+
+```mermaid
+classDiagram
+    direction LR
 
     class ChatService {
-        +HandleAsync(sessionId, message) ChatResponse
-    }
-    class IAiServiceClient {
-        <<interface>>
-        +ChatAsync(history, message) AiChatResult
-    }
-    class AiServiceClient
-    class ChatHistoryStore {
-        +GetRecentAsync(sessionId, count) List~HistoryMessage~
-        +AppendAsync(sessionId, role, content)
+        +HandleAsync(ChatRequestDto, requestId) ChatResponseDto
     }
     class ProductCardBuilder {
-        +BuildAsync(productIds) List~ProductCard~
+        +BuildAsync(productIds) List~ProductCardDto~
+        +BuildCatalogAsync() List~ProductCardDto~
     }
-
     class ToolRegistry {
-        +GetSchemas() List~ToolSchema~
+        +GetSchemas() List~ToolSchemaDto~
+        +Exists(name) bool
         +ExecuteAsync(name, JsonElement) object
     }
     class ITool {
@@ -230,71 +272,100 @@ classDiagram
     }
     class SearchProductsTool
     class GetProductDetailsTool
-
-    class FacetsService {
-        +GetAsync() FacetsResponse
-    }
     class ProductSearchService {
-        +SearchAsync(SearchCriteria) SearchResult
+        +SearchAsync(SearchProductsInput) SearchResultDto
     }
     class AlternativesFinder {
-        +FindAsync(SearchCriteria, AlternativeSettings) List~Alternative~
+        +FindAsync(ProductQuery, requested, strict) List~AlternativeDto~
     }
     class CatalogValueResolver {
-        +ResolveCategoryId(name) int
-        +ResolveAudienceId(name) int
-        +ResolveColorId(name) int
-        +ResolveSize(name) Size
+        +ResolveCategoryIdAsync(name) int
+        +ResolveAudienceIdAsync(name) int
+        +ResolveColorIdAsync(name) int
+        +ResolveSizeAsync(name) Size
+    }
+    class FacetsService {
+        +GetAsync() FacetsDto
+    }
+    class SettingsService {
+        +GetAlternativeSettingsAsync() AlternativeSettings
     }
     class IPriceCalculator {
         <<interface>>
         +GetDisplayPrice(Product) decimal
     }
-    class ISettingsService {
+    class PriceCalculator
+    class ImageSelector {
+        +Select(images, colorId) string
+    }
+
+    class ICatalogRepository {
         <<interface>>
-        +GetAlternativeSettingsAsync() AlternativeSettings
+        +GetLookupsAsync() CatalogLookups
+        +SearchAsync(ProductQuery) List~Product~
+        +GetDetailsAsync(id) Product
+        +GetByIdsAsync(ids) List~Product~
+        +GetAllAsync() List~Product~
+    }
+    class IChatHistoryRepository {
+        <<interface>>
+        +GetRecentAsync(sessionId, count) List~ChatMessage~
+        +AddAsync(userMessage, assistantMessage)
+    }
+    class ISettingsRepository {
+        <<interface>>
+        +GetAllAsync() List~StoreSetting~
     }
     class IEmbeddingService {
         <<interface>>
         +EmbedDocumentsAsync(texts) List~float[]~
         +EmbedQueryAsync(text) float[]
     }
-    class CohereEmbeddingService
-    class ImageSelector {
-        +Select(images, colorId) string
+    class IAiServiceClient {
+        <<interface>>
+        +ChatAsync(history, message, requestId) AiChatResultDto
+    }
+    class IDatabaseHealth {
+        <<interface>>
+        +CanConnectAsync() bool
     }
 
-    ChatController --> ChatService
-    ChatService --> ChatHistoryStore
+    ChatService --> IChatHistoryRepository
     ChatService --> IAiServiceClient
     ChatService --> ProductCardBuilder
-    AiServiceClient ..|> IAiServiceClient
+    ProductCardBuilder --> ICatalogRepository
     ProductCardBuilder --> IPriceCalculator
     ProductCardBuilder --> ImageSelector
 
-    ToolsController --> ToolRegistry
-    ToolsController --> FacetsService
     ToolRegistry o-- ITool
     SearchProductsTool ..|> ITool
     GetProductDetailsTool ..|> ITool
     SearchProductsTool --> ProductSearchService
-    GetProductDetailsTool --> CatalogValueResolver
+    GetProductDetailsTool --> ICatalogRepository
     GetProductDetailsTool --> IPriceCalculator
     ProductSearchService --> CatalogValueResolver
-    ProductSearchService --> AlternativesFinder
     ProductSearchService --> IEmbeddingService
+    ProductSearchService --> ICatalogRepository
+    ProductSearchService --> AlternativesFinder
     ProductSearchService --> IPriceCalculator
-    AlternativesFinder --> ISettingsService
-    CohereEmbeddingService ..|> IEmbeddingService
+    AlternativesFinder --> SettingsService
+    AlternativesFinder --> CatalogValueResolver
+    AlternativesFinder --> ICatalogRepository
+    CatalogValueResolver --> ICatalogRepository
+    FacetsService --> CatalogValueResolver
+    SettingsService --> ISettingsRepository
+    PriceCalculator ..|> IPriceCalculator
 ```
 
 **הערות לתרשים:**
-- ‏**`IPriceCalculator`** הוא "המקום האחד" של D-06. כל מחיר שיוצא מ-.NET, בפלט ה-Tools ובכרטיסים, עובר דרכו. פיצ'ר מבצעים בראיון ישנה רק אותו, את הסכמה ואת הפרומפט.
-- ‏**`ITool.InputType`** קיים בשביל בדיקת הסנכרון של D-12: הבדיקה משווה את מאפייני `InputType` לשדות שב-`InputSchema`.
-- ‏**`CatalogValueResolver`** זורק `ToolValidationException` (עם `error`, ‏`field` ו-`allowed`). ‏`ToolsController` מתרגם אותה ל-400 (D-13).
-- ‏**`ImageSelector`** מממש את כלל D-05: תמונה לפי צבע אם קיימת, ואחרת התמונה הכללית. ב-`ProductCardBuilder` נשלח `colorId = null`, כי בשלב הזה יש רק תמונות כלליות.
+- ‏**ממשקים רק בגבולות (D-72):** ה-Repositories, ‏`IDatabaseHealth`, הלקוחות החיצוניים, ‏`ITool` ו-`IPriceCalculator`. כל השאר מחלקות רגילות.
+- ‏**`IPriceCalculator`** הוא "המקום האחד" של D-06. כל מחיר שיוצא מה-server, בפלט ה-Tools ובכרטיסים, עובר דרכו.
+- ‏**`AlternativesFinder`** לא מכיר את המסד. הוא רק בונה `ProductQuery` חדש לכל סוג הרפיה, ו-`ICatalogRepository.SearchAsync` מריץ (D-74, ‏§8).
+- ‏**`ITool.InputType`** קיים בשביל בדיקת הסנכרון של D-12.
+- ‏**`CatalogValueResolver`** זורק `ToolValidationException` (עם `error`, ‏`field` ו-`allowed`), ו-`GlobalExceptionHandler` מתרגם אותה ל-400 (D-13, ‏D-73).
+- ‏**`ProductCardBuilder`** הוא המקום היחיד שבונה כרטיסים, לצ'אט ולקטלוג (D-15, ‏D-76).
 
-### 4.2 נתונים ותשתית
+### 4.3 ‏Shop.Infrastructure ו-Shop.Domain
 
 ```mermaid
 classDiagram
@@ -310,6 +381,19 @@ classDiagram
         +StoreSettings DbSet
         +ChatMessages DbSet
     }
+    class CatalogRepository
+    class ChatHistoryRepository
+    class SettingsRepository
+    class DatabaseHealth
+    class CohereEmbeddingService
+    class AiServiceClient
+    class SeedDataLoader {
+        +RunAsync()
+    }
+    class DependencyInjection {
+        +AddInfrastructure(configuration)$
+    }
+
     class Product {
         +Id int
         +Name string
@@ -317,7 +401,7 @@ classDiagram
         +Price decimal
         +CategoryId int
         +AudienceId int
-        +Embedding vector
+        +Embedding "type per O-14"
         +Variants List~ProductVariant~
         +Images List~ProductImage~
     }
@@ -328,28 +412,35 @@ classDiagram
         +ColorId int
         +Stock int
     }
-    class SeedDataLoader {
-        +RunAsync()
-    }
-    class InternalKeyMiddleware {
-        +InvokeAsync(HttpContext)
-    }
-    class SettingsService
-    class ISettingsService {
-        <<interface>>
-    }
 
-    AppDbContext --> Product
-    Product "1" --> "*" ProductVariant
+    CatalogRepository ..|> ICatalogRepository
+    ChatHistoryRepository ..|> IChatHistoryRepository
+    SettingsRepository ..|> ISettingsRepository
+    DatabaseHealth ..|> IDatabaseHealth
+    CohereEmbeddingService ..|> IEmbeddingService
+    AiServiceClient ..|> IAiServiceClient
+    CatalogRepository --> AppDbContext
+    ChatHistoryRepository --> AppDbContext
+    SettingsRepository --> AppDbContext
+    DatabaseHealth --> AppDbContext
     SeedDataLoader --> AppDbContext
     SeedDataLoader --> IEmbeddingService
-    SettingsService ..|> ISettingsService
-    SettingsService --> AppDbContext
+    AppDbContext --> Product
+    Product "1" --> "*" ProductVariant
 ```
 
+- ‏**Shop.Domain** הוא מחלקות רגילות, בלי attributes (D-66). כל הגדרות המסד ב-`Data/Configurations/`, קובץ לכל ישות.
+- ‏**`CatalogRepository`** הוא המקום היחיד שבו עשוי להופיע SQL גולמי, לדירוג הווקטורי, אם EF Core לא יתמוך בו (O-04, ‏D-32).
 - ‏**`SeedDataLoader`** רץ בעליית השרת: מריץ מיגרציות, ואם Products ריקה, טוען את `SeedData.json`, ממפה שמות למזהים (ונכשל על שם לא מוכר), מחשב embeddings ב-Cohere ושומר (D-07, ‏P-14).
-- ‏**`InternalKeyMiddleware`** חל רק על נתיבים שמתחילים ב-`/tools` (D-19).
-- ‏**מיפוי VECTOR ב-EF Core** תלוי ב-O-04. אם אין תמיכה ישירה, השאילתה הווקטורית נכתבת ב-SQL גולמי (`FromSql`). זה ייקבע אחרי הבדיקה ביום 1.
+- ‏**`AddInfrastructure`** רושם את `AppDbContext`, ה-Repositories, ‏`DatabaseHealth` ושני הלקוחות (עם `AddHttpClient`).
+
+### 4.4 רישום ב-DI ומשך החיים (D-77)
+
+| משך חיים | מה | הכלל |
+|-----------|-----|------|
+| Scoped | `AppDbContext`, ה-Repositories, ‏`DatabaseHealth`, שירותי הלוגיקה, ה-Tools, ‏`ToolRegistry`, ‏`SeedDataLoader` | כל מה שתלוי במסד: אחד לכל בקשה |
+| Singleton | `PriceCalculator`, ‏`ImageSelector`, ה-Options, ה-middleware, ‏`GlobalExceptionHandler` | בלי מצב |
+| Transient (דרך `AddHttpClient`) | `CohereEmbeddingService`, ‏`AiServiceClient` | ה-factory מנהל את החיבורים |
 
 ---
 
@@ -598,31 +689,34 @@ sequenceDiagram
 ```
 
 ### S2. אין התאמה, ולכן חלופות
-*(D-11)*
+*(D-11, ‏D-74)*
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant PY as Python
-    participant T as .NET SearchProductsTool
+    participant T as SearchProductsTool
     participant S as ProductSearchService
     participant A as AlternativesFinder
     participant ST as SettingsService
+    participant R as ICatalogRepository
     participant DB as SQL Server
     participant LLM as Claude
 
     LLM-->>PY: tool_use search_products {..., size: 38, maxPrice: 300, strict: []}
     PY->>T: POST /tools/search_products
-    T->>S: SearchAsync(criteria)
-    S->>DB: main query
-    DB-->>S: 0 rows
-    S->>A: FindAsync(criteria, settings)
+    T->>S: SearchAsync(input)
+    S->>R: SearchAsync(query)
+    R->>DB: main query
+    DB-->>R: 0 rows
+    R-->>S: []
+    S->>A: FindAsync(query, requested values, strict)
     A->>ST: GetAlternativeSettingsAsync()
-    ST->>DB: StoreSettings rows
-    ST-->>A: tolerance 15%, size step 1, 1 per type
-    A->>DB: query: same filters, size SortOrder +/- 1
-    A->>DB: query: same filters, price <= max * 1.15
-    A->>DB: query: same filters, any other color
+    ST-->>A: tolerance 15%, size step 1, 1 per type (from StoreSettings)
+    A->>R: SearchAsync(query with SizeIds = nearby sizes)
+    A->>R: SearchAsync(query with MinPriceExclusive = 300, MaxPrice = 345)
+    A->>R: SearchAsync(query with ColorId = null, ExcludeColorId = requested)
+    Note over A,R: AlternativesFinder only builds queries.<br/>Only the repository talks to the database.
     A-->>S: up to 1 per reason (skip reasons listed in strict)
     S-->>T: {matches: [], alternatives: [...], checkedAt}
     T-->>PY: 200
@@ -761,7 +855,7 @@ sequenceDiagram
     end
 ```
 
-### S8. טעינת דף הקטלוג *(D-63. הנתיב הוא P-28)*
+### S8. טעינת דף הקטלוג *(D-63, ‏D-76)*
 
 ```mermaid
 sequenceDiagram
@@ -774,8 +868,8 @@ sequenceDiagram
     U->>NG: open site
     NG->>NG: status = loading
     NG->>API: GET /api/products
-    API->>DB: products + variants with stock + images
-    API->>API: build cards (price via IPriceCalculator, image via D-05)
+    API->>DB: ProductCardBuilder.BuildCatalogAsync() -> CatalogRepository.GetAllAsync()
+    API->>API: build cards (price via IPriceCalculator, image via D-05), all products, no paging
     API-->>NG: Product[]
     NG-->>U: grid of product cards
     Note over NG,API: no LLM and no ai-service involved<br/>same card shape as in chat answers (D-15)
