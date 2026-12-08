@@ -15,6 +15,7 @@
 | **O-06** | **בדיקה:** האם Haiku 5.5 עומד בסט ההערכה (עברית, בחירת Tools, סימונים)? אם לא, בוחנים מודל חזק יותר מול התקציב | יום 2 | סט ההערכה |
 | **O-07** | מה המינימום ל-prompt caching ב-Haiku 5.5? (לא קריטי) | אופטימיזציה | בדיקה בתיעוד |
 | **O-10** | אזור בענן: לבחור לפי מחיר Cloud SQL (D-36) | 3.3 | בדיקה |
+| **O-11** | **בדיקה טכנית:** בקונטיינר המקומי (Linux), תעודת נטפרי לא נמצאת במאגר התעודות, ולכן truststore לא יעזור שם (D-58). צריך להוסיף את התעודה למאגר של הקונטיינר בבנייה מקומית בלבד, בלי לכבות בדיקת תעודות. זה רלוונטי גם ל-server, כי הוא קורא ל-Cohere | 1.1 | בדיקה בקוד |
 | **O-08** | האם צריך דף קטלוג (`GET /api/products`) בנוסף לצ'אט? לפי חבילת ההעברה זה אופציונלי, ולא הוחלט | ממשק | המשתמש |
 
 ## הצעות שממתינות לאישור (P-xx)
@@ -24,10 +25,11 @@
 |------|-------|-----------|
 | **P-01** | **מבנה המאגר:** `frontend/` (Angular), ‏`backend/` (.NET, כולל `Shop.Api` ו-`Shop.Api.Tests`), ‏`ai-service/` (Python), ‏`docs/`, ‏`CLAUDE.md`, ‏`docker-compose.yml`, ‏`.env.example`, ‏`README.md` | מאגר אחד, ותיקייה לכל שירות |
 | **P-02** | **גרסאות:** ‏.NET 10 (LTS), ‏Python 3.12 (כמו בפרויקטים הקודמים), ‏Angular בגרסה היציבה האחרונה (לוודא בהתקנה), ‏EF Core התואם ל-.NET 10, והאימג' `mcr.microsoft.com/mssql/server:2025-latest` עם `MSSQL_PID=Express` | ‏LTS ויציבות |
-| **P-03** | **Python:** ‏FastAPI, ‏Pydantic v2, ‏pydantic-settings, ‏httpx (קריאות ל-.NET), ה-SDK הרשמי של Anthropic, ‏pytest ו-truststore (נטפרי) | מוכר למשתמש מ-focus-flow |
+| ~~P-03~~ | **הועבר ל-D-50 ול-D-59** (פירוק ai-service וחבילות. ‏httpx הוחלפה ב-httpx2, ‏D-52) | — |
 | **P-04** | **שמות מחלקות ב-.NET:** כפי שמופיעים ב-[SPEC.md](SPEC.md) ובתרשים המחלקות ב-[ARCHITECTURE.md](ARCHITECTURE.md) | פירוק לפי אחריות |
 | **P-05** | **Angular:** רכיבים עצמאיים (standalone). ‏`ChatPageComponent`, ‏`MessageBubbleComponent`, ‏`ProductCardComponent`, ‏`WaitingIndicatorComponent`, ‏`ChatApiService`, ‏`SessionService`. ‏`dir="rtl"`. בלי ספריית UI חיצונית | מינימום מושגים, כי ל-Angular יש הכי פחות ניסיון |
 | **P-06** | **Minimal API או Controllers ב-.NET:** ההצעה היא Controllers, כי הם מפורשים וקל להסביר אותם | פשטות להסבר |
+| ~~P-27~~ | **הועבר ל-D-61** (פורמט שם הענף) | — |
 
 ### חוזים ונתיבים
 | מזהה | ההצעה |

@@ -349,7 +349,7 @@ classDiagram
 ---
 
 ## 5. מחלקות Python
-*(השמות הם P-03)*
+*(אושר בשלב ב': D-50. השכבה אסינכרונית: D-51)*
 
 ```mermaid
 classDiagram
@@ -357,13 +357,27 @@ classDiagram
     class main {
         +POST /chat
         +GET /health
+        +log_requests middleware
+        +get_chat_loop()
+    }
+    class security {
+        +require_internal_key()
+    }
+    class log_setup {
+        +request_id_var ContextVar
+        +RequestIdFilter
+        +SecretRedactingFilter
+        +configure_logging(settings)
     }
     class Settings {
-        +anthropic_api_key
-        +llm_provider
-        +llm_model
+        +anthropic_api_key SecretStr
+        +internal_api_key SecretStr
         +backend_url
-        +internal_api_key
+        +llm_provider, llm_model
+        +llm_max_tokens = 4096
+        +llm_effort = medium
+        +llm_timeout_seconds = 30
+        +llm prices per MTok
         +max_tool_calls = 5
         +tool_timeout_seconds = 5
     }
@@ -378,6 +392,7 @@ classDiagram
         +outcome str
     }
     class ChatLoop {
+        +ChatLoop(llm, tools, settings)
         +run(history, message) ChatResponse
     }
     class LlmGateway {
@@ -390,8 +405,10 @@ classDiagram
         +text str
         +tool_calls list~ToolCall~
         +raw_content list
+        +usage LlmUsage
     }
     class ToolsClient {
+        +ToolsClient(settings, http=None)
         +get_schemas() list
         +get_facets() dict
         +call(name, input) ToolResult
@@ -403,18 +420,20 @@ classDiagram
     class ToolSystemError {
         <<exception>>
     }
-    class PromptBuilder {
-        +build_system(facets) list
+    class prompt_builder {
+        +build_system(facets) str
     }
     class markers {
         +extract_products(text, allowed_ids) MarkerResult
     }
 
     main --> ChatLoop
+    main --> security
+    main --> log_setup
     main --> Settings
     ChatLoop --> LlmGateway
     ChatLoop --> ToolsClient
-    ChatLoop --> PromptBuilder
+    ChatLoop --> prompt_builder
     ChatLoop --> markers
     AnthropicGateway --|> LlmGateway
     ToolsClient ..> ToolSystemError : raises
@@ -423,10 +442,14 @@ classDiagram
 ```
 
 **הערות:**
-- ‏**`LlmGateway`** הוא המקום היחיד שמדבר עם ספק LLM (D-02). ‏`llm_provider` ו-`llm_model` הם משתני סביבה.
-- ‏**`ToolsClient.get_schemas()`** טוען בקריאה הראשונה ושומר בזיכרון (D-12). ‏`get_facets()` נקרא **בכל** בקשה (D-09).
-- ‏**`ToolsClient.call()`**: תשובת 400 מוחזרת כ-`ToolResult(is_error=True)`. תשובת 5xx, ‏timeout או 401 זורקת `ToolSystemError` (D-13).
+- ‏**`LlmGateway`** הוא המקום היחיד שמדבר עם ספק LLM (D-02). רק `llm_gateway.py` מייבא את `anthropic`. ‏`AsyncAnthropic`, ‏`max_tokens`, ‏effort ו-timeout מגיעים ממשתני סביבה (D-56).
+- ‏**`ChatLoop`** מקבל את התלויות שלו בבנאי. בבדיקות מעבירים לו `FakeLlm` ו-`FakeToolsClient` (D-50).
+- ‏**`ToolsClient`**:
+  - ‏`get_schemas()` טוען בקריאה המוצלחת הראשונה ושומר בזיכרון (D-12). ‏`get_facets()` נקרא **בכל** בקשה (D-09).
+  - ‏`call()`: תשובת 400 מוחזרת כ-`ToolResult(is_error=True)`. תשובת 401, ‏404, ‏5xx, ‏timeout או שגיאת רשת זורקת `ToolSystemError` (D-13).
+  - הוא עובד עם `httpx2.AsyncClient` (D-52), ושולח `X-Internal-Key` ו-`X-Request-Id` בכל קריאה.
 - ‏**`markers.extract_products()`** מחזיר שלושה ערכים: טקסט נקי, טקסט עם הסימונים התקינים בלבד, ורשימת מזהים תקינים (D-15, ‏D-17).
+- ‏**`log_setup`**: ‏JSON ל-stdout (python-json-logger). מזהה הבקשה נשמר ב-`ContextVar`, וערכי הסודות מוסתרים (D-53).
 - שירות ה-Python **לא שומר שום מצב בין בקשות**, חוץ ממטמון הסכמות.
 
 ---
@@ -486,8 +509,8 @@ sequenceDiagram
     participant DB as SQL Server
     participant PY as Python /chat
     participant T as .NET /tools
+    participant CO as Cohere (embeddings only)
     participant LLM as Claude Haiku 5.5
-    participant CO as Cohere
 
     U->>NG: "white sneakers size 38 up to 300" (Hebrew)
     NG->>NG: show waiting indicator
@@ -628,7 +651,11 @@ sequenceDiagram
     end
 ```
 
-החריגה ממספר הקריאות נראית אותו דבר: כשהלולאה מגיעה ל-`MAX_TOOL_CALLS`, ‏Python מחזיר `outcome: limit_reached` עם הודעה קבועה (D-14).
+שני מקרים נוספים נראים אותו דבר:
+- **חריגה ממספר הקריאות:** כשהלולאה מגיעה ל-`MAX_TOOL_CALLS`, ‏Python מחזיר `outcome: limit_reached` עם הודעה קבועה (D-14).
+- **תשובה שנקטעה:** כש-`stop_reason` הוא `max_tokens` או `refusal`, ‏Python מחזיר `outcome: llm_incomplete` עם הודעה קבועה (D-55).
+
+כשל מול Anthropic עצמו מחזיר 500, וה-server מחזיר 503 (D-54).
 
 ### S6. בקשה שנדחית ב-.NET
 *(D-20)*
@@ -649,6 +676,11 @@ sequenceDiagram
         API->>PY: POST /chat
         PY--xAPI: failure
         API-->>NG: 503 {error: AI_UNAVAILABLE, message}
+    else none of the above (normal case)
+        API->>PY: POST /chat {history, message}
+        PY-->>API: {reply, replyWithMarkers, productIds, outcome}
+        API-->>NG: 200 {reply, products}
+        Note over API,PY: full flow: see S1
     end
     Note over API,PY: in the first two cases<br/>Python and Claude are never called
 ```
@@ -709,27 +741,32 @@ flowchart TD
 ---
 
 ## 9. לולאת ה-Tools ב-Python
-*(D-09, ‏D-13, ‏D-14, ‏D-15)*
+*(D-09, ‏D-13, ‏D-14, ‏D-15, ‏D-55, ‏D-57)*
 
 ```mermaid
 flowchart TD
-    S["run(history, message)"] --> F["facets = tools_client.get_facets()"]
+    S["run(history, message)"] --> F["schemas (cached) + facets = tools_client"]
+    F -- "ToolSystemError" --> FAIL0["return fixed message,<br/>outcome = tool_failure<br/>(model never called)"]
     F --> P["system = fixed rules + facets"]
-    P --> L["response = llm.complete(system, messages, tools)"]
-    L --> Q{"response has tool_use?"}
+    P --> L["response = await llm.complete(system, messages, tools)"]
+    L --> SR{"stop_reason is<br/>max_tokens or refusal?"}
+    SR -- yes --> INC["return fixed message,<br/>outcome = llm_incomplete"]
+    SR -- no --> Q{"response has tool_use?"}
     Q -- no --> M["extract_products(text, allowed_ids)"]
     M --> OK["return reply, reply_with_markers,<br/>product_ids, outcome = ok"]
-    Q -- yes --> C{"tool_calls < MAX_TOOL_CALLS?"}
+    Q -- yes --> RAW["append assistant raw_content (unchanged)"]
+    RAW --> C{"for each tool_use:<br/>tool_calls + 1 <= MAX_TOOL_CALLS?"}
     C -- no --> LIM["return fixed message,<br/>outcome = limit_reached"]
-    C -- yes --> X["result = tools_client.call(name, input)"]
+    C -- yes --> X["result = await tools_client.call(name, input)"]
     X -- "ToolSystemError" --> FAIL["return fixed message,<br/>outcome = tool_failure"]
-    X -- "ok or is_error" --> AID["allowed_ids += product ids in result"]
-    AID --> APP["append assistant tool_use + user tool_result"]
+    X -- "ok or is_error" --> AID["allowed_ids += collect_product_ids(result)"]
+    AID --> APP["all tool_results of the round<br/>in ONE user message"]
     APP --> L
 ```
 
-- **ספירה:** כל `tool_use` נספר כקריאה. אם המודל ביקש כמה Tools באותו סבב, כל אחד נספר בנפרד *(P)*.
-- **מאיפה מגיעים `allowed_ids`:** כל `productId` שמופיע ב-`matches`, ב-`alternatives` או בתוצאה של `get_product_details`.
+- **ספירה (D-57):** כל `tool_use` נספר כקריאה. כמה Tools באותו סבב רצים לפי הסדר, וכל אחד נספר בנפרד. 5 קריאות מותרות, והשישית מחזירה `limit_reached`.
+- **מאיפה מגיעים `allowed_ids` (D-57):** כל `productId` שמופיע ב-`matches`, ב-`alternatives` או בתוצאה של `get_product_details`.
+- **כשל מול Anthropic (D-54):** לא נתפס בלולאה. ‏FastAPI מחזיר 500, וה-server מחזיר 503 `AI_UNAVAILABLE`.
 
 ---
 

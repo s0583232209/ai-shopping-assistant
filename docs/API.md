@@ -95,9 +95,15 @@ Python  ──► Anthropic Messages API                (מפתח Anthropic)
 | `reply` | מוצג ללקוח |
 | `replyWithMarkers` | נשמר ב-`ChatMessages.Content` (D-17) |
 | `productIds` | רק מזהים שהופיעו בתוצאות Tools באותה שאלה, בלי כפילויות, לפי סדר ההופעה בטקסט (D-15) |
-| `outcome` | `ok`, או `tool_failure` (תקלת מערכת ב-Tool, D-13), או `limit_reached` (חריגה מ-`MAX_TOOL_CALLS`, D-14). בשני האחרונים, `reply` הוא הודעה קבועה מהקוד ו-`productIds` ריק |
+| `outcome` | `ok`, או `tool_failure` (תקלת מערכת ב-Tool, D-13), או `limit_reached` (חריגה מ-`MAX_TOOL_CALLS`, D-14), או `llm_incomplete` (המודל עצר עם `max_tokens` או `refusal`, D-55). בכל מה שאינו `ok`, ‏`reply` הוא הודעה קבועה מהקוד ו-`productIds` ריק. ה-server מתייחס לכל הערכים שאינם `ok` באותה צורה: שומר ומעביר (D-35) |
 
-**שגיאות:** 401 בלי מפתח תקין. 422 לגוף לא תקין (ברירת המחדל של FastAPI, *P-03*). 5xx מתורגם ב-.NET ל-503 `AI_UNAVAILABLE`.
+**שגיאות:**
+- 401 בלי מפתח תקין.
+- 422 לגוף לא תקין (ברירת המחדל של FastAPI, ‏D-31).
+- 500 כשיש כשל מול ספק ה-LLM (D-54).
+- ‏5xx מתורגם ב-.NET ל-503 `AI_UNAVAILABLE` (D-34).
+
+**כותרות:** ‏`X-Request-Id` עובר מה-server ל-ai-service, ומשם לכל קריאה ל-`/tools/*`. אם הוא חסר, ai-service יוצר מזהה חדש (D-53).
 
 ### `GET /health`
 מחזיר 200 `{ "status": "ok" }`.
