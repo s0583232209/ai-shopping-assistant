@@ -3,12 +3,13 @@
 using Scalar.AspNetCore;
 using Shop.Infrastructure.Extensions;
 using Shop.Infrastructure.Data;
+using Shop.Services.Classes;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // OpenAPI נשאר בשביל Scalar בפיתוח (החלטת המשתמש, כרטיס 1.2)
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
-
+builder.Services.AddScoped<ToolRegistry>();
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
