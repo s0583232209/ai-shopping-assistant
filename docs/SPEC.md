@@ -308,11 +308,11 @@ public record ProductQuery(
 - **`SeedDataLoader.RunAsync()`** (D-07, ‏P-13, ‏P-14): רץ ב-`Program.cs` לפני `app.Run()`:
   1. ‏`Database.MigrateAsync()`.
   2. אם `Products` לא ריקה, יוצאים.
-  3. קוראים את `SeedData.json` לתוך `SeedDataFile`. הפורמט בסעיף 11.
-  4. מכניסים את טבלאות העזר ואת `StoreSettings`.
-  5. ממפים את השמות במוצרים למזהים. **שם לא מוכר זורק חריגה עם הודעה ברורה, והשרת לא עולה.**
-  6. מחשבים embeddings לכל המוצרים בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync` *(P-13: שם, תיאור, קטגוריה וקהל)*.
-  7. מכניסים Products, ‏ProductVariants ו-ProductImages, בטרנזקציה אחת.
+  3. קוראים את `SeedData.json`, שמוטמע ב-dll (D-93), לתוך `SeedDataFile`. הפורמט בסעיף 11.
+  4. בונים בזיכרון את טבלאות העזר ואת `StoreSettings`, ומילון של שם לישות לכל טבלת עזר.
+  5. בונים את המוצרים, הווריאנטים והתמונות, עם הישויות מהמילונים (D-93). **שם לא מוכר זורק חריגה עם הודעה ברורה, והשרת לא עולה.**
+  6. מחשבים embeddings לכל המוצרים בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync` *(P-13: שם, תיאור, קטגוריה וקהל)*. **מכרטיס 2.1. עד אז `Embedding` נשאר NULL.**
+  7. ‏`SaveChangesAsync` אחד שומר הכול, כטרנזקציה אחת (D-93).
 
 **`Repositories/`**
 - **`CatalogRepository : ICatalogRepository`**. השאילתה של `SearchAsync`, בפסאודו-SQL:

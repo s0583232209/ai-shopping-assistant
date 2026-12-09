@@ -15,5 +15,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
+	<ItemGroup>
+		<EmbeddedResource Include="Data\SeedData.json" />
+	</ItemGroup>
 </Project>
