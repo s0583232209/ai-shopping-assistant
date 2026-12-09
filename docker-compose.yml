@@ -7,24 +7,48 @@
 name: ai-shopping-assistant
 
 services:
+  # D-03: היעד. לא עולה כברירת מחדל (D-80). מעלים עם: docker compose --profile sqlserver up
   sqlserver:
+    profiles: ["sqlserver"]
     image: mcr.microsoft.com/mssql/server:2025-latest
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_PID: Express          # D-03: מהדורת Express, כמו ב-Cloud SQL
+      MSSQL_PID: Express # D-03: מהדורת Express, כמו ב-Cloud SQL
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is missing in .env}
     ports:
-      - "127.0.0.1:1433:1433"     # רק מהמחשב המקומי, לכלים כמו SSMS
+      - "127.0.0.1:1433:1433" # רק מהמחשב המקומי, לכלים כמו SSMS
     volumes:
-      - sqldata:/var/opt/mssql    # הנתונים נשמרים בין הרצות
+      - sqldata:/var/opt/mssql # הנתונים נשמרים בין הרצות
     healthcheck:
       # -N o: חיבור בלי הצפנה, רק בתוך הקונטיינר (localhost). כך אין צורך לכבות בדיקת תעודה (-C).
       # $$ מעביר את המשתנה לקונטיינר, ולא מחליף אותו כבר ב-compose.
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -N o -Q \"SELECT 1\" -b -o /dev/null"]
+      test:
+        [
+          "CMD-SHELL",
+          '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -N o -Q "SELECT 1" -b -o /dev/null',
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  # D-80: מסד זמני עד שנטפרי יאשרו את SQL Server. PostgreSQL 16 עם pgvector.
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg16
+    environment:
+      POSTGRES_USER: shop # לא סודי, ולכן קבוע כאן ולא ב-.env
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing in .env}
+    ports:
+      - "127.0.0.1:5432:5432" # רק מהמחשב המקומי: dotnet ef וכלים כמו pgAdmin
+    volumes:
+      - pgdata:/var/lib/postgresql/data # הנתונים נשמרים בין הרצות
+    healthcheck:
+      # pg_isready כלול באימג'. שירות אחר יוכל לחכות עד שהמסד מוכן (service_healthy).
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   ai-service:
     build:
@@ -50,4 +74,5 @@ secrets:
     file: ./certs/netfree-ca.crt
 
 volumes:
+  pgdata:
   sqldata:

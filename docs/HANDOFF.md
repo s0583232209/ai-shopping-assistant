@@ -79,9 +79,9 @@
 - שלד ה-server: ארבעה פרויקטים ושני פרויקטי בדיקות, עם ההפניות של D-67 בלבד.
 - 9 הישויות ב-`Shop.Domain/Entities/` (D-81, ‏D-82, ‏D-83).
 - **שלב A:** החבילות וכלי `dotnet-ef`, נעולים לקו 10.x (D-85).
+- **שלב B:** שירות `postgres` ב-docker compose (`pgvector/pgvector:0.8.7-pg16`, ‏D-80). המשתמש והמסד: `shop`. הפורט: `127.0.0.1:5432`. ‏`sqlserver` עבר ל-profile בשם `sqlserver`. ב-`.env.example` נוסף `POSTGRES_PASSWORD`.
 
 **מה נשאר, לפי הסדר:**
-- **B:** שירות `postgres` ב-docker compose (`pgvector/pgvector:0.8.7-pg16`, ‏D-80), ‏`sqlserver` עובר ל-profile, ומשתנה ב-`.env.example`. קבצים בשורש המאגר, ולכן Claude Code כותב אותם.
 - **C:** ‏`AppDbContext` ו-9 configurations ניטרליים ב-`Shop.Infrastructure/Data/`. כולל ההמרה של `float[]` ל-`vector` (D-81) ו-`NULLS NOT DISTINCT` באינדקס התמונות (D-80). המשתמש מעתיק (D-84).
 - **D:** ‏`AddInfrastructure()`, ‏`Program.cs` (כולל Scalar) ומחרוזת החיבור ממשתנה סביבה. המשתמש מעתיק.
 - **E:** יצירת המיגרציה (`dotnet ef migrations add InitialCreate`) והחלתה. המשתמש מריץ.
