@@ -1,0 +1,2133 @@
+{
+  "categories": [
+    "נעלי ספורט",
+    "חולצות",
+    "שמלות",
+    "מעילים"
+  ],
+  "audiences": [
+    "נשים",
+    "גברים",
+    "ילדים"
+  ],
+  "colors": [
+    "לבן",
+    "שחור",
+    "כחול",
+    "אפור",
+    "בז'",
+    "ורוד",
+    "ירוק"
+  ],
+  "sizes": [
+    {
+      "name": "28",
+      "sortOrder": 1
+    },
+    {
+      "name": "29",
+      "sortOrder": 2
+    },
+    {
+      "name": "30",
+      "sortOrder": 3
+    },
+    {
+      "name": "31",
+      "sortOrder": 4
+    },
+    {
+      "name": "32",
+      "sortOrder": 5
+    },
+    {
+      "name": "33",
+      "sortOrder": 6
+    },
+    {
+      "name": "34",
+      "sortOrder": 7
+    },
+    {
+      "name": "35",
+      "sortOrder": 8
+    },
+    {
+      "name": "36",
+      "sortOrder": 9
+    },
+    {
+      "name": "37",
+      "sortOrder": 10
+    },
+    {
+      "name": "38",
+      "sortOrder": 11
+    },
+    {
+      "name": "39",
+      "sortOrder": 12
+    },
+    {
+      "name": "40",
+      "sortOrder": 13
+    },
+    {
+      "name": "41",
+      "sortOrder": 14
+    },
+    {
+      "name": "42",
+      "sortOrder": 15
+    },
+    {
+      "name": "43",
+      "sortOrder": 16
+    },
+    {
+      "name": "44",
+      "sortOrder": 17
+    },
+    {
+      "name": "45",
+      "sortOrder": 18
+    },
+    {
+      "name": "XS",
+      "sortOrder": 101
+    },
+    {
+      "name": "S",
+      "sortOrder": 102
+    },
+    {
+      "name": "M",
+      "sortOrder": 103
+    },
+    {
+      "name": "L",
+      "sortOrder": 104
+    },
+    {
+      "name": "XL",
+      "sortOrder": 105
+    },
+    {
+      "name": "4",
+      "sortOrder": 201
+    },
+    {
+      "name": "6",
+      "sortOrder": 202
+    },
+    {
+      "name": "8",
+      "sortOrder": 203
+    },
+    {
+      "name": "10",
+      "sortOrder": 204
+    },
+    {
+      "name": "12",
+      "sortOrder": 205
+    }
+  ],
+  "settings": {
+    "AlternativePriceTolerancePercent": "15",
+    "AlternativeSizeStep": "1",
+    "AlternativesPerType": "1"
+  },
+  "products": [
+    {
+      "name": "נעל ריצה קלה",
+      "description": "נעל ריצה קלה ונושמת, לריצה ולהליכה יומיומית בכל עונות השנה.",
+      "price": 279,
+      "category": "נעלי ספורט",
+      "audience": "נשים",
+      "image": "assets/products/light-running-shoe.jpg",
+      "variants": [
+        {
+          "size": "36",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "37",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "38",
+          "color": "לבן",
+          "stock": 0
+        },
+        {
+          "size": "39",
+          "color": "לבן",
+          "stock": 1
+        },
+        {
+          "size": "40",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "41",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "36",
+          "color": "ורוד",
+          "stock": 5
+        },
+        {
+          "size": "37",
+          "color": "ורוד",
+          "stock": 8
+        },
+        {
+          "size": "38",
+          "color": "ורוד",
+          "stock": 3
+        },
+        {
+          "size": "39",
+          "color": "ורוד",
+          "stock": 6
+        },
+        {
+          "size": "40",
+          "color": "ורוד",
+          "stock": 1
+        },
+        {
+          "size": "41",
+          "color": "ורוד",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "נעל אימון מרופדת",
+      "description": "נעל אימון עם ריפוד עבה, נוחה לעמידה ממושכת ולאימונים בחדר כושר.",
+      "price": 329,
+      "category": "נעלי ספורט",
+      "audience": "נשים",
+      "image": "assets/products/cushioned-training-shoe.jpg",
+      "variants": [
+        {
+          "size": "36",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "37",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "38",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "39",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "40",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "41",
+          "color": "לבן",
+          "stock": 6
+        },
+        {
+          "size": "36",
+          "color": "אפור",
+          "stock": 4
+        },
+        {
+          "size": "37",
+          "color": "אפור",
+          "stock": 7
+        },
+        {
+          "size": "38",
+          "color": "אפור",
+          "stock": 2
+        },
+        {
+          "size": "39",
+          "color": "אפור",
+          "stock": 5
+        },
+        {
+          "size": "40",
+          "color": "אפור",
+          "stock": 8
+        },
+        {
+          "size": "41",
+          "color": "אפור",
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "name": "נעל הליכה יומיומית",
+      "description": "נעל הליכה נוחה ופשוטה ליום־יום, לעבודה ולסידורים.",
+      "price": 199,
+      "category": "נעלי ספורט",
+      "audience": "נשים",
+      "image": "assets/products/everyday-walking-shoe.jpg",
+      "variants": [
+        {
+          "size": "36",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "37",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "38",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "39",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "40",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "41",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "36",
+          "color": "בז'",
+          "stock": 3
+        },
+        {
+          "size": "37",
+          "color": "בז'",
+          "stock": 6
+        },
+        {
+          "size": "38",
+          "color": "בז'",
+          "stock": 1
+        },
+        {
+          "size": "39",
+          "color": "בז'",
+          "stock": 4
+        },
+        {
+          "size": "40",
+          "color": "בז'",
+          "stock": 7
+        },
+        {
+          "size": "41",
+          "color": "בז'",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "name": "נעל ריצה מקצועית",
+      "description": "נעל ריצה מקצועית למרחקים ארוכים, עם סוליה בולמת זעזועים.",
+      "price": 449,
+      "category": "נעלי ספורט",
+      "audience": "גברים",
+      "image": "assets/products/pro-running-shoe.jpg",
+      "variants": [
+        {
+          "size": "40",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "41",
+          "color": "שחור",
+          "stock": 8
+        },
+        {
+          "size": "42",
+          "color": "שחור",
+          "stock": 3
+        },
+        {
+          "size": "43",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "44",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "45",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "40",
+          "color": "כחול",
+          "stock": 2
+        },
+        {
+          "size": "41",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "42",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "43",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "44",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "45",
+          "color": "כחול",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "name": "נעל אימון לחדר כושר",
+      "description": "נעל יציבה לאימוני כוח ולחדר כושר.",
+      "price": 299,
+      "category": "נעלי ספורט",
+      "audience": "גברים",
+      "image": "assets/products/gym-training-shoe.jpg",
+      "variants": [
+        {
+          "size": "40",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "41",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "42",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "43",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "44",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "45",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "40",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "41",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "42",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "43",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "44",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "45",
+          "color": "שחור",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "name": "נעל ספורט קלאסית",
+      "description": "נעל ספורט בעיצוב קלאסי, מתאימה ליום־יום ולבילוי.",
+      "price": 249,
+      "category": "נעלי ספורט",
+      "audience": "גברים",
+      "image": "assets/products/classic-sneaker.jpg",
+      "variants": [
+        {
+          "size": "40",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "41",
+          "color": "לבן",
+          "stock": 6
+        },
+        {
+          "size": "42",
+          "color": "לבן",
+          "stock": 1
+        },
+        {
+          "size": "43",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "44",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "45",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "40",
+          "color": "אפור",
+          "stock": 8
+        },
+        {
+          "size": "41",
+          "color": "אפור",
+          "stock": 3
+        },
+        {
+          "size": "42",
+          "color": "אפור",
+          "stock": 6
+        },
+        {
+          "size": "43",
+          "color": "אפור",
+          "stock": 1
+        },
+        {
+          "size": "44",
+          "color": "אפור",
+          "stock": 4
+        },
+        {
+          "size": "45",
+          "color": "אפור",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "name": "נעל ספורט עם סקוטש",
+      "description": "נעל ספורט עם סגירת סקוטש, קלה לנעילה לבד, לגן ולבית הספר.",
+      "price": 149,
+      "category": "נעלי ספורט",
+      "audience": "ילדים",
+      "image": "assets/products/velcro-sneaker.jpg",
+      "variants": [
+        {
+          "size": "28",
+          "color": "ורוד",
+          "stock": 2
+        },
+        {
+          "size": "29",
+          "color": "ורוד",
+          "stock": 5
+        },
+        {
+          "size": "30",
+          "color": "ורוד",
+          "stock": 8
+        },
+        {
+          "size": "31",
+          "color": "ורוד",
+          "stock": 3
+        },
+        {
+          "size": "32",
+          "color": "ורוד",
+          "stock": 6
+        },
+        {
+          "size": "33",
+          "color": "ורוד",
+          "stock": 1
+        },
+        {
+          "size": "34",
+          "color": "ורוד",
+          "stock": 4
+        },
+        {
+          "size": "35",
+          "color": "ורוד",
+          "stock": 7
+        },
+        {
+          "size": "28",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "29",
+          "color": "כחול",
+          "stock": 2
+        },
+        {
+          "size": "30",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "31",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "32",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "33",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "34",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "35",
+          "color": "כחול",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "נעל ריצה לילדים",
+      "description": "נעל ריצה קלה לילדים, לשיעורי ספורט ולמשחק בחוץ.",
+      "price": 179,
+      "category": "נעלי ספורט",
+      "audience": "ילדים",
+      "image": "assets/products/kids-running-shoe.jpg",
+      "variants": [
+        {
+          "size": "28",
+          "color": "לבן",
+          "stock": 1
+        },
+        {
+          "size": "29",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "30",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "31",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "32",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "33",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "34",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "35",
+          "color": "לבן",
+          "stock": 6
+        },
+        {
+          "size": "28",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "29",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "30",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "31",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "32",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "33",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "34",
+          "color": "שחור",
+          "stock": 8
+        },
+        {
+          "size": "35",
+          "color": "שחור",
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "name": "נעל ספורט צבעונית",
+      "description": "נעל ספורט צבעונית ועמידה, לבית הספר ולטיולים.",
+      "price": 169,
+      "category": "נעלי ספורט",
+      "audience": "ילדים",
+      "image": "assets/products/colorful-sneaker.jpg",
+      "variants": [
+        {
+          "size": "28",
+          "color": "ירוק",
+          "stock": 8
+        },
+        {
+          "size": "29",
+          "color": "ירוק",
+          "stock": 3
+        },
+        {
+          "size": "30",
+          "color": "ירוק",
+          "stock": 6
+        },
+        {
+          "size": "31",
+          "color": "ירוק",
+          "stock": 1
+        },
+        {
+          "size": "32",
+          "color": "ירוק",
+          "stock": 4
+        },
+        {
+          "size": "33",
+          "color": "ירוק",
+          "stock": 7
+        },
+        {
+          "size": "34",
+          "color": "ירוק",
+          "stock": 2
+        },
+        {
+          "size": "35",
+          "color": "ירוק",
+          "stock": 5
+        },
+        {
+          "size": "28",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "29",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "30",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "31",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "32",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "33",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "34",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "35",
+          "color": "כחול",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "name": "חולצה מכופתרת קלאסית",
+      "description": "חולצה מכופתרת בגזרה קלאסית, מתאימה לעבודה ולאירועים.",
+      "price": 129,
+      "category": "חולצות",
+      "audience": "נשים",
+      "image": "assets/products/classic-button-shirt-women.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "S",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "XS",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "color": "כחול",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "color": "כחול",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "name": "חולצת טריקו בסיסית",
+      "description": "חולצת טריקו בסיסית מכותנה, ליום־יום ולקיץ.",
+      "price": 49,
+      "category": "חולצות",
+      "audience": "נשים",
+      "image": "assets/products/basic-tshirt-women.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "לבן",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "color": "לבן",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "XS",
+          "color": "שחור",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "XS",
+          "color": "אפור",
+          "stock": 0
+        },
+        {
+          "size": "S",
+          "color": "אפור",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "color": "אפור",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "color": "אפור",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "color": "אפור",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "חולצה סרוגה לחורף",
+      "description": "חולצה סרוגה וחמימה לימי החורף.",
+      "price": 149,
+      "category": "חולצות",
+      "audience": "נשים",
+      "image": "assets/products/winter-knit-top.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "בז'",
+          "stock": 5
+        },
+        {
+          "size": "S",
+          "color": "בז'",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "color": "בז'",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "color": "בז'",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "color": "בז'",
+          "stock": 1
+        },
+        {
+          "size": "XS",
+          "color": "ורוד",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "color": "ורוד",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "color": "ורוד",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "color": "ורוד",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "color": "ורוד",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "name": "חולצה מכופתרת לאירועים",
+      "description": "חולצה מכופתרת מחויטת, לאירועים, לחתונות ולחגים.",
+      "price": 149,
+      "category": "חולצות",
+      "audience": "גברים",
+      "image": "assets/products/event-button-shirt-men.jpg",
+      "variants": [
+        {
+          "size": "S",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "S",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "color": "כחול",
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "name": "חולצת פולו",
+      "description": "חולצת פולו קלה, ליום־יום ולקיץ.",
+      "price": 99,
+      "category": "חולצות",
+      "audience": "גברים",
+      "image": "assets/products/polo-shirt.jpg",
+      "variants": [
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "S",
+          "color": "ירוק",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "color": "ירוק",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "color": "ירוק",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "color": "ירוק",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "name": "חולצת טריקו כותנה",
+      "description": "חולצת טריקו מכותנה נעימה, בסיס לכל יום.",
+      "price": 59,
+      "category": "חולצות",
+      "audience": "גברים",
+      "image": "assets/products/cotton-tshirt-men.jpg",
+      "variants": [
+        {
+          "size": "S",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 8
+        },
+        {
+          "size": "S",
+          "color": "אפור",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "color": "אפור",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "color": "אפור",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "color": "אפור",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "name": "חולצת טריקו צבעונית",
+      "description": "חולצת טריקו צבעונית לילדים, לגן, לבית הספר ולקיץ.",
+      "price": 49,
+      "category": "חולצות",
+      "audience": "ילדים",
+      "image": "assets/products/colorful-tshirt-kids.jpg",
+      "variants": [
+        {
+          "size": "4",
+          "color": "ורוד",
+          "stock": 1
+        },
+        {
+          "size": "6",
+          "color": "ורוד",
+          "stock": 4
+        },
+        {
+          "size": "8",
+          "color": "ורוד",
+          "stock": 7
+        },
+        {
+          "size": "10",
+          "color": "ורוד",
+          "stock": 2
+        },
+        {
+          "size": "12",
+          "color": "ורוד",
+          "stock": 5
+        },
+        {
+          "size": "4",
+          "color": "ירוק",
+          "stock": 0
+        },
+        {
+          "size": "6",
+          "color": "ירוק",
+          "stock": 1
+        },
+        {
+          "size": "8",
+          "color": "ירוק",
+          "stock": 4
+        },
+        {
+          "size": "10",
+          "color": "ירוק",
+          "stock": 7
+        },
+        {
+          "size": "12",
+          "color": "ירוק",
+          "stock": 2
+        },
+        {
+          "size": "4",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "6",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "8",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "10",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "12",
+          "color": "כחול",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "name": "חולצה מכופתרת לחג",
+      "description": "חולצה מכופתרת חגיגית לילדים, לחגים ולאירועים משפחתיים.",
+      "price": 89,
+      "category": "חולצות",
+      "audience": "ילדים",
+      "image": "assets/products/holiday-button-shirt-kids.jpg",
+      "variants": [
+        {
+          "size": "4",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "6",
+          "color": "לבן",
+          "stock": 3
+        },
+        {
+          "size": "8",
+          "color": "לבן",
+          "stock": 6
+        },
+        {
+          "size": "10",
+          "color": "לבן",
+          "stock": 1
+        },
+        {
+          "size": "12",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "4",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "6",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "8",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "10",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "12",
+          "color": "כחול",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "name": "חולצה ארוכה לחורף",
+      "description": "חולצה ארוכה ועבה לילדים, לימים הקרים.",
+      "price": 69,
+      "category": "חולצות",
+      "audience": "ילדים",
+      "image": "assets/products/winter-long-sleeve-kids.jpg",
+      "variants": [
+        {
+          "size": "4",
+          "color": "אפור",
+          "stock": 7
+        },
+        {
+          "size": "6",
+          "color": "אפור",
+          "stock": 2
+        },
+        {
+          "size": "8",
+          "color": "אפור",
+          "stock": 5
+        },
+        {
+          "size": "10",
+          "color": "אפור",
+          "stock": 8
+        },
+        {
+          "size": "12",
+          "color": "אפור",
+          "stock": 3
+        },
+        {
+          "size": "4",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "6",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "8",
+          "color": "כחול",
+          "stock": 2
+        },
+        {
+          "size": "10",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "12",
+          "color": "כחול",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "name": "שמלת ערב ארוכה",
+      "description": "שמלת ערב ארוכה ואלגנטית, לחתונות ולאירועים.",
+      "price": 399,
+      "category": "שמלות",
+      "audience": "נשים",
+      "image": "assets/products/long-evening-dress.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "XS",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "color": "כחול",
+          "stock": 0
+        },
+        {
+          "size": "M",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "XL",
+          "color": "כחול",
+          "stock": 7
+        }
+      ]
+    },
+    {
+      "name": "שמלה יומיומית",
+      "description": "שמלה נוחה ופשוטה ליום־יום.",
+      "price": 149,
+      "category": "שמלות",
+      "audience": "נשים",
+      "image": "assets/products/everyday-dress.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "אפור",
+          "stock": 5
+        },
+        {
+          "size": "S",
+          "color": "אפור",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "color": "אפור",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "color": "אפור",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "color": "אפור",
+          "stock": 1
+        },
+        {
+          "size": "XS",
+          "color": "ירוק",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "color": "ירוק",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "color": "ירוק",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "color": "ירוק",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "color": "ירוק",
+          "stock": 6
+        }
+      ]
+    },
+    {
+      "name": "שמלת קיץ קלה",
+      "description": "שמלה קלה ואוורירית לימי הקיץ החמים.",
+      "price": 179,
+      "category": "שמלות",
+      "audience": "נשים",
+      "image": "assets/products/light-summer-dress.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "לבן",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "color": "לבן",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "color": "לבן",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "color": "לבן",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "color": "לבן",
+          "stock": 8
+        },
+        {
+          "size": "XS",
+          "color": "ורוד",
+          "stock": 1
+        },
+        {
+          "size": "S",
+          "color": "ורוד",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "color": "ורוד",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "color": "ורוד",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "color": "ורוד",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "name": "שמלה סרוגה לחורף",
+      "description": "שמלה סרוגה וחמימה לחורף.",
+      "price": 249,
+      "category": "שמלות",
+      "audience": "נשים",
+      "image": "assets/products/winter-knit-dress.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "בז'",
+          "stock": 3
+        },
+        {
+          "size": "S",
+          "color": "בז'",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "color": "בז'",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "color": "בז'",
+          "stock": 4
+        },
+        {
+          "size": "XL",
+          "color": "בז'",
+          "stock": 7
+        },
+        {
+          "size": "XS",
+          "color": "אפור",
+          "stock": 8
+        },
+        {
+          "size": "S",
+          "color": "אפור",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "color": "אפור",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "color": "אפור",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "color": "אפור",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "שמלה מחויטת לעבודה",
+      "description": "שמלה מחויטת ומכובדת, לעבודה ולפגישות.",
+      "price": 299,
+      "category": "שמלות",
+      "audience": "נשים",
+      "image": "assets/products/tailored-work-dress.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "XS",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "S",
+          "color": "כחול",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "color": "כחול",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "color": "כחול",
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "name": "מעיל צמר ארוך",
+      "description": "מעיל צמר ארוך ואלגנטי לחורף, מתאים גם לאירועים.",
+      "price": 599,
+      "category": "מעילים",
+      "audience": "נשים",
+      "image": "assets/products/long-wool-coat.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "XS",
+          "color": "בז'",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "color": "בז'",
+          "stock": 1
+        },
+        {
+          "size": "M",
+          "color": "בז'",
+          "stock": 4
+        },
+        {
+          "size": "L",
+          "color": "בז'",
+          "stock": 7
+        },
+        {
+          "size": "XL",
+          "color": "בז'",
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "name": "ז'קט קל לאביב",
+      "description": "ז'קט קל לעונות המעבר, לאביב ולסתיו.",
+      "price": 249,
+      "category": "מעילים",
+      "audience": "נשים",
+      "image": "assets/products/light-spring-jacket.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "בז'",
+          "stock": 8
+        },
+        {
+          "size": "S",
+          "color": "בז'",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "color": "בז'",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "color": "בז'",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "color": "בז'",
+          "stock": 4
+        },
+        {
+          "size": "XS",
+          "color": "ורוד",
+          "stock": 5
+        },
+        {
+          "size": "S",
+          "color": "ורוד",
+          "stock": 8
+        },
+        {
+          "size": "M",
+          "color": "ורוד",
+          "stock": 3
+        },
+        {
+          "size": "L",
+          "color": "ורוד",
+          "stock": 6
+        },
+        {
+          "size": "XL",
+          "color": "ורוד",
+          "stock": 1
+        }
+      ]
+    },
+    {
+      "name": "מעיל פוך",
+      "description": "מעיל פוך חם לימי החורף הקרים.",
+      "price": 499,
+      "category": "מעילים",
+      "audience": "נשים",
+      "image": "assets/products/puffer-coat-women.jpg",
+      "variants": [
+        {
+          "size": "XS",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 3
+        },
+        {
+          "size": "XS",
+          "color": "ירוק",
+          "stock": 4
+        },
+        {
+          "size": "S",
+          "color": "ירוק",
+          "stock": 7
+        },
+        {
+          "size": "M",
+          "color": "ירוק",
+          "stock": 2
+        },
+        {
+          "size": "L",
+          "color": "ירוק",
+          "stock": 5
+        },
+        {
+          "size": "XL",
+          "color": "ירוק",
+          "stock": 8
+        }
+      ]
+    },
+    {
+      "name": "מעיל פוך מחמם",
+      "description": "מעיל פוך עבה ומחמם לקור ולגשם.",
+      "price": 699,
+      "category": "מעילים",
+      "audience": "גברים",
+      "image": "assets/products/warm-puffer-coat-men.jpg",
+      "variants": [
+        {
+          "size": "S",
+          "color": "שחור",
+          "stock": 6
+        },
+        {
+          "size": "M",
+          "color": "שחור",
+          "stock": 1
+        },
+        {
+          "size": "L",
+          "color": "שחור",
+          "stock": 4
+        },
+        {
+          "size": "XL",
+          "color": "שחור",
+          "stock": 7
+        },
+        {
+          "size": "S",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "M",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "L",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "XL",
+          "color": "כחול",
+          "stock": 4
+        }
+      ]
+    },
+    {
+      "name": "ז'קט רוח קל",
+      "description": "ז'קט קל נגד רוח, לעונות המעבר ולטיולים.",
+      "price": 299,
+      "category": "מעילים",
+      "audience": "גברים",
+      "image": "assets/products/light-windbreaker.jpg",
+      "variants": [
+        {
+          "size": "S",
+          "color": "אפור",
+          "stock": 5
+        },
+        {
+          "size": "M",
+          "color": "אפור",
+          "stock": 8
+        },
+        {
+          "size": "L",
+          "color": "אפור",
+          "stock": 3
+        },
+        {
+          "size": "XL",
+          "color": "אפור",
+          "stock": 6
+        },
+        {
+          "size": "S",
+          "color": "ירוק",
+          "stock": 2
+        },
+        {
+          "size": "M",
+          "color": "ירוק",
+          "stock": 5
+        },
+        {
+          "size": "L",
+          "color": "ירוק",
+          "stock": 8
+        },
+        {
+          "size": "XL",
+          "color": "ירוק",
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "name": "מעיל פוך לילדים",
+      "description": "מעיל פוך חם לילדים, לחורף.",
+      "price": 249,
+      "category": "מעילים",
+      "audience": "ילדים",
+      "image": "assets/products/puffer-coat-kids.jpg",
+      "variants": [
+        {
+          "size": "4",
+          "color": "ורוד",
+          "stock": 4
+        },
+        {
+          "size": "6",
+          "color": "ורוד",
+          "stock": 7
+        },
+        {
+          "size": "8",
+          "color": "ורוד",
+          "stock": 2
+        },
+        {
+          "size": "10",
+          "color": "ורוד",
+          "stock": 5
+        },
+        {
+          "size": "12",
+          "color": "ורוד",
+          "stock": 0
+        },
+        {
+          "size": "4",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "6",
+          "color": "כחול",
+          "stock": 4
+        },
+        {
+          "size": "8",
+          "color": "כחול",
+          "stock": 7
+        },
+        {
+          "size": "10",
+          "color": "כחול",
+          "stock": 2
+        },
+        {
+          "size": "12",
+          "color": "כחול",
+          "stock": 5
+        }
+      ]
+    },
+    {
+      "name": "מעיל גשם",
+      "description": "מעיל גשם עמיד במים לילדים, לימים הגשומים.",
+      "price": 199,
+      "category": "מעילים",
+      "audience": "ילדים",
+      "image": "assets/products/rain-coat-kids.jpg",
+      "variants": [
+        {
+          "size": "4",
+          "color": "ירוק",
+          "stock": 3
+        },
+        {
+          "size": "6",
+          "color": "ירוק",
+          "stock": 6
+        },
+        {
+          "size": "8",
+          "color": "ירוק",
+          "stock": 1
+        },
+        {
+          "size": "10",
+          "color": "ירוק",
+          "stock": 4
+        },
+        {
+          "size": "12",
+          "color": "ירוק",
+          "stock": 7
+        },
+        {
+          "size": "4",
+          "color": "כחול",
+          "stock": 8
+        },
+        {
+          "size": "6",
+          "color": "כחול",
+          "stock": 3
+        },
+        {
+          "size": "8",
+          "color": "כחול",
+          "stock": 6
+        },
+        {
+          "size": "10",
+          "color": "כחול",
+          "stock": 1
+        },
+        {
+          "size": "12",
+          "color": "כחול",
+          "stock": 4
+        }
+      ]
+    }
+  ]
+}
