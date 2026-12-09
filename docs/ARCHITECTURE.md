@@ -135,10 +135,10 @@ erDiagram
         int Id PK
         nvarchar Name
         nvarchar Description
-        decimal Price
+        decimal Price "(10,2), D-88"
         int CategoryId FK
         int AudienceId FK
-        vector Embedding "VECTOR(n), nullable, O-04/O-05"
+        vector Embedding "VECTOR(1024), nullable, D-86"
     }
     ProductVariants {
         int Id PK
