@@ -10,6 +10,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<ToolRegistry>();
+builder.Services.AddScoped<FacetsService>();
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {

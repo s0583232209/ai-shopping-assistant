@@ -1,8 +1,9 @@
-﻿using System;
+﻿
+namespace Shop.Services.DTOs;
 
-public class FacetsDto
-{
-	public FacetsDto()
-	{
-	}
-}
+public record FacetsDto(
+    List<string> Categories,
+    List<string> Audiences,
+    List<string> Colors,
+    List<string> Sizes);
+

@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using Shop.Services.DTOs;
 namespace Shop.Api.Controllers;
 
 using Shop.Services.Classes;
@@ -9,14 +10,22 @@ using Shop.Services.Classes;
 public class ToolsController : ControllerBase
 {
     private readonly ToolRegistry _registry;
-    public ToolsController(ToolRegistry registry)
+    private readonly FacetsService _facets;
+    public ToolsController(ToolRegistry registry, FacetsService fs)
     {
         _registry = registry;
+        _facets = fs;
     }
     [HttpGet("schema")]
     public IActionResult GetSchema()
     {
         return Ok(new { tools = _registry.GetSchemas() });
+    }
+    [HttpGet("facets")]
+    public async Task<IActionResult> GetFacetsAsync(CancellationToken ct)
+    {
+        FacetsDto facets = await _facets.GetAsync(ct);
+        return Ok(facets);
     }
     //[HttpGet("facets")]
     //public FacetsDto GetFacetsAsync()

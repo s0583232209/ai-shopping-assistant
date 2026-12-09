@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shop.Infrastructure.Data;
+using Shop.Services.Interfaces;
+using Shop.Infrastructure.Repositories;
 namespace Shop.Infrastructure.Extensions;
 
 public static class DependencyInjection
@@ -20,6 +22,7 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString,
             npgsql => npgsql.UseVector()).EnableSensitiveDataLogging());
         services.AddScoped<SeedDataLoader>();
+        services.AddScoped<ICatalogRepository, CatalogRepository>();
         return services;
     }
 
