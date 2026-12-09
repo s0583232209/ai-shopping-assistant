@@ -19,7 +19,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString,
             npgsql => npgsql.UseVector()).EnableSensitiveDataLogging());
-
+        services.AddScoped<SeedDataLoader>();
         return services;
     }
 

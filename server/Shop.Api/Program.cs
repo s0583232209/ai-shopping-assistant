@@ -2,15 +2,19 @@
 // בכל כרטיס נוספים כאן רישומים לפי SPEC §4.7.
 using Scalar.AspNetCore;
 using Shop.Infrastructure.Extensions;
+using Shop.Infrastructure.Data;
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddControllers();
 // OpenAPI נשאר בשביל Scalar בפיתוח (החלטת המשתמש, כרטיס 1.2)
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
-
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<SeedDataLoader>();
+    await seeder.RunAsync();
+}
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); 
