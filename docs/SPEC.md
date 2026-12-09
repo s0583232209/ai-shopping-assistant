@@ -743,6 +743,7 @@ missing header --> uuid4 + warning
 
 ## 9. הרצה מקומית (D-03, ‏P-01)
 - ‏`cp .env.example .env`, ממלאים מפתחות, ואז `docker compose up --build`.
+- **server מחוץ ל-compose** (Visual Studio, ‏`dotnet ef`): מחרוזת החיבור ב-`dotnet user-secrets` של `Shop.Api`, תחת `ConnectionStrings:Default` (D-90).
 - ‏`sqlserver`: האימג' `mcr.microsoft.com/mssql/server:2025-latest`, ‏`MSSQL_PID=Express`, ‏`ACCEPT_EULA=Y`, עם healthcheck. השירות `backend` מחכה שהמסד יהיה תקין.
 - **מאחורי נטפרי** (במחשב של המשתמש): ייתכן שיידרשו תעודות בבניית האימג'ים ובקריאות היוצאות. ב-Python משתמשים ב-truststore. אם יידרש משהו בבנייה, נפתור כשנגיע לזה, בלי לכבות בדיקת תעודות.
 

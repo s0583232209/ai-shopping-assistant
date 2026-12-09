@@ -1,17 +1,20 @@
 // נקודת הכניסה של ה-server: רק חיווט (רישום שירותים וצינור הבקשה), בלי לוגיקה (D-67, D-71).
 // בכל כרטיס נוספים כאן רישומים לפי SPEC §4.7.
-
+using Scalar.AspNetCore;
+using Shop.Infrastructure.Extensions;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 // OpenAPI נשאר בשביל Scalar בפיתוח (החלטת המשתמש, כרטיס 1.2)
 builder.Services.AddOpenApi();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi(); 
+    app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();

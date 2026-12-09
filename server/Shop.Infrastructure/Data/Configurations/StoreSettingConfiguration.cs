@@ -1,19 +1,22 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Shop.Domain.Entities;
+
 
 namespace Shop.Infrastructure.Data.Configurations
 {
-    public class StoreSettingConfiguration: IEntityTypeConfiguration<StoreSetting>
+    public class StoreSettingConfiguration : IEntityTypeConfiguration<StoreSetting>
     {
         public void Configure(EntityTypeBuilder<StoreSetting> builder)
         {
             builder.ToTable("StoreSettings");
-            builder.hasKey(s => s.Id);
             builder.Property(s => s.Key)
                 .HasMaxLength(100);
-            builder.Property(s=>s.Value)
+            builder.Property(s => s.Value)
             .IsRequired()
                 .HasMaxLength(500);
+            builder.HasKey(s => s.Key);
         }
+    }
 }

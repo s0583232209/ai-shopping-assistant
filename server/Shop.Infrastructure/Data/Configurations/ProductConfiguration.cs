@@ -10,14 +10,14 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
     {
-        builder.ToTable("Product");
+        builder.ToTable("Products");
         builder.HasKey(i => i.Id);
         builder.Property(c => c.Description)
             .IsRequired()
             .HasMaxLength(500);
         builder.Property(c => c.Name)
             .IsRequired()
-            .HasMaxLength(200);
+            .HasMaxLength(100);
         builder.Property(p => p.Price)
            .HasPrecision(10, 2);
 

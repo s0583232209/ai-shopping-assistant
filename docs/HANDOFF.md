@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: באמצע כרטיס 1.2 (server), על הענף `card-1.2-db-schema`.
+> עודכן: כרטיס 1.2 (server), על הענף `card-1.2-db-schema`. שלבים A עד E הושלמו, ושלב F בוטל (D-91). נשאר: ניקוי נתוני הבדיקה וסגירת הכרטיס ב-Trello.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -81,11 +81,20 @@
 - **שלב A:** החבילות וכלי `dotnet-ef`, נעולים לקו 10.x (D-85).
 - **שלב B:** שירות `postgres` ב-docker compose (`pgvector/pgvector:0.8.7-pg16`, ‏D-80). המשתמש והמסד: `shop`. הפורט: `127.0.0.1:5432`. ‏`sqlserver` עבר ל-profile בשם `sqlserver`. ב-`.env.example` נוסף `POSTGRES_PASSWORD`.
 - **שלב C:** ‏`AppDbContext` ו-9 configurations ב-`Shop.Infrastructure/Data/`, לפי D-80 ו-D-86 עד D-89. ה-build עובר.
+- **שלב D:** ‏`Shop.Infrastructure/Extensions/DependencyInjection.cs` (`AddInfrastructure`: ‏`UseNpgsql` + `UseVector()` + `EnableSensitiveDataLogging`, וחריגה ברורה אם מחרוזת החיבור חסרה). ‏`Program.cs` קורא לו, ו-Scalar פעיל בפיתוח. מחרוזת החיבור המקומית ב-user-secrets של `Shop.Api` (D-90).
+- **שלב E:** המיגרציה `20261209132353_InitialCreate` ב-`Shop.Infrastructure/Data/Migrations/` נבדקה מול ההחלטות והוחלה. במסד: 9 הטבלאות, ‏`__EFMigrationsHistory` והרחבת `vector` 0.8.7. המשתמש בדק ידנית ב-psql את האילוצים של פריטי הצ'קליסט 2 עד 4.
+
+**הפקודות של EF** (מתוך `server/`, תמיד עם `--project Shop.Infrastructure --startup-project Shop.Api -- --environment Development`):
+- `dotnet ef migrations add <Name> ... --output-dir Data/Migrations`
+- `dotnet ef database update ...`
+- שורת ה-`fail` על `__EFMigrationsHistory` במסד ריק צפויה: EF בודק את ההיסטוריה לפני שהטבלה קיימת.
 
 **מה נשאר, לפי הסדר:**
-- **D:** ‏`AddInfrastructure()`, ‏`Program.cs` (כולל Scalar) ומחרוזת החיבור ממשתנה סביבה. המשתמש מעתיק.
-- **E:** יצירת המיגרציה (`dotnet ef migrations add InitialCreate`) והחלתה. המשתמש מריץ.
-- **F:** בדיקות אינטגרציה ב-`Shop.Infrastructure.Tests` (`Category=Integration`, ‏D-78). המשתמש מעתיק.
+- **ניקוי:** במסד נשארו 6 שורות מהבדיקה הידנית. לפני כרטיס 1.3 מריצים ב-psql: `TRUNCATE "ProductImages", "ProductVariants", "Products", "Colors", "Sizes", "Categories", "Audiences" RESTART IDENTITY;`
+- **F: בוטל (D-91).** האילוצים נבדקו ידנית ב-psql. בדיקות אוטומטיות רשומות כשיפור עתידי, לפני המעבר ל-SQL Server.
+- **סיום הכרטיס:** הצעה לסמן את פריטי הצ'קליסט ב-Trello ולהעביר ל-Ready To Check, רק באישור (D-70). פריט 1 כבר מסומן, ועכשיו הוא נכון. בתיאור הכרטיס שתי שורות לא מעודכנות: חבילות SQL Server (היום Npgsql ו-Pgvector, ‏D-85), ו-O-14 (נסגר ב-D-81).
+
+**דרך העבודה מעכשיו (בקשת המשתמש):** ב-server וב-client, ‏Claude Code מסביר מה הקוד צריך להכיל, **המשתמש כותב**, ו-Claude Code קורא את הקבצים, בודק ומציע תיקונים. עדיין לא נרשם כהחלטה: לשאול אם לרשום D-92 שמעדכן את D-84, את `CLAUDE.md` §1.6 ואת `server/CLAUDE.md`.
 
 **אחר כך:** סגירת הפרטים של client (0.3), והמשך לפי הכרטיסים ב-Trello.
 
