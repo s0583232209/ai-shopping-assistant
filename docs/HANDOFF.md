@@ -42,7 +42,7 @@
 | נושא | ההחלטה |
 |------|---------|
 | LLM | Claude Haiku 5.5. מודול אחד ב-Python. תקציב של עד 4 דולר. ‏Gemini חסום בנטפרי |
-| מסד | SQL Server 2025: קונטיינר מקומית, ו-Cloud SQL Express בענן |
+| מסד | SQL Server 2025: קונטיינר מקומית, ו-Cloud SQL Express בענן. **זמנית, עד אישור נטפרי:** Postgres עם pgvector מקומית (D-80) |
 | קטלוג | ‏Categories, ‏Audiences, ‏Colors, ‏Sizes(SortOrder), ‏Products(+Embedding), ‏ProductVariants(Stock), ‏ProductImages(ColorId NULL), ‏StoreSettings |
 | server | ארכיטקטורה נקייה בסגנון Car-Rental: ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure, ‏Shop.Api. ‏Repository לכל תחום, ו-Services לא מכיר את המסד. ממשקים רק בגבולות. שגיאות כ-ProblemDetails. בלי CQRS (D-41, ‏D-66 עד D-79) |
 | מחיר | ברמת המוצר, ומחושב במקום אחד (`IPriceCalculator`). בלי `SalePrice` |
@@ -67,10 +67,9 @@
   - ai-service (כרטיס 0.2): אושר.
   - client (0.3): הפירוק אושר (D-63, ‏D-64). נשארו שאלות פרטים, ופתיחת כרטיסים מפורטים.
   - server (0.4): הפירוק אושר (D-71 עד D-79). SPEC §4 ו-ARCHITECTURE §4 סודרו לפי ארבעת הפרויקטים. נשארו כרטיסים מפורטים ב-Trello.
-- **O-14:** הטיפוס של `Product.Embedding` ב-Domain. נקבע בכרטיס 1.2, לפי O-04.
+- **O-14:** הטיפוס של `Product.Embedding` ב-Domain. ההמלצה `float[]`. נקבע בכרטיס 1.2.
 - **O-01:** תוכן הקטלוג. נדרש לכרטיס 1.3.
 - **בדיקות טכניות במהלך העבודה:**
-  - O-04: האם VECTOR קיים ב-Express
   - O-05: מודל ה-embeddings של Cohere והממד שלו
   - O-06: האם Haiku עומד בסט ההערכה
   - O-10: אזור בענן
