@@ -926,3 +926,17 @@ server/
 **למה:** החלטת המשתמש. בראיון צריך להסביר כל שורה ולהוסיף פיצ'ר בזמן אמת. כשהמשתמש מעתיק בעצמו, עם הסבר מלא, הוא מכיר את הקוד מבפנים.
 **נפסל:** ‏Claude Code כותב לקבצים, והמשתמש קורא אחר כך. כך קל לדלג על הבנה.
 **מעדכן:** את סעיף 1 ב-`CLAUDE.md`, ואת `server/CLAUDE.md`.
+
+## D-85 נשארים על .NET 10, והחבילות נעולות לקו 10.x
+**ההחלטה:** כל החבילות של EF Core נעולות לגרסאות שמתאימות ל-.NET 10, עם `--version` מפורש:
+- `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4 ו-`Pgvector.EntityFrameworkCore` 0.3.0 ב-Infrastructure.
+- `Microsoft.EntityFrameworkCore.Design` 10.0.16 ו-`Scalar.AspNetCore` 3.4.4 ב-Api.
+- הכלי `dotnet-ef` 10.0.16, כ-local tool ב-`server/dotnet-tools.json`. אחרי clone מריצים `dotnet tool restore`.
+
+**למה:**
+- הגרסאות האחרונות של EF Core ושל Npgsql (11.x) דורשות .NET 11. בלי `--version`, ‏`dotnet add package` וממשק NuGet של Visual Studio בוחרים בהן, וההתקנה נכשלת (`NU1202`).
+- ‏.NET 10 הוא LTS (D-28).
+- הכלי `dotnet-ef` צריך להיות מאותו קו של EF Core בפרויקט, אחרת יצירת המיגרציה עלולה להיכשל או להזהיר.
+
+**נפסל:** מעבר ל-.NET 11 כדי לקבל את הגרסאות האחרונות: גרסה שאינה LTS, ושינוי של D-28 באמצע העבודה, בלי צורך.
+**לראיון:** "נשארתי על .NET 10 כי זו גרסת LTS, ונעלתי את EF Core לקו 10.x. גרסה 11 דורשת .NET 11."
