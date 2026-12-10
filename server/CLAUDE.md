@@ -52,6 +52,10 @@
 - בדיקת יחידה, ובדיקת הסנכרון בין הסכמה ל-record חייבת לעבור.
 - ai-service לא משתנה.
 
+## סודות בפיתוח מקומי (D-90, ‏D-95)
+- מחוץ ל-docker compose: מחרוזת החיבור (`ConnectionStrings:Default`) ו-`INTERNAL_API_KEY` נשמרים ב-`dotnet user-secrets` של `Shop.Api`. בענן ובתוך compose: משתני סביבה.
+- אם אחד מהם חסר, השרת לא עולה, עם הודעה ברורה.
+
 ## לוגים (D-47, ‏D-71)
 - בלי חבילות חדשות: `AddJsonConsole`, ‏`HttpLogging` עם גופים, והלוג של EF Core עם `EnableSensitiveDataLogging`.
 - המזהה מ-`X-Request-Id` מופיע בכל שורה (`RequestIdMiddleware`), ועובר ל-ai-service.

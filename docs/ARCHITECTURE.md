@@ -352,7 +352,7 @@ classDiagram
     AlternativesFinder --> CatalogValueResolver
     AlternativesFinder --> ICatalogRepository
     CatalogValueResolver --> ICatalogRepository
-    FacetsService --> CatalogValueResolver
+    FacetsService --> ICatalogRepository
     SettingsService --> ISettingsRepository
     PriceCalculator ..|> IPriceCalculator
 ```

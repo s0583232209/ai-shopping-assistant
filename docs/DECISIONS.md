@@ -930,7 +930,7 @@ server/
 ## D-85 נשארים על .NET 10, והחבילות נעולות לקו 10.x
 **ההחלטה:** כל החבילות של EF Core נעולות לגרסאות שמתאימות ל-.NET 10, עם `--version` מפורש:
 - `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4 ו-`Pgvector.EntityFrameworkCore` 0.3.0 ב-Infrastructure.
-- `Microsoft.EntityFrameworkCore.Design` 10.0.16 ו-`Scalar.AspNetCore` 3.4.4 ב-Api.
+- `Microsoft.EntityFrameworkCore.Design` 10.0.16 ו-`Scalar.AspNetCore` 3.4.4 ב-Api. *(Scalar הוחלף ב-`Swashbuckle.AspNetCore.SwaggerUI` 11.0.1, ‏D-97)*
 - הכלי `dotnet-ef` 10.0.16, כ-local tool ב-`server/dotnet-tools.json`. אחרי clone מריצים `dotnet tool restore`.
 
 **למה:**
@@ -1071,3 +1071,74 @@ server/
 
 **לראיון:** "קובץ הדמו מוטמע ב-dll, כך שהוא תמיד מגיע עם הקוד. שם המשאב נבנה מה-namespace ומהתיקייה, ולכן בדקתי `null` וזרקתי שגיאה ברורה. כל הטעינה היא `SaveChanges` אחד, כלומר טרנזקציה אחת."
 **מעדכן:** את SPEC §4.6.
+
+## תשתית ה-Tools (כרטיס 1.4)
+
+## D-94 ‏`FacetsService` קורא את טבלאות העזר ישירות מ-`ICatalogRepository`, ומיון ה-facets
+**ההחלטה:** החלטות המשתמש:
+- **המקור:** ‏`FacetsService` מקבל את `ICatalogRepository` ב-constructor, וקורא ל-`GetLookupsAsync`. הוא לא עובר דרך `CatalogValueResolver`.
+- **המיון:** המידות לפי `SortOrder`. הקטגוריות, הקהלים והצבעים לפי שם, עם `StringComparer.Ordinal`. ‏`CatalogRepository` לא ממיין. המיון נעשה ב-`FacetsService`, כדי שאפשר יהיה לבדוק אותו בבדיקת יחידה בלי מסד.
+
+**למה:**
+- המקור: בבקשת facets אין קריאת resolve, ולכן אין תועלת במטמון של ה-resolver. לא מוסיפים לו תפקיד שני.
+- המיון: סדר קבוע וצפוי ברשימות שהמודל מקבל. ‏`Ordinal` נותן את אותה תוצאה בכל מחשב, בלי תלות בהגדרות השפה של השרת. בעברית, סדר קודי התווים הוא סדר האלף-בית.
+
+**נפסל:**
+- מתודה ציבורית `GetLookupsAsync()` ב-resolver: התרשים היה נשאר כמו שהוא, אבל ל-resolver היה נוסף תפקיד שני.
+- מיון ב-SQL (`ORDER BY` ב-Repository): לא ניתן לבדיקת יחידה בלי מסד.
+- מיון לפי השוואה תלוית תרבות (`CurrentCulture`): התוצאה תלויה בהגדרות השרת.
+
+**מעדכן:** את התרשים ב-ARCHITECTURE §4.2 (‏`FacetsService --> ICatalogRepository`), את SPEC §4.4, ואת API.md §3 (הסימון *(P)* הוסר). סוגר את שאלה 1 ב-CARD_1.4_TOOLS.md §6.
+
+## D-95 ‏`INTERNAL_API_KEY` ב-`dotnet user-secrets` בפיתוח מקומי, והשרת לא עולה בלי המפתח
+**ההחלטה:** החלטות המשתמש:
+- **מקומית, כשה-server רץ מחוץ ל-docker compose** (מ-Visual Studio או `dotnet run`), ‏`INTERNAL_API_KEY` נשמר ב-`dotnet user-secrets` של `Shop.Api`, תחת המפתח `INTERNAL_API_KEY`. הערך זהה לזה שב-`.env` בשורש המאגר, כדי שה-ai-service המקומי וה-server ישתמשו באותו מפתח.
+- **בענן ובתוך docker compose לא משתנה כלום:** משתנה הסביבה `INTERNAL_API_KEY`, מ-Secret Manager או מ-`.env` (SPEC §8). הקוד קורא `configuration["INTERNAL_API_KEY"]`, ולא יודע מאיפה הערך מגיע.
+- **השרת לא עולה בלי המפתח:** ‏`InternalKeyMiddleware` קורא את המפתח פעם אחת, ב-constructor. אם הוא חסר או ריק, נזרקת `InvalidOperationException("INTERNAL_API_KEY is not configured.")`. זה כמו מחרוזת החיבור ב-`AddInfrastructure`.
+
+**למה:**
+- אותו מנגנון כמו מחרוזת החיבור (D-90): נשמר פעם אחת, מחוץ למאגר, בלי הגדרה בכל טרמינל.
+- כישלון בעלייה: בלי המפתח כל בקשה ל-`/tools/*` הייתה מחזירה 401, וזה נראה כמו באג ב-ai-service. שגיאה ברורה בעלייה חוסכת חיפוש.
+
+**נפסל:**
+- משתנה סביבה ב-Windows: עומד בכלל כמו שהוא, אבל הוא גלובלי למחשב, קל לשכוח שהוא קיים, ו-Visual Studio קורא אותו רק אחרי הפעלה מחדש.
+- ‏`launchSettings.json` או `appsettings.Development.json`: נכנסים למאגר.
+- בדיקה של המפתח בבקשה הראשונה במקום בעלייה: השגיאה מתגלה מאוחר, ונראית כמו 401 רגיל.
+
+**לראיון:** "המפתח הפנימי מגיע מ-Secret Manager בענן, ומ-user-secrets מקומית. הקוד זהה. אם המפתח חסר, השרת לא עולה, כי שרת שדוחה כל בקשה בשקט קשה יותר לאבחן."
+**מעדכן:** מרחיב את D-90. את סעיף 3.11 ב-`CLAUDE.md`, את `server/CLAUDE.md`, ואת SPEC §8 ו-§9.
+
+## D-96 קודי השגיאה ב-400 של ה-Tools
+**ההחלטה:** החלטת המשתמש: הקודים של P-19 מאושרים כמו שהם כתובים ב-API.md §3:
+
+| קוד | מתי |
+|-----|-----|
+| `INVALID_VALUE` | ערך שלא קיים בטבלה, או קלט שלא מתאים למחלקת הקלט של ה-Tool (`JsonException`) |
+| `MISSING_FIELD` | שדה חובה חסר (`productId`) |
+| `INVALID_STRICT` | ערך לא חוקי ב-`strict` |
+| `NOT_FOUND` | ‏`productId` לא קיים |
+
+- הקוד נמצא ב-`ToolValidationException.Error`, ו-`GlobalExceptionHandler` כותב אותו בשדה `error` ברמה העליונה של ה-`ProblemDetails` (D-73).
+
+**למה:** קודים קבועים באנגלית שהמודל יכול לזהות, לצד הודעה והרשימה `allowed`. השרת המדומה (D-65) כבר משתמש בהם, כך שה-ai-service נבנה מולם.
+**נפסל:** קוד אחד כללי (`BAD_REQUEST`): המודל לא היה יודע אם לתקן ערך, להוסיף שדה או לוותר. קוד נפרד לכל שדה (`INVALID_COLOR` וכו'): יותר קודים בלי תועלת, כי השדה כבר נמצא ב-`field`.
+**מעדכן:** את API.md §3, ואת OPEN_ITEMS (‏P-19 הועבר).
+
+## D-97 ‏Swagger UI במקום Scalar
+**ההחלטה:** החלטת המשתמש: ממשק התיעוד בפיתוח הוא Swagger UI, ו-Scalar יוצא.
+- **חבילה:** `Swashbuckle.AspNetCore.SwaggerUI` 11.0.1 ב-`Shop.Api`, **רק ה-UI**. בגרסה הזו יש בנייה ל-`net10.0`, והיא נבדקה מול .NET 10 (D-85).
+- **מסמך ה-OpenAPI לא משתנה:** ממשיך להיווצר על ידי `Microsoft.AspNetCore.OpenApi` (`AddOpenApi()` ו-`MapOpenApi()`), בכתובת `/openapi/v1.json`. ה-UI קורא ממנה: `app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Shop API"))`.
+- **רק ב-Development,** כמו קודם. הכתובת: `/swagger`.
+- **יוצאים:** החבילה `Scalar.AspNetCore` והקריאה `MapScalarApiReference()`.
+- המשתמש מבצע את ההחלפה בעצמו (D-84).
+
+**למה:** ממשק מוכר ונפוץ ב-.NET. ממשק אחד ולא שניים לאותו מסמך.
+
+**נפסל:**
+- החבילה המלאה `Swashbuckle.AspNetCore`: כוללת את `SwaggerGen`, מחולל מסמכים שני, מיותר לצד המחולל המובנה.
+- להשאיר את Scalar לצד Swagger: שתי חבילות שמציגות את אותו מסמך.
+- להישאר עם Scalar: החלטת המשתמש.
+
+**שיפור עתידי:** הגדרת security scheme ל-`X-Internal-Key` במסמך, כדי שאפשר יהיה לבדוק את `/tools/*` מתוך Swagger. עד אז, בודקים עם `curl.exe`.
+**לראיון:** "את מסמך ה-OpenAPI יוצר הרכיב המובנה של .NET, ו-Swagger משמש רק לתצוגה. לא הוספתי את Swashbuckle המלא, כי הוא היה מייצר את אותו מסמך פעם שנייה."
+**מעדכן:** את D-85 (‏`Scalar.AspNetCore` 3.4.4 הוחלף).

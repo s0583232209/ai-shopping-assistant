@@ -44,8 +44,8 @@
 | `ITool` | Services/Interfaces | (היא הממשק) | `ToolRegistry` | — |
 | `ToolRegistry` | Services/Classes | שום ממשק (D-72) | `ToolsController` | Scoped, ב-`Program.cs` |
 | `FacetsService` | Services/Classes | שום ממשק | `ToolsController` | Scoped, ב-`Program.cs` |
-| `CatalogValueResolver` | Services/Classes | שום ממשק | ב-1.4: רק הבדיקות (ואולי `FacetsService`, ראו שאלה 1). מ-1.5: ‏`ProductSearchService` ו-`AlternativesFinder` | Scoped, ב-`Program.cs` |
-| `ICatalogRepository` | Services/Interfaces | (היא הממשק) | `FacetsService` או `CatalogValueResolver` | — |
+| `CatalogValueResolver` | Services/Classes | שום ממשק | ב-1.4: רק הבדיקות. מ-1.5: ‏`ProductSearchService` ו-`AlternativesFinder` | Scoped, ב-`Program.cs` |
+| `ICatalogRepository` | Services/Interfaces | (היא הממשק) | `FacetsService` ו-`CatalogValueResolver` (D-94) | — |
 | `CatalogRepository` | Infrastructure/Repositories | `ICatalogRepository` | דרך הממשק בלבד | Scoped, ב-`AddInfrastructure` |
 | `CatalogLookups` | Services/DTOs | record | מוחזר מ-`GetLookupsAsync` | — |
 | `FacetsDto` | Services/DTOs | record | מוחזר מ-`FacetsService.GetAsync` | — |
@@ -111,7 +111,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["ToolsController.GetFacetsAsync(ct)"] --> B["FacetsService.GetAsync(ct)"]
-    B --> C["get CatalogLookups<br/>(directly from ICatalogRepository, or via CatalogValueResolver: open question 1)"]
+    B --> C["get CatalogLookups<br/>(directly from ICatalogRepository, D-94)"]
     C --> D["ICatalogRepository.GetLookupsAsync(ct)"]
     D --> E["CatalogRepository.GetLookupsAsync(ct)"]
     E --> F[("4 queries via AppDbContext:<br/>Categories, Audiences, Colors, Sizes")]
@@ -209,7 +209,7 @@ builder.Services.AddProblemDetails();
 
 ## 6. שאלות פתוחות לפני הקוד
 
-1. **מאיפה `FacetsService` מקבל את טבלאות העזר?** בתרשים ב-ARCHITECTURE §4.2 יש חץ `FacetsService --> CatalogValueResolver`, אבל ל-resolver אין מתודה שמחזירה את כל הטבלאות, אלא רק `Resolve...` לפי שם.
+1. ✅ **נסגר ב-D-94: אפשרות א'.** **מאיפה `FacetsService` מקבל את טבלאות העזר?** בתרשים ב-ARCHITECTURE §4.2 יש חץ `FacetsService --> CatalogValueResolver`, אבל ל-resolver אין מתודה שמחזירה את כל הטבלאות, אלא רק `Resolve...` לפי שם.
    - **אפשרות א' (מומלצת): ‏`FacetsService` מקבל את `ICatalogRepository` ישירות.** זה פשוט יותר: בבקשת facets אין קריאת resolve, ולכן אין תועלת במטמון של ה-resolver. מחייב תיקון של החץ בתרשים.
    - **אפשרות ב': להוסיף ל-resolver מתודה ציבורית `GetLookupsAsync()`**, ו-`FacetsService` ישתמש בה. התרשים נשאר כמו שהוא, אבל ל-resolver נוסף תפקיד שני.
 2. **צורת התשובה של `/tools/schema`:** ‏`{ "tools": [...] }`. בתרשים ב-ARCHITECTURE §4.1 מופיע טיפוס בשם `ToolSchemas` שלא הוגדר בשום מקום.

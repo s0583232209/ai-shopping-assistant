@@ -1,32 +1,51 @@
-// נקודת הכניסה של ה-server: רק חיווט (רישום שירותים וצינור הבקשה), בלי לוגיקה (D-67, D-71).
-// בכל כרטיס נוספים כאן רישומים לפי SPEC §4.7.
 using Scalar.AspNetCore;
-using Shop.Infrastructure.Extensions;
+using Shop.Api.Handlers;
+using Shop.Api.Middleware;
 using Shop.Infrastructure.Data;
+using Shop.Infrastructure.Extensions;
 using Shop.Services.Classes;
+
+
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddControllers();
-// OpenAPI נשאר בשביל Scalar בפיתוח (החלטת המשתמש, כרטיס 1.2)
 builder.Services.AddOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddScoped<ToolRegistry>();
+
+// Services layer (D-77)
+builder.Services.AddScoped<CatalogValueResolver>();
 builder.Services.AddScoped<FacetsService>();
+builder.Services.AddScoped<ToolRegistry>();
+// from card 1.5: builder.Services.AddScoped<ITool, SearchProductsTool>(); ...
+
+// Errors as ProblemDetails (D-73)
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+
 using (var scope = app.Services.CreateScope())
 {
     var seeder = scope.ServiceProvider.GetRequiredService<SeedDataLoader>();
     await seeder.RunAsync();
 }
+
+// Pipeline order matters (SPEC 4.7, CARD_1.4 4.1)
+app.UseMiddleware<RequestIdMiddleware>();
+app.UseExceptionHandler();
+app.UseMiddleware<InternalKeyMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi(); 
-    app.MapScalarApiReference();
+    app.MapOpenApi();
+    app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/openapi/v1.json", "v1");
+});
+     app.MapScalarApiReference();
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
