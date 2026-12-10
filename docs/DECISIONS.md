@@ -1215,3 +1215,62 @@ server/
 **ההחלטה:** החלטת המשתמש (כרטיס 1.6): ל-`Shop.Services` מתווספת החבילה `Microsoft.Extensions.Logging.Abstractions`, כדי ש-`AlternativesFinder` יכתוב שורת לוג לכל חלופה (D-47).
 **למה:** זו חבילת ממשקים בלבד, בלי מימוש ובלי שום קשר למסד, ולכן היא לא שוברת את D-74. ה-logger עצמו (JSON ל-stdout) מוגדר ב-Api.
 **נפסל:** כתיבת הלוג ב-Api: ה-Api לא יודע אילו חלופות חושבו ולמה, ואז היה צריך להחזיר את המידע הזה החוצה רק בשביל הלוג.
+
+## D-105 ה-server רץ ב-docker compose, ואת ה-Dockerfile שלו כותב Claude Code
+**ההחלטה:** החלטת המשתמש (כרטיס 1.7ב):
+- שירות `server` נוסף ל-`docker-compose.yml`. הוא ממתין ש-`postgres` יהיה healthy, ומפורסם ב-`127.0.0.1:5255`, אותו פורט כמו בהרצה מ-Visual Studio.
+- ‏`server/Dockerfile` בונה בשני שלבים: ‏SDK לבנייה, ו-aspnet להרצה. תעודת נטפרי נוספת בבנייה, כמו ב-ai-service (O-11).
+- ‏`server/.dockerignore` מונע העתקה של `bin`, ‏`obj` ו-`.vs` לתוך הבנייה.
+- **חריג ל-D-84:** את `server/Dockerfile` ואת `server/.dockerignore` כותב Claude Code, באישור המשתמש. קוד הייצור ב-C# נשאר אצל המשתמש.
+
+**למה:** פריט בצ'קליסט של הכרטיס ("הכול רץ ב-docker compose"), פקודה אחת שמריצה הכול (D-26), ו-Cloud Run מריץ רק קונטיינרים.
+**נפסל:** ‏server רק מ-Visual Studio, ו-compose רק לשאר השירותים: השרשרת עובדת, אבל הפריסה תיבדק לראשונה רק בענן.
+
+## D-106 ‏CORS, ו-`apiBaseUrl` מקובץ environment של Angular
+**ההחלטה:** החלטת המשתמש (כרטיס 1.7ב):
+- **CORS ב-server** (P-10 מאושר): מותר רק המקור שב-`Cors__AllowedOrigin`. מקומית: `http://localhost:4200`, גם ב-`ng serve` וגם ב-compose.
+- **`apiBaseUrl`** נשמר ב-`client/src/environments/environment.ts`, עם `http://localhost:5255`. הכתובת של הענן תתווסף בכרטיס הפריסה.
+
+**למה:** זה מה שכבר תועד ב-SPEC §4.1. הדפדפן פונה ישירות ל-server, וכך גם בענן, שם לכל שירות יש כתובת משלו.
+**נפסל:** ‏nginx של ה-client מעביר את `/api` ל-server: חוסך CORS, אבל סוטה מהמתועד, ובענן מחייב להגדיר ל-nginx את כתובת ה-server.
+**מחליף:** את P-10.
+
+## D-107 היקף מינימלי ל-client בכרטיס 1.7ב
+**ההחלטה:** החלטת המשתמש: בכרטיס הזה יש רק `ChatApi` (יוצר `X-Request-Id`), ‏`errorMessageFor`, ו-`ChatPanel` פשוט עם רשימת הודעות, שדה קלט וכפתור. בלי קטלוג, בלי `ProductCard` ובלי `WaitingIndicator`. ‏`sessionId` נוצר עם `crypto.randomUUID()` ונשמר בזיכרון בלבד, עד ש-P-09 ייסגר.
+**למה:** המטרה של הכרטיס היא רק לראות שהשרשרת עובדת (עומק לפני רוחב).
+**נפסל:** ‏`ChatPanel` מלא כבר עכשיו: דורש החלטות שעדיין פתוחות (כרטיס 0.3).
+
+## D-108 ‏timeout של 60 שניות בקריאה ל-ai-service
+**ההחלטה:** החלטת המשתמש: משתנה הסביבה `AiService__TimeoutSeconds`, עם ברירת מחדל 60. כשהזמן עובר, ‏`AiServiceClient` זורק `AiServiceUnavailableException`, כלומר 503 `AI_UNAVAILABLE`.
+**למה:** קריאה אחת ל-LLM ב-ai-service מוגבלת ל-30 שניות (D-56), ובלולאה יכולים להיות כמה סבבים. ברירת המחדל של `HttpClient` היא 100 שניות, ארוך מדי להמתנה של לקוח.
+**נפסל:** ברירת המחדל של `HttpClient`: לא מתועדת בקוד, ולא ניתנת לשינוי בלי פריסה.
+
+## D-109 נוסח `INVALID_REQUEST` ו-`AI_UNAVAILABLE`
+**ההחלטה:** החלטת המשתמש:
+- `INVALID_REQUEST`: "הבקשה לא תקינה."
+- `AI_UNAVAILABLE`: "העוזר לא זמין כרגע. נסו שוב בעוד רגע."
+
+שאר ההודעות ב-SPEC §7 נשארות תחת P-16.
+
+## D-110 ‏`Microsoft.Extensions.Http` ב-Shop.Infrastructure, ו-`AiServiceOptions` דרך `IOptions<T>`
+**ההחלטה:** החלטת המשתמש (כרטיס 1.7ב):
+- **החבילה `Microsoft.Extensions.Http` 10.0.15** נוספת ל-Shop.Infrastructure (קו 10.x, לפי D-85), בשביל `AddHttpClient`. היא מביאה איתה את `Options.ConfigurationExtensions` ואת `Configuration.Binder`, ולכן אין צורך בחבילה נוספת לקריאת ההגדרות.
+- **`AiServiceOptions` נקרא דרך `IOptions<T>`**, כמו ב-D-77: ‏`AddOptions<AiServiceOptions>().Bind(...)`, ‏`Validate` לכל ערך, ו-`ValidateOnStart()`. ערך חסר או לא תקין עוצר את השרת בעלייה. ‏`INTERNAL_API_KEY` נמצא מחוץ לסעיף `AiService`, ולכן נכנס לאובייקט עם `Configure`.
+
+**למה:** ‏`AddHttpClient` מנהל וממחזר את החיבורים ברשת. ‏`IOptions<T>` היא הדרך המקובלת ב-ASP.NET להעביר הגדרות לקוד, וכך נקבע ב-D-77.
+**נפסל:**
+- ‏`new HttpClient()` בכל קריאה: עלול לגרום למחסור בחיבורים.
+- רישום הלקוח ב-`Program.cs` בלי החבילה: סותר את הכלל שהתשתית נרשמת ב-`AddInfrastructure`.
+- אובייקט הגדרות שנבנה ידנית ונרשם כ-Singleton: המשתמש העדיף את הדרך המקובלת של D-77.
+
+## D-111 ההודעה הכללית ב-client
+**ההחלטה:** החלטת המשתמש (כרטיס 1.7ב): כשאין `message` מהשרת (השרת כבוי, אין רשת, או חסימת CORS), ‏`errorMessageFor` מחזירה "משהו השתבש. נסו שוב בעוד רגע."
+**למה:** הלקוח תמיד רואה הודעה בעברית, גם כשהשרת לא ענה בכלל.
+
+## D-112 ב-client, ‏Claude Code כותב את הקוד
+**ההחלטה:** החלטת המשתמש (כרטיס 1.7ב): ב-`client/`, ‏Claude Code כותב את הקבצים בעצמו, ומסביר בפירוט רב מאוד: מה כל קובץ עושה ולמה, כל חלק בקוד, וכל מושג של Angular, ‏TypeScript או HTML שמופיע בפעם הראשונה. פקודות `ng` ו-`npm` שמייצרות קבצים, ו-Claude Code מריץ אותן. חבילה חדשה עדיין רק באישור.
+- **ב-server לא משתנה דבר:** קוד הייצור נשאר אצל המשתמש (D-84). הבדיקות (D-98) וה-Dockerfile (D-105) נשארים אצל Claude Code.
+
+**למה:** ל-Angular יש למפתח הכי פחות ניסיון (D-64). עדיף שהקוד ייכתב נכון, עם הסבר מלא שאפשר ללמוד ממנו, מאשר שיועתק ידנית עם טעויות העתקה.
+**נפסל:** ‏D-84 גם ב-client (המשתמש מעתיק): לפי החלטת המשתמש.
+**מעדכן:** את D-84 (רק לגבי client), את סעיף 1 ב-`CLAUDE.md`, ואת HANDOFF.

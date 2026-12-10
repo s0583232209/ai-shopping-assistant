@@ -1,0 +1,43 @@
+/* עיצוב מינימלי לחלון הצ'אט. הודעות הלקוח והעוזר בצדדים שונים, ותקלה באדום. */
+.chat-panel {
+  max-width: 480px;
+  margin: 16px;
+  font-family: Arial, sans-serif;
+}
+
+.messages {
+  list-style: none;
+  padding: 0;
+}
+
+.messages li {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+/* inline-start = בתחילת השורה לפי כיוון הדף. ב-RTL זה ימין */
+.user {
+  background: #e3f2fd;
+  margin-inline-start: 48px;
+}
+
+.assistant {
+  background: #f1f1f1;
+  margin-inline-end: 48px;
+}
+
+.system {
+  background: #fdecea;
+  color: #8a1c1c;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  flex: 1;
+  padding: 8px;
+}

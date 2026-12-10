@@ -24,11 +24,23 @@ builder.Services.AddScoped<ITool, SearchProductsTool>();
 builder.Services.AddScoped<ITool, GetProductDetailsTool>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<AlternativesFinder>();
-
+builder.Services.AddScoped<ChatService>();
 // Errors as ProblemDetails (D-73)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-
+// CORS (D-106): only the Angular origin may call the server from a browser
+string? allowedOrigin = builder.Configuration["Cors:AllowedOrigin"];
+if (string.IsNullOrEmpty(allowedOrigin))
+{
+    throw new InvalidOperationException("Cors:AllowedOrigin is not configured.");
+}
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy => policy
+        .WithOrigins(allowedOrigin)
+        .WithMethods("GET", "POST")
+        .WithHeaders("Content-Type", "X-Request-Id"));
+});
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -40,6 +52,7 @@ using (var scope = app.Services.CreateScope())
 // Pipeline order matters (SPEC 4.7, CARD_1.4 4.1)
 app.UseMiddleware<RequestIdMiddleware>();
 app.UseExceptionHandler();
+app.UseCors();
 app.UseMiddleware<InternalKeyMiddleware>();
 
 if (app.Environment.IsDevelopment())

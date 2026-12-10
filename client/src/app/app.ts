@@ -1,11 +1,11 @@
-import { Component, signal } from '@angular/core';
+// המעטפת של האפליקציה. בכרטיס הזה היא מציגה רק את חלון הצ'אט (D-107).
+import { Component } from '@angular/core';
+import { ChatPanel } from './chat-panel/chat-panel';
 
 @Component({
-  imports: [],
   selector: 'app-root',
-  styleUrl: './app.css',
+  imports: [ChatPanel],
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('client');
-}
+export class App {}

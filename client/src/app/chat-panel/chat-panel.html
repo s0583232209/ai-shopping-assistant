@@ -1,0 +1,20 @@
+<!-- חלון הצ'אט: רשימת ההודעות, ומתחתיה טופס השליחה. כל תוכן מוצג כטקסט בלבד. -->
+<section class="chat-panel">
+  <ul class="messages">
+    @for (message of messages(); track $index) {
+      <li [class]="message.role">{{ message.text }}</li>
+    }
+  </ul>
+
+  <form (submit)="onSubmit($event)">
+    <input
+      type="text"
+      maxlength="500"
+      placeholder="כתבו הודעה..."
+      [value]="draft()"
+      [disabled]="isWaiting()"
+      (input)="onInput($event)"
+    />
+    <button type="submit" [disabled]="isWaiting() || draft().trim() === ''">שליחה</button>
+  </form>
+</section>
