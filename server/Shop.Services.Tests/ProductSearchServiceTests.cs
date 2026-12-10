@@ -24,9 +24,9 @@ public class ProductSearchServiceTests
     }
 
     private static SearchProductsInput Input(string? category = null, string? audience = null,
-        string? size = null, string? color = null, decimal? maxPrice = null)
+        string? size = null, string? color = null, decimal? maxPrice = null, string? text = null)
     {
-        return new SearchProductsInput(category, audience, size, color, maxPrice, null, null);
+        return new SearchProductsInput(category, audience, size, color, maxPrice, text, null, null);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class ProductSearchServiceTests
     [Fact]
     public async Task MainQuery_HasNoAlternativeOrRankingFields()
     {
-        // השדות של החלופות נקבעים רק ב-AlternativesFinder, והדירוג לפי text מגיע ב-2.1
+        // השדות של החלופות נקבעים רק ב-AlternativesFinder. בלי text אין וקטור (P-14)
         var (service, repository) = Create();
 
         await service.SearchAsync(Input("גופיות", "נשים", "S", "לבן", 300), 5, CancellationToken.None);
@@ -196,10 +196,116 @@ public class ProductSearchServiceTests
             ? new List<Shop.Domain.Entities.Product>()
             : new List<Shop.Domain.Entities.Product> { shirt };
         var service = TestServices.CreateSearchService(repository);
-        var input = new SearchProductsInput("חולצות", "נשים", "S", "לבן", 50, new[] { "price" }, null);
+        var input = new SearchProductsInput("חולצות", "נשים", "S", "לבן", 50, null, new[] { "price" }, null);
 
         SearchResultDto result = await service.SearchAsync(input, 5, CancellationToken.None);
 
         Assert.DoesNotContain(result.Alternatives, a => a.Reason == "PRICE_ABOVE_MAX");
+    }
+
+    // ---------- text ו-embeddings (כרטיס 2.1, ‏P-14, ‏D-115) ----------
+
+    private static (ProductSearchService Service, FakeCatalogRepository Repository, FakeEmbeddingService Embedding)
+        CreateWithEmbedding()
+    {
+        CatalogLookups lookups = LookupTestData.Create();
+        var products = new List<Shop.Domain.Entities.Product> { ProductTestData.CreateShirt(lookups) };
+        var repository = new FakeCatalogRepository(lookups, products);
+        var embedding = new FakeEmbeddingService();
+        var service = TestServices.CreateSearchService(repository, embedding: embedding);
+        return (service, repository, embedding);
+    }
+
+    // פריט 5 בצ'קליסט: בלי text, ‏Cohere לא נקרא בכלל (P-14)
+    [Fact]
+    public async Task NoText_EmbeddingNotCalled_NoVector_NoTextRanking()
+    {
+        var (service, repository, embedding) = CreateWithEmbedding();
+
+        SearchResultDto result = await service.SearchAsync(Input("חולצות"), 5, CancellationToken.None);
+
+        Assert.Empty(embedding.QueryTexts);
+        Assert.Null(repository.LastQuery!.QueryVector);
+        Assert.Null(result.TextRanking);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task BlankText_TreatedAsNoText(string text)
+    {
+        // אין טעם לשלם ל-Cohere על טקסט ריק
+        var (service, repository, embedding) = CreateWithEmbedding();
+
+        SearchResultDto result = await service.SearchAsync(Input(text: text), 5, CancellationToken.None);
+
+        Assert.Empty(embedding.QueryTexts);
+        Assert.Null(repository.LastQuery!.QueryVector);
+        Assert.Null(result.TextRanking);
+    }
+
+    [Fact]
+    public async Task WithText_EmbeddedOnce_VectorInQuery_TextRankingApplied()
+    {
+        var (service, repository, embedding) = CreateWithEmbedding();
+
+        SearchResultDto result = await service.SearchAsync(Input("חולצות", "נשים", text: "לחתונה"),
+                                                           5, CancellationToken.None);
+
+        Assert.Equal(new[] { "לחתונה" }, embedding.QueryTexts);
+        Assert.Same(FakeEmbeddingService.Vector, repository.LastQuery!.QueryVector);
+        Assert.Equal(ProductSearchService.TextRankingApplied, result.TextRanking);
+        // הסינון לא השתנה בגלל text: הקטגוריה והקהל עדיין בשאילתה (פריט 4 בצ'קליסט, הצד של Services)
+        Assert.Equal(1, repository.LastQuery.AudienceId);
+        Assert.NotNull(repository.LastQuery.CategoryId);
+    }
+
+    // D-115: ‏Cohere לא זמין, והחיפוש ממשיך בלי דירוג
+    [Fact]
+    public async Task EmbeddingUnavailable_SearchStillReturnsMatches_TextRankingUnavailable()
+    {
+        var (service, repository, embedding) = CreateWithEmbedding();
+        embedding.ThrowOnCall = new EmbeddingUnavailableException("Cohere timeout");
+
+        SearchResultDto result = await service.SearchAsync(Input(text: "לחתונה"), 5, CancellationToken.None);
+
+        Assert.Single(result.Matches);
+        Assert.Null(repository.LastQuery!.QueryVector);
+        Assert.Equal(ProductSearchService.TextRankingUnavailable, result.TextRanking);
+    }
+
+    // D-115: רק EmbeddingUnavailableException נתפסת. באג אחר לא נבלע, וממשיך ל-500
+    [Fact]
+    public async Task OtherException_IsNotSwallowed_AndDoesNotSearch()
+    {
+        var (service, repository, embedding) = CreateWithEmbedding();
+        embedding.ThrowOnCall = new InvalidOperationException("bug");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.SearchAsync(Input(text: "לחתונה"), 5, CancellationToken.None));
+
+        Assert.Null(repository.LastQuery);
+    }
+
+    // שאילתות החלופות הן עותק (with) של השאילתה הראשית, ולכן מקבלות את אותו וקטור
+    [Fact]
+    public async Task NoMatches_AlternativeQueriesKeepTheVector()
+    {
+        CatalogLookups lookups = LookupTestData.Create();
+        var shirt = ProductTestData.CreateShirt(lookups);
+        var repository = new FakeCatalogRepository(lookups);
+        repository.OnSearch = q => repository.Queries.Count == 1
+            ? new List<Shop.Domain.Entities.Product>()
+            : new List<Shop.Domain.Entities.Product> { shirt };
+        var embedding = new FakeEmbeddingService();
+        var service = TestServices.CreateSearchService(repository, embedding: embedding);
+
+        SearchResultDto result = await service.SearchAsync(Input("חולצות", "נשים", "S", "לבן", 50, "לחתונה"),
+                                                           5, CancellationToken.None);
+
+        Assert.Equal(4, repository.Queries.Count);  // main + one per reason
+        Assert.All(repository.Queries, q => Assert.Same(FakeEmbeddingService.Vector, q.QueryVector));
+        Assert.Single(embedding.QueryTexts);        // embedded once, not once per query
+        Assert.Equal(ProductSearchService.TextRankingApplied, result.TextRanking);
     }
 }

@@ -49,7 +49,7 @@
 | server | ארכיטקטורה נקייה בסגנון Car-Rental: ‏Shop.Domain, ‏Shop.Services, ‏Shop.Infrastructure, ‏Shop.Api. ‏Repository לכל תחום, ו-Services לא מכיר את המסד. ממשקים רק בגבולות. שגיאות כ-ProblemDetails. בלי CQRS (D-41, ‏D-66 עד D-79) |
 | מחיר | ברמת המוצר, ומחושב במקום אחד (`IPriceCalculator`). בלי `SalePrice` |
 | נתוני דמו | ‏`SeedData.json` עם שמות. נטען כשהמסד ריק, ונכשל על שם לא מוכר |
-| עברית חופשית | פרמטרים מובנים, ו-`text` שמדורג ב-`VECTOR_DISTANCE` אחרי `WHERE`. ‏embeddings של Cohere, מ-.NET |
+| עברית חופשית | פרמטרים מובנים, ו-`text` שמדורג במרחק cosine (`<=>` של pgvector, ‏D-114) אחרי `WHERE`. ‏embeddings של Cohere, מ-.NET |
 | ערכים חוקיים | ‏Python שולף את ה-facets מ-.NET בכל בקשה, ושם אותם בסוף ה-system. זה לא Tool |
 | Tools | ‏`search_products(..., text, strict)` ו-`get_product_details(productId)`, עם `checkedAt` |
 | אין התאמה | חלופות בקוד: מידה ±1, מחיר עד 15% ועוד צבע, אחת מכל סוג. ‏`strict`. ההגדרות ב-StoreSettings |
@@ -72,7 +72,7 @@
 - ~~O-01~~ **נסגר ב-D-92** (כרטיס 0.6): תוכן הקטלוג ב-[CATALOG.md](CATALOG.md) וב-`SeedData.json`. נשאר: המשתמש מוסיף את התמונות.
 - ~~O-15~~ **נסגר ב-D-98:** ‏Claude Code כותב את הבדיקות ב-server. קוד הייצור נשאר אצל המשתמש (D-84).
 - **בדיקות טכניות במהלך העבודה:**
-  - O-05: מודל ה-embeddings של Cohere (הממד נסגר: 1024, ‏D-86)
+  - ~~O-05~~ **נסגר ב-D-113:** ‏`embed-v4.0`, בממד 1024 (D-86)
   - O-06: האם Haiku עומד בסט ההערכה
   - O-10: אזור בענן
 

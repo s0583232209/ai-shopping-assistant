@@ -7,5 +7,6 @@ public record SearchProductsInput(
     string? Size,
     string? Color,
     decimal? MaxPrice,
+    string? Text,
     string[]? Strict,
     int? Limit);

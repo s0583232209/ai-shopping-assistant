@@ -19,8 +19,9 @@ public static class TestServices
             NullLogger<AlternativesFinder>.Instance);
     }
 
+    // embedding: אם לא נשלח, נוצר fake חדש שמחזיר וקטור קבוע. בדיקה שבודקת את הקריאות שולחת אחד משלה
     public static ProductSearchService CreateSearchService(FakeCatalogRepository repository,
-        FakeSettingsRepository? settings = null)
+        FakeSettingsRepository? settings = null, FakeEmbeddingService? embedding = null)
     {
         // One resolver per request, shared like Scoped in production
         var resolver = new CatalogValueResolver(repository);
@@ -31,6 +32,7 @@ public static class TestServices
             new FakePriceCalculator(),
             NullLogger<AlternativesFinder>.Instance);
 
-        return new ProductSearchService(repository, resolver, new FakePriceCalculator(), finder);
+        return new ProductSearchService(repository, resolver, new FakePriceCalculator(), finder,
+            embedding ?? new FakeEmbeddingService(), NullLogger<ProductSearchService>.Instance);
     }
 }

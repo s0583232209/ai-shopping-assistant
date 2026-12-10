@@ -317,7 +317,7 @@ public record ProductQuery(
 **`Repositories/`**
 - **`CatalogRepository : ICatalogRepository`**. השאילתה של `SearchAsync`, בפסאודו-SQL:
 ```sql
-SELECT TOP (@limit) p.*
+SELECT p.*
 FROM Products p
 WHERE (@categoryId IS NULL OR p.CategoryId = @categoryId)
   AND (@audienceId IS NULL OR p.AudienceId = @audienceId)
@@ -328,17 +328,18 @@ WHERE (@categoryId IS NULL OR p.CategoryId = @categoryId)
                 AND (@sizeIds IS NULL OR v.SizeId IN (@sizeIds))
                 AND (@colorId IS NULL OR v.ColorId = @colorId)
                 AND (@excludeColorId IS NULL OR v.ColorId <> @excludeColorId))
-ORDER BY
-  CASE WHEN @queryVector IS NULL THEN 0
-       ELSE VECTOR_DISTANCE('cosine', p.Embedding, @queryVector) END,
-  p.Price                                                    -- P: default order
+ORDER BY                                                     -- with @queryVector (D-114):
+  p.Embedding IS NULL,                                       --   products without embedding last
+  p.Embedding <=> @queryVector                               --   pgvector cosine distance
+                                                             -- without @queryVector: p.Price, p.Id
+LIMIT @limit
 ```
-  - LINQ, חוץ מהדירוג הווקטורי אם EF Core לא יתמוך בו ישירות (O-04). אז רק השאילתה הזו נכתבת ב-SQL גולמי, ורק בתוך הקובץ הזה (D-32).
+  - הכול ב-LINQ, כולל הדירוג הווקטורי: `EF.Property<Vector>(p, nameof(Product.Embedding)).CosineDistance(...)`. בלי SQL גולמי (D-114).
   - השאילתה טוענת גם את הווריאנטים (עם המידה והצבע), כדי ש-Services יחשב `availableSizes` ו-`availableColors` בלי שאילתה נוספת.
 - **`ChatHistoryRepository`**, ‏**`SettingsRepository`**, ‏**`DatabaseHealth`** (`Database.CanConnectAsync()`, ‏D-75).
 
 **`Clients/`** (typed `HttpClient`, ‏D-77)
-- **`CohereEmbeddingService : IEmbeddingService`** (D-08, ‏O-05): כל קריאה נרשמת בלוג (מספר הטקסטים, המודל, משך הזמן), בלי המפתח.
+- **`CohereEmbeddingService : IEmbeddingService`** (D-08, ‏D-113): כל קריאה נרשמת בלוג (מספר הטקסטים, המודל, משך הזמן), בלי המפתח.
 - **`AiServiceClient : IAiServiceClient`** (D-19, ‏D-34): ‏`POST /chat` עם `X-Internal-Key` ו-`X-Request-Id`. רשת, timeout או 5xx זורקים `AiServiceUnavailableException`. הגוף נרשם בלוג.
 
 **`Extensions/DependencyInjection.AddInfrastructure(configuration)`:** ‏`AddDbContext` (עם `EnableSensitiveDataLogging`, ‏D-71), ה-Repositories, ‏`DatabaseHealth`, ‏`AddHttpClient` לשני הלקוחות, וה-Options שלהם.
@@ -718,7 +719,7 @@ missing header --> uuid4 + warning
 | .NET | `AiService__TimeoutSeconds` | `60` | D-108 |
 | .NET | `INTERNAL_API_KEY` | — | Secret Manager, ‏D-19. מקומית: user-secrets (D-95). חסר: השרת לא עולה |
 | .NET | `Cohere__ApiKey` | — | Secret Manager |
-| .NET | `Cohere__Model` | לפי O-05 | |
+| .NET | `Cohere__Model` | `embed-v4.0` (D-113) | |
 | .NET | `Cors__AllowedOrigin` | — | D-106. מקומית: `http://localhost:4200` |
 | .NET | `Chat__HistoryLimit` | `10` | D-17 |
 | .NET | `RateLimit__PermitPerMinute` | `20` | D-20 |
