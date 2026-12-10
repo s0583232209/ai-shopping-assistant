@@ -211,14 +211,15 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 {
   "matches": [],
   "alternatives": [
-    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "SIZE_NEARBY",     "size": "39" },
+    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "SIZE_NEARBY",     "sizes": ["37", "39"] },
     { "productId": 17, "name": "Street Pro",   "price": 329, "reason": "PRICE_ABOVE_MAX", "overBy": 29 },
-    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "OTHER_COLOR",     "color": "כחול" }
+    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "OTHER_COLOR",     "colors": ["כחול", "שחור"] }
   ],
   "checkedAt": "2026-12-07T20:12:05Z"
 }
 ```
-- לכל היותר חלופה אחת מכל `reason` (D-11), והקודים הם *P-18*.
+- לכל היותר חלופה אחת מכל `reason` (D-11), והקודים לפי D-101.
+- ‏`sizes` ו-`colors`: כל המידות הסמוכות וכל הצבעים האחרים שיש מהם מלאי (D-102).
 - סוג שמופיע ב-`strict` לא יחזור.
 - אם אין חלופה מסוג מסוים, הוא פשוט לא מופיע.
 - אם אין שום חלופה, שני המערכים ריקים.

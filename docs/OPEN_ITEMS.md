@@ -53,8 +53,8 @@
 | **P-14** | ה-embeddings של המוצרים מחושבים בזמן טעינת נתוני הדמו, ונשמרים ב-`Products.Embedding`. embedding של השאלה מחושב רק כשנשלח `text` |
 | **P-15** | טיוטת פרומפט המערכת, ב-[SPEC.md](SPEC.md) סעיף 5.4 |
 | **P-16** | נוסח ההודעות הקבועות (תקלה, חריגה ממספר הקריאות, הגבלת קצב), ב-[SPEC.md](SPEC.md) סעיף 7 |
-| **P-17** | שמות המפתחות ב-`StoreSettings`: `AlternativePriceTolerancePercent=15`, ‏`AlternativeSizeStep=1`, ‏`AlternativesPerType=1` |
-| **P-18** | קודי `reason` לחלופות: `SIZE_NEARBY`, ‏`PRICE_ABOVE_MAX`, ‏`OTHER_COLOR` |
+| ~~P-17~~ | **הועבר ל-D-101** |
+| ~~P-18~~ | **הועבר ל-D-101** |
 | ~~P-19~~ | **הועבר ל-D-96:** קודי שגיאה ב-400: `INVALID_VALUE`, ‏`MISSING_FIELD`, ‏`INVALID_STRICT`, ‏`NOT_FOUND` |
 | ~~P-20~~ | **הועבר ל-D-81:** מקרי קצה מכוונים בקטלוג |
 
