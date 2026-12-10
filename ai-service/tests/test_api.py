@@ -1,6 +1,12 @@
-# בדיקות הנתיבים של ai-service: אבטחה במפתח פנימי, ולידציה של הגוף, והתשובה הקבועה של השלד.
+# בדיקות הנתיבים של ai-service: אבטחה במפתח פנימי, ולידציה של הגוף, החיווט ל-ChatLoop, ו-health.
 
-from app.main import SKELETON_REPLY
+from fastapi.testclient import TestClient
+
+from app.chat_loop import ChatLoop
+from app.llm_gateway import AnthropicGateway
+from app.main import app
+from app.tools_gateway import ToolsGateway
+from tests.conftest import FAKE_REPLY
 
 VALID_BODY = {"history": [], "message": "שלום"}
 
@@ -22,7 +28,7 @@ def test_chat_with_invalid_body_returns_422(client, auth_headers):
     assert response.status_code == 422
 
 
-def test_chat_with_key_returns_fixed_reply(client, auth_headers):
+def test_chat_runs_the_loop_and_returns_its_answer(client, auth_headers, fake_llm):
     body = {
         "history": [
             {"role": "user", "content": "יש נעליים?"},
@@ -35,11 +41,26 @@ def test_chat_with_key_returns_fixed_reply(client, auth_headers):
     assert response.status_code == 200
     # השמות ב-JSON ב-camelCase, לפי החוזה ב-API.md §2
     assert response.json() == {
-        "reply": SKELETON_REPLY,
-        "replyWithMarkers": SKELETON_REPLY,
+        "reply": FAKE_REPLY,
+        "replyWithMarkers": FAKE_REPLY,
         "productIds": [],
         "outcome": "ok",
     }
+    # הלולאה קיבלה את ההיסטוריה ואת ההודעה החדשה, בסדר הנכון
+    assert fake_llm.calls[0]["messages"] == [
+        {"role": "user", "content": "יש נעליים?"},
+        {"role": "assistant", "content": "כן"},
+        {"role": "user", "content": "במידה 38?"},
+    ]
+
+
+def test_startup_builds_the_real_loop():
+    # עם with, ה-lifespan רץ. יצירת הלקוחות לא פונה לרשת, ולכן הבדיקה בטוחה.
+    with TestClient(app):
+        loop = app.state.chat_loop
+        assert isinstance(loop, ChatLoop)
+        assert isinstance(loop.llm, AnthropicGateway)
+        assert isinstance(loop.tools, ToolsGateway)
 
 
 def test_health_returns_200_without_key(client):

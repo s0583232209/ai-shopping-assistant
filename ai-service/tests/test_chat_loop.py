@@ -1,0 +1,203 @@
+# בדיקות הלולאה עם LLM מדומה ו-Tools מדומים: בלי רשת ובלי עלות (D-57, D-121, SPEC §5.3).
+
+import json
+import logging
+
+import pytest
+
+from app.chat_loop import ChatLoop
+from app.config import get_settings
+from app.llm_gateway import ToolCall
+from app.messages import LIMIT_REACHED
+from app.schemas import HistoryMessage
+from app.tools_gateway import ToolResult
+from tests.fakes import DEFAULT_SCHEMAS, FakeLlm, FakeToolsGateway, text_response, tool_response
+
+QUESTION = 'אני מחפשת נעלי ספורט לבנות במידה 38 עד 300 ש"ח'
+SEARCH_INPUT = {"category": "נעלי ספורט", "color": "לבן", "size": "38", "maxPrice": 300}
+SEARCH_RESULT = ToolResult(content={"matches": [{"productId": 12, "name": "Cloud Runner"}]}, is_error=False)
+
+
+def make_loop(scripted: list, results: dict | None = None) -> tuple[ChatLoop, FakeLlm, FakeToolsGateway]:
+    llm = FakeLlm(scripted)
+    tools = FakeToolsGateway(results or {"search_products": SEARCH_RESULT})
+    return ChatLoop(llm, tools, get_settings()), llm, tools
+
+
+@pytest.mark.anyio
+async def test_answer_without_tool():
+    loop, llm, tools = make_loop([text_response("אני עוזר לקניות בחנות.")])
+
+    result = await loop.run([], "מי אתה?")
+
+    assert result.reply == "אני עוזר לקניות בחנות."
+    assert result.outcome == "ok"
+    assert len(llm.calls) == 1
+    assert tools.calls == []
+
+
+@pytest.mark.anyio
+async def test_first_call_has_system_schemas_and_conversation():
+    loop, llm, _ = make_loop([text_response("כן")])
+    history = [
+        HistoryMessage(role="user", content="יש נעליים?"),
+        HistoryMessage(role="assistant", content="כן, יש."),
+    ]
+
+    await loop.run(history, "במידה 38?")
+
+    first = llm.calls[0]
+    # הערכים החוקיים בסוף פרומפט המערכת (D-09), והסכמות כמו שהגיעו מה-server (D-12)
+    assert first["system"].endswith("sizes: 38")
+    assert first["tools"] == DEFAULT_SCHEMAS
+    assert first["messages"] == [
+        {"role": "user", "content": "יש נעליים?"},
+        {"role": "assistant", "content": "כן, יש."},
+        {"role": "user", "content": "במידה 38?"},
+    ]
+
+
+@pytest.mark.anyio
+async def test_facets_are_fetched_on_every_request():
+    loop, _, tools = make_loop([text_response("א"), text_response("ב")])
+
+    await loop.run([], "שאלה 1")
+    await loop.run([], "שאלה 2")
+
+    assert tools.facets_requests == 2
+
+
+@pytest.mark.anyio
+async def test_one_tool_round_then_answer():
+    call = ToolCall(id="toolu_01", name="search_products", input=SEARCH_INPUT)
+    loop, llm, tools = make_loop([tool_response(call), text_response("מצאתי את Cloud Runner [P12].")])
+
+    result = await loop.run([], QUESTION)
+
+    # ה-Tool הופעל עם הקלט של המודל, והמודל נקרא פעם שנייה עם התוצאה
+    assert tools.calls == [("search_products", SEARCH_INPUT)]
+    assert len(llm.calls) == 2
+    tool_message = llm.calls[1]["messages"][-1]
+    assert tool_message == {
+        "role": "user",
+        "content": [
+            {
+                "type": "tool_result",
+                "tool_use_id": "toolu_01",
+                "content": json.dumps(SEARCH_RESULT.content, ensure_ascii=False),
+                "is_error": False,
+            }
+        ],
+    }
+    # בכרטיס 2.2 הטקסט חוזר כמו שהוא, כולל הסימון. ‏2.4 יחלץ את הסימונים.
+    assert result.reply == "מצאתי את Cloud Runner [P12]."
+    assert result.outcome == "ok"
+
+
+@pytest.mark.anyio
+async def test_raw_content_is_sent_back_unchanged():
+    first = tool_response(ToolCall(id="toolu_01", name="search_products", input={}))
+    loop, llm, _ = make_loop([first, text_response("סיום")])
+
+    await loop.run([], QUESTION)
+
+    assistant_message = llm.calls[1]["messages"][-2]
+    assert assistant_message["role"] == "assistant"
+    # אותו אובייקט בדיוק, בלי העתקה ובלי סינון (D-57)
+    assert assistant_message["content"] is first.raw_content
+
+
+@pytest.mark.anyio
+async def test_tool_400_goes_back_to_model_as_error_and_loop_continues():
+    error = ToolResult(content={"title": "Invalid value", "detail": "color 'ורוד' is not valid"}, is_error=True)
+    loop, llm, _ = make_loop(
+        [
+            tool_response(ToolCall(id="toolu_01", name="search_products", input={"color": "ורוד"})),
+            text_response("אין צבע כזה בחנות."),
+        ],
+        results={"search_products": error},
+    )
+
+    result = await loop.run([], "נעליים ורודות")
+
+    block = llm.calls[1]["messages"][-1]["content"][0]
+    assert block["is_error"] is True
+    assert "ורוד" in block["content"]
+    assert result.outcome == "ok"
+    assert result.reply == "אין צבע כזה בחנות."
+
+
+@pytest.mark.anyio
+async def test_two_tools_in_one_round_return_in_one_user_message():
+    details = ToolResult(content={"productId": 12, "price": 279}, is_error=False)
+    calls = [
+        ToolCall(id="toolu_01", name="search_products", input={"color": "לבן"}),
+        ToolCall(id="toolu_02", name="get_product_details", input={"productId": 12}),
+    ]
+    loop, llm, tools = make_loop(
+        [tool_response(*calls), text_response("סיום")],
+        results={"search_products": SEARCH_RESULT, "get_product_details": details},
+    )
+
+    await loop.run([], QUESTION)
+
+    # הופעלו לפי הסדר
+    assert [name for name, _ in tools.calls] == ["search_products", "get_product_details"]
+    # הודעת user אחת עם שתי התוצאות, באותו סדר
+    second_call_messages = llm.calls[1]["messages"]
+    assert [m["role"] for m in second_call_messages] == ["user", "assistant", "user"]
+    blocks = second_call_messages[-1]["content"]
+    assert [b["tool_use_id"] for b in blocks] == ["toolu_01", "toolu_02"]
+
+
+@pytest.mark.anyio
+async def test_five_tool_calls_pass_and_sixth_returns_limit_reached():
+    # חמישה סבבים עם Tool אחד, ואז בקשה שישית
+    rounds = [
+        tool_response(ToolCall(id=f"toolu_{i}", name="search_products", input={})) for i in range(6)
+    ]
+    loop, llm, tools = make_loop(rounds)
+
+    result = await loop.run([], QUESTION)
+
+    assert len(tools.calls) == 5  # השישית לא הופעלה
+    assert len(llm.calls) == 6
+    assert result.outcome == "limit_reached"
+    assert result.reply == LIMIT_REACHED
+    assert result.reply_with_markers == LIMIT_REACHED
+    assert result.product_ids == []
+
+
+@pytest.mark.anyio
+async def test_limit_counts_each_tool_in_a_round():
+    # שלושה סבבים עם שני Tools: הקריאה השישית היא השנייה בסבב השלישי
+    def two_calls(round_number: int):
+        return tool_response(
+            ToolCall(id=f"toolu_{round_number}a", name="search_products", input={}),
+            ToolCall(id=f"toolu_{round_number}b", name="search_products", input={}),
+        )
+
+    loop, llm, tools = make_loop([two_calls(1), two_calls(2), two_calls(3)])
+
+    result = await loop.run([], QUESTION)
+
+    assert len(tools.calls) == 5
+    assert len(llm.calls) == 3
+    assert result.outcome == "limit_reached"
+
+
+@pytest.mark.anyio
+async def test_summary_is_logged_with_tokens_cost_and_outcome(caplog):
+    call = ToolCall(id="toolu_01", name="search_products", input={})
+    loop, _, _ = make_loop([tool_response(call), text_response("סיום")])
+
+    with caplog.at_level(logging.INFO, logger="ai_service.chat"):
+        await loop.run([], QUESTION)
+
+    summary = next(r for r in caplog.records if r.getMessage() == "chat summary")
+    # שני סבבים של 100 טוקני קלט ו-10 טוקני פלט (USAGE ב-fakes.py)
+    assert summary.outcome == "ok"
+    assert summary.toolCalls == 1
+    assert summary.inputTokens == 200
+    assert summary.outputTokens == 20
+    assert summary.costUsd == pytest.approx((200 * 0.10 + 20 * 0.50) / 1_000_000)

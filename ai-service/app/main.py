@@ -1,5 +1,5 @@
-# נקודת הכניסה של ai-service: יוצר את אפליקציית FastAPI ומחווט את הנתיבים, הלוגים והאבטחה.
-# בכרטיס 1.7א, ‏/chat מחזיר תשובה קבועה. בכרטיס 2.2 היא תוחלף בלולאה מול Claude.
+# נקודת הכניסה של ai-service: יוצר את אפליקציית FastAPI ומחווט את הנתיבים, הלוגים, האבטחה והלולאה מול Claude.
+# רק חיווט, בלי לוגיקה (D-50). הלוגיקה נמצאת ב-ChatLoop.
 
 import truststore
 
@@ -10,13 +10,18 @@ truststore.inject_into_ssl()
 import logging  # noqa: E402
 import time  # noqa: E402
 import uuid  # noqa: E402
+from contextlib import asynccontextmanager  # noqa: E402
+from typing import Annotated  # noqa: E402
 
 from fastapi import Depends, FastAPI, Request, Response  # noqa: E402
 
+from app.chat_loop import ChatLoop  # noqa: E402
 from app.config import get_settings  # noqa: E402
+from app.llm_gateway import create_gateway  # noqa: E402
 from app.log_setup import configure_logging, request_id_var  # noqa: E402
 from app.schemas import ChatRequest, ChatResponse  # noqa: E402
 from app.security import require_internal_key  # noqa: E402
+from app.tools_gateway import ToolsGateway  # noqa: E402
 
 # ההגדרות נקראות כבר בטעינת המודול: אם חסר משתנה חובה, השירות נופל מיד בעלייה,
 # ולא בבקשה הראשונה.
@@ -25,10 +30,27 @@ configure_logging(settings)
 
 logger = logging.getLogger("ai_service")
 
-# התשובה הקבועה של השלד. באנגלית, כדי שיהיה ברור שזה לא טקסט למשתמש. נמחקת בכרטיס 2.2.
-SKELETON_REPLY = "ai-service skeleton: message received."
 
-app = FastAPI(title="ai-service")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # רץ פעם אחת בעלייה (עד ה-yield) ופעם אחת בכיבוי (אחריו).
+    # האובייקטים נבנים פעם אחת ומשותפים לכל הבקשות: לקוח HTTP אחד, ומטמון סכמות אחד (D-12).
+    tools = ToolsGateway(settings)
+    # LLM_PROVIDER לא מוכר נכשל כאן, בעלייה, ולא בבקשה הראשונה
+    llm = create_gateway(settings)
+    app.state.chat_loop = ChatLoop(llm, tools, settings)
+    yield
+    # בכיבוי: סוגרים את החיבורים הפתוחים ל-server
+    await tools.aclose()
+
+
+app = FastAPI(title="ai-service", lifespan=lifespan)
+
+
+def get_chat_loop(request: Request) -> ChatLoop:
+    # הלולאה שנבנתה ב-lifespan. ‏dependency נפרד, כדי שבבדיקות אפשר יהיה להחליף אותו (D-50).
+    return request.app.state.chat_loop
 
 
 @app.middleware("http")
@@ -87,13 +109,11 @@ async def log_requests(request: Request, call_next) -> Response:
 
 
 @app.post("/chat", dependencies=[Depends(require_internal_key)])
-async def chat(request: ChatRequest) -> ChatResponse:
-    return ChatResponse(
-        reply=SKELETON_REPLY,
-        reply_with_markers=SKELETON_REPLY,
-        product_ids=[],
-        outcome="ok",
-    )
+async def chat(
+    request: ChatRequest, loop: Annotated[ChatLoop, Depends(get_chat_loop)]
+) -> ChatResponse:
+    # כשל מול Anthropic לא נתפס: FastAPI מחזיר 500, וה-server מתרגם ל-503 (D-54)
+    return await loop.run(request.history, request.message)
 
 
 @app.get("/health")
