@@ -16,8 +16,7 @@ public class SchemaSyncTests
         get
         {
             var repository = new FakeCatalogRepository(LookupTestData.Create());
-            var searchService = new ProductSearchService(repository, new CatalogValueResolver(repository),
-                                                         new FakePriceCalculator());
+            var searchService = TestServices.CreateSearchService(repository);
             return new TheoryData<ITool>
             {
                 new FakeTool(),

@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 1.5 (‏search_products ו-get_product_details), על הענף `card-1.5-search-tools`. הקוד כתוב, 48 בדיקות יחידה ו-15 בדיקות אינטגרציה עוברות. נשאר: בדיקה ידנית, commit וסגירת הכרטיס ב-Trello.
+> עודכן: כרטיס 1.6 (חלופות ו-`strict`), על הענף `card-1.6-alternatives`. הקוד כתוב, 88 בדיקות יחידה עוברות, והבדיקה הידנית עברה. נשאר: commit וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.1.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -34,7 +34,7 @@
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
 - **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. שמות המחלקות אושרו בכל השכבות (D-50, ‏D-64, ‏D-71). פרטים שעדיין מסומנים P הם הצעות.
-- **קוד:** ai-service (שלד, כרטיס 1.7א), שרת מדומה (1.7ג), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), תשתית ה-Tools (1.4), ושני ה-Tools (1.5).
+- **קוד:** ai-service (שלד, כרטיס 1.7א), שרת מדומה (1.7ג), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), תשתית ה-Tools (1.4), שני ה-Tools (1.5), והחלופות עם `strict` (1.6).
 - **בקוד של server ושל client, Claude Code לא כותב לקבצים (D-84).** הוא מציג קוד להעתקה עם הסבר מלא, והמשתמש מעתיק ומריץ את הפקודות.
 - **המאגר:** נפתח ב-GitHub (D-49). הקישור בסעיף 2א.
 
@@ -75,29 +75,44 @@
   - O-06: האם Haiku עומד בסט ההערכה
   - O-10: אזור בענן
 
-## 6. הצעד הבא: סיום כרטיס 1.5 (‏search_products ו-get_product_details, בלי text)
+## 6. הצעד הבא: כרטיס 2.1 (‏embeddings ודירוג לפי `text`)
 
-**מה נעשה בכרטיס** (המשתמש כתב את קוד הייצור, ו-Claude Code כתב את הבדיקות, D-98):
-- **Services:** ‏`IPriceCalculator` ו-`PriceCalculator` (D-06), ‏`ProductSearchService`, ‏`Tools/SearchProductsTool` ו-`GetProductDetailsTool` עם records הקלט, וה-DTOs: ‏`ProductQuery`, ‏`SearchResultDto`, ‏`ProductMatchDto`, ‏`AlternativeDto` (תמיד ריק עד 1.6), ‏`ProductDetailsDto`, ‏`VariantDto`.
-- **Infrastructure:** ‏`CatalogRepository.SearchAsync` (שאילתת LINQ אחת. מלאי, מידה וצבע באותו `Any`, כלומר על אותו וריאנט. הערת D-74 ליד תנאי המחיר. ‏`ThenBy(Id)` לסדר קבוע) ו-`GetDetailsAsync`.
-- **Api:** רישום `PriceCalculator` (Singleton), ‏`ProductSearchService` ושני ה-Tools (Scoped).
-- **ההחלטות:** ‏D-98 (הבדיקות), ‏D-99 (‏Postgres בכל הסביבות, ובדיקות אינטגרציה ב-`shop_test`), ‏D-100 (‏`limit`, ‏`maxPrice`, הסדרים, ‏`text`, ‏`strict`, ‏`alternatives`, התיאור).
-- **Trello:** הערות בכרטיסים 1.6 (תוספת לתיאור, ו-JsonIgnore ב-`AlternativeDto`) ו-2.1 (‏`text` ל-record ולסכמה).
-- **בדיקות:** ‏48 ב-`Shop.Services.Tests`, ו-15 ב-`Shop.Infrastructure.Tests` (‏`TestDatabaseFixture` מוחק ויוצר מחדש את `shop_test`, ומסרב לכל מסד בשם אחר).
+**כרטיס 1.6 (חלופות ו-`strict`) הושלם** על הענף `card-1.6-alternatives`. המשתמש כתב את קוד הייצור, ו-Claude Code כתב את הבדיקות (D-98):
+- **Services:**
+  - ‏`AlternativesFinder`: עד שלוש שאילתות, `SIZE_NEARBY`, ‏`PRICE_ABOVE_MAX` ו-`OTHER_COLOR`. כל אחת היא עותק (`with`) של השאילתה המקורית, שמרפה תנאי אחד. סוג מדולג אם התנאי לא נשלח או מופיע ב-`strict`. שורת לוג לכל חלופה, ולכל סוג שדולג בגלל `strict`.
+  - ‏`SettingsService` עם `AlternativeSettings`: שלושת המפתחות של D-101. מפתח חסר, ערך לא מספרי או ערך מחוץ לטווח זורקים `InvalidOperationException`, כלומר 500.
+  - ‏`ISettingsRepository`.
+  - ‏`CatalogValueResolver.GetSizesAsync`.
+  - ‏`AlternativeDto` עם `Sizes` ו-`Colors` (D-102) ו-`JsonIgnore(WhenWritingNull)`.
+  - ‏`ProductSearchService` מחזיר התאמות **או** חלופות.
+  - התיאור של `search_products` כולל את המשפטים על `strict` ועל `alternatives`.
+- **Infrastructure:** ‏`SettingsRepository`. השדות `SizeIds`, ‏`ExcludeColorId` ו-`MinPriceExclusive` כבר נתמכו ב-`CatalogRepository` ונבדקו מכרטיס 1.5.
+- **ההחלטות:**
+  - ‏D-101: מפתחות ההגדרות וקודי ה-reason.
+  - ‏D-102: כל המידות הסמוכות וכל הצבעים האחרים שבמלאי.
+  - ‏D-103: ההגדרות נקראות רק כשאין התאמות, בלי מטמון.
+  - ‏D-104: ‏`Microsoft.Extensions.Logging.Abstractions` ב-Services.
+- **בדיקות:** ‏88 ב-`Shop.Services.Tests`:
+  - ‏`AlternativesFinderTests` ו-`SettingsServiceTests`.
+  - ‏`FakeCatalogRepository` עם `Queries` ו-`OnSearch`.
+  - ‏`FakeSettingsRepository` ו-`TestServices`, שבונים את השרשרת כמו DI.
+  
+  15 בדיקות האינטגרציה לא השתנו.
+- **בדיקה ידנית ב-Scalar:** כל חמשת פריטי הצ'קליסט עברו.
 
-**מה נשאר:**
-- **בדיקה ידנית** עם `curl.exe` ו-`X-Internal-Key`. בנתוני הדמו, השאלה מהצ'קליסט (לבן, 38, עד 300) מחזירה `matches` ריק, וזה נכון: מקרה הקצה של D-92, שהחלופות של 1.6 יפתרו.
-- **commit**, והצעה לסמן את הצ'קליסט ב-Trello ולהעביר ל-Ready To Check, רק באישור (D-70).
+**כרטיס 2.1:** ‏`text` נכנס ל-`SearchProductsInput` ולסכמה (יש הערה בכרטיס ב-Trello), ‏`CohereEmbeddingService`, ‏embeddings בטעינת נתוני הדמו, ודירוג וקטורי ב-`CatalogRepository`. ‏`QueryVector` כבר עובר אוטומטית גם לשאילתות החלופות, בזכות `with`.
 
 **פקודות** (מתוך `server/`):
 - בדיקות יחידה: `dotnet test --filter "Category!=Integration"`.
 - בדיקות אינטגרציה: `$env:TEST_CONNECTION_STRING = "Host=localhost;Port=5432;Database=shop_test;Username=shop;Password=<POSTGRES_PASSWORD>"`, ואז `dotnet test --filter "Category=Integration"`.
 - סוד מקומי: `dotnet user-secrets set "INTERNAL_API_KEY" "<value>" --project Shop.Api`.
 - הפקודות של EF (תמיד עם `--project Shop.Infrastructure --startup-project Shop.Api -- --environment Development`): `dotnet ef migrations add <Name> ... --output-dir Data/Migrations` ו-`dotnet ef database update ...`.
+- **בדיקה ידנית:**
+  - ב-Scalar, בכתובת `http://localhost:5255/scalar`: ‏`POST /tools/{name}` עם הכותרת `X-Internal-Key`. ‏`curl.exe` עם עברית ב-PowerShell 5.1 לא עבד.
+  - שינוי ב-`StoreSettings`: דרך `docker compose exec postgres psql -U shop -d shop`, באופן אינטראקטיבי.
 
-**דרך העבודה:** ב-server וב-client, ‏Claude Code מסביר מה הקוד צריך להכיל, **המשתמש כותב**, ו-Claude Code קורא, מריץ build ובדיקות, ומציע תיקונים (D-84). את הבדיקות ב-server כותב Claude Code (D-98).
-
-**אחר כך:** כרטיס 1.6 (‏`AlternativesFinder`, ‏`SettingsService`, ‏`ISettingsRepository`, ומשמעות ל-`strict`).
+**דרך העבודה:** ב-server וב-client, ‏Claude Code מסביר מה הקוד צריך להכיל, **המשתמש כותב**, ו-Claude Code קורא, מריץ build ובדיקות, ומציע תיקונים (D-84). כשהמשתמש מבקש, ‏Claude Code מציג קוד מלא להעתקה. את הבדיקות ב-server כותב Claude Code (D-98).
+**מלכודת שחזרה בכרטיס הזה:** ‏Visual Studio מוסיף לפעמים `using System.Drawing;` כשכותבים `Size`, וזה גורם ל-CS0104 (התנגשות עם `Shop.Domain.Entities.Size`).
 
 ## 7. רקע שימושי מפרויקטים קודמים של המשתמש
 - **focus-flow** (‏github.com/s0583232209/focus-flow): ‏React, ‏FastAPI ו-MongoDB על Cloud Run. דפוסים שאפשר לקחת: סקריפט פריסה עם Secret Manager ואזור me-west1, ‏`/health` שבודק את המסד, שגיאות JSON אחידות, שירות בלי מצב בזיכרון, והערות בעברית בקוד.

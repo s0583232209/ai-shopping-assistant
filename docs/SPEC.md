@@ -241,7 +241,7 @@ public record ProductQuery(
 
 **`FacetsService`** (D-09, ‏D-94): `GetAsync()` מחזיר `FacetsDto`. מקבל את `ICatalogRepository` ישירות. המידות לפי `SortOrder`, והשאר לפי שם (`StringComparer.Ordinal`).
 
-**`SettingsService`** (D-11, ‏P-17): `GetAlternativeSettingsAsync()` קורא את `ISettingsRepository` **בכל** חיפוש, ומחזיר `AlternativeSettings(PriceTolerancePercent, SizeStep, PerType)`. מפתח חסר או ערך לא תקין זורק חריגה, כלומר 500, כי זו תקלת תצורה.
+**`SettingsService`** (D-11, ‏P-17): `GetAlternativeSettingsAsync()` קורא את `ISettingsRepository` רק בחיפוש שאין בו התאמות (D-103), בלי מטמון, ומחזיר `AlternativeSettings(PriceTolerancePercent, SizeStep, PerType)`. מפתח חסר או ערך לא תקין זורק חריגה, כלומר 500, כי זו תקלת תצורה.
 
 **`ToolRegistry`** (D-12)
 - מקבל את כל ה-`ITool` דרך DI (`IEnumerable<ITool>`).
@@ -284,7 +284,7 @@ public record ProductQuery(
 **`ErrorMessages`:** הנוסחים הקבועים בעברית שה-server מחזיר (סעיף 7).
 
 ### 4.5 ‏`AlternativesFinder` (D-11, ‏D-74, ‏P-17, ‏P-18)
-- **הגדרות:** `SettingsService.GetAlternativeSettingsAsync()`, **בכל** חיפוש. כך שינוי במסד נכנס לתוקף מיד.
+- **הגדרות:** `SettingsService.GetAlternativeSettingsAsync()`, רק כשאין התאמות (D-103), ובכל פעם מחדש. כך שינוי במסד נכנס לתוקף מיד.
 - **לא ניגש למסד בעצמו.** הוא מחליט מה להרפות, מחשב טווחים, ובונה `ProductQuery` חדש לכל ניסיון. ה-Repository רק מריץ.
 - **שלושה ניסיונות**, כל אחד מרפה תנאי אחד, וכל אחד מדולג אם התנאי לא נשלח או מופיע ב-`strict`:
 

@@ -22,6 +22,8 @@ builder.Services.AddSingleton<IPriceCalculator, PriceCalculator>();
 builder.Services.AddScoped<ProductSearchService>();
 builder.Services.AddScoped<ITool, SearchProductsTool>();
 builder.Services.AddScoped<ITool, GetProductDetailsTool>();
+builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<AlternativesFinder>();
 
 // Errors as ProblemDetails (D-73)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

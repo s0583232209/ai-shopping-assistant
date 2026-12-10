@@ -23,6 +23,7 @@ public static class DependencyInjection
             npgsql => npgsql.UseVector()).EnableSensitiveDataLogging());
         services.AddScoped<SeedDataLoader>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
+        services.AddScoped<ISettingsRepository, SettingsRepository>();
         return services;
     }
 

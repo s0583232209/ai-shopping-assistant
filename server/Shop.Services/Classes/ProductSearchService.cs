@@ -1,4 +1,6 @@
-﻿using Shop.Domain.Entities;
+﻿// החיפוש של search_products: מתרגם שמות למזהים, מריץ שאילתה אחת,
+// ואם אין התאמות, מחשב חלופות בקוד (D-08, D-11).
+using Shop.Domain.Entities;
 using Shop.Services.DTOs;
 using Shop.Services.Interfaces;
 using Shop.Services.Tools;
@@ -10,13 +12,15 @@ public class ProductSearchService
     private readonly ICatalogRepository _repository;
     private readonly CatalogValueResolver _resolver;
     private readonly IPriceCalculator _priceCalculator;
+    private readonly AlternativesFinder _alternativesFinder;
 
     public ProductSearchService(ICatalogRepository repository, CatalogValueResolver resolver,
-                                IPriceCalculator priceCalculator)
+                                IPriceCalculator priceCalculator, AlternativesFinder alternativesFinder)
     {
         _repository = repository;
         _resolver = resolver;
         _priceCalculator = priceCalculator;
+        _alternativesFinder = alternativesFinder;
     }
 
     // limit is already validated by SearchProductsTool
@@ -41,14 +45,16 @@ public class ProductSearchService
             colorId = await _resolver.ResolveColorIdAsync(input.Color, ct);
         }
 
+        // The whole Size is kept: alternatives need its SortOrder for "size +-step"
+        Size? requestedSize = null;
         List<int>? sizeIds = null;
         if (input.Size != null)
         {
-            Size size = await _resolver.ResolveSizeAsync(input.Size, ct);
-            sizeIds = new List<int> { size.Id };
+            requestedSize = await _resolver.ResolveSizeAsync(input.Size, ct);
+            sizeIds = new List<int> { requestedSize.Id };
         }
 
-        // 2. One query. Alternatives (card 1.6) and text ranking (card 2.1) are not here yet
+        // 2. One query. Text ranking comes in card 2.1
         var query = new ProductQuery(
             CategoryId: categoryId,
             AudienceId: audienceId,
@@ -61,16 +67,27 @@ public class ProductSearchService
             Limit: limit);
 
         List<Product> products = await _repository.SearchAsync(query, ct);
-        DateTime checkedAt = DateTime.UtcNow;
 
-        // 3. Map to the result the model sees
+        // 3. Matches, or alternatives - never both (D-11)
         var matches = new List<ProductMatchDto>();
-        foreach (var product in products)
+        var alternatives = new List<AlternativeDto>();
+
+        if (products.Count > 0)
         {
-            matches.Add(ToMatch(product));
+            foreach (var product in products)
+            {
+                matches.Add(ToMatch(product));
+            }
+        }
+        else
+        {
+            // No match: alternatives computed in code. Settings are read only here (D-103)
+            alternatives = await _alternativesFinder.FindAsync(query, requestedSize, input.Strict, ct);
         }
 
-        return new SearchResultDto(matches, new List<AlternativeDto>(), checkedAt);
+        // After the alternatives too: the time of the last stock check
+        DateTime checkedAt = DateTime.UtcNow;
+        return new SearchResultDto(matches, alternatives, checkedAt);
     }
 
     private ProductMatchDto ToMatch(Product product)

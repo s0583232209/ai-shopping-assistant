@@ -16,8 +16,7 @@ public class SearchProductsToolTests
         CatalogLookups lookups = LookupTestData.Create();
         var products = new List<Shop.Domain.Entities.Product> { ProductTestData.CreateShirt(lookups) };
         var repository = new FakeCatalogRepository(lookups, products);
-        var service = new ProductSearchService(repository, new CatalogValueResolver(repository),
-                                               new FakePriceCalculator());
+        var service = TestServices.CreateSearchService(repository);
         return (new SearchProductsTool(service), repository);
     }
 
