@@ -19,8 +19,7 @@ public class ProductSearchServiceTests
             ProductTestData.CreateTankTop(lookups)
         };
         var repository = new FakeCatalogRepository(lookups, products);
-        var service = new ProductSearchService(repository, new CatalogValueResolver(repository),
-                                               new FakePriceCalculator());
+        var service = TestServices.CreateSearchService(repository);
         return (service, repository);
     }
 
@@ -47,9 +46,9 @@ public class ProductSearchServiceTests
     }
 
     [Fact]
-    public async Task FieldsForLaterCards_AreAlwaysNull()
+    public async Task MainQuery_HasNoAlternativeOrRankingFields()
     {
-        // החלופות (1.6) והדירוג לפי text (2.1) עוד לא קיימים
+        // השדות של החלופות נקבעים רק ב-AlternativesFinder, והדירוג לפי text מגיע ב-2.1
         var (service, repository) = Create();
 
         await service.SearchAsync(Input("גופיות", "נשים", "S", "לבן", 300), 5, CancellationToken.None);
@@ -145,5 +144,62 @@ public class ProductSearchServiceTests
         Assert.Empty(result.Alternatives);
         Assert.InRange(result.CheckedAt, before, after);
         Assert.Equal(DateTimeKind.Utc, result.CheckedAt.Kind);
+    }
+
+    // פריט 5 בצ'קליסט: כשיש התאמות, לא חוזרות חלופות. וגם ההגדרות לא נקראות בכלל (D-103)
+    [Fact]
+    public async Task WithMatches_NoAlternatives_AndSettingsAreNotRead()
+    {
+        CatalogLookups lookups = LookupTestData.Create();
+        var repository = new FakeCatalogRepository(lookups,
+            new List<Shop.Domain.Entities.Product> { ProductTestData.CreateShirt(lookups) });
+        var settings = FakeSettingsRepository.WithDefaults();
+        var service = TestServices.CreateSearchService(repository, settings);
+
+        SearchResultDto result = await service.SearchAsync(Input("חולצות", "נשים", "M", "שחור", 300),
+                                                           5, CancellationToken.None);
+
+        Assert.Single(result.Matches);
+        Assert.Empty(result.Alternatives);
+        Assert.Single(repository.Queries);          // only the main query
+        Assert.Equal(0, settings.GetAllCallCount);
+    }
+
+    [Fact]
+    public async Task NoMatches_ReturnsAlternatives_AndNoMatches()
+    {
+        CatalogLookups lookups = LookupTestData.Create();
+        var shirt = ProductTestData.CreateShirt(lookups);
+        var repository = new FakeCatalogRepository(lookups);
+        // The first query (the main one) finds nothing. Every alternative query finds the shirt
+        repository.OnSearch = q => repository.Queries.Count == 1
+            ? new List<Shop.Domain.Entities.Product>()
+            : new List<Shop.Domain.Entities.Product> { shirt };
+        var service = TestServices.CreateSearchService(repository);
+
+        SearchResultDto result = await service.SearchAsync(Input("חולצות", "נשים", "S", "לבן", 50),
+                                                           5, CancellationToken.None);
+
+        Assert.Empty(result.Matches);
+        Assert.Equal(new[] { "SIZE_NEARBY", "PRICE_ABOVE_MAX", "OTHER_COLOR" },
+                     result.Alternatives.Select(a => a.Reason));
+        Assert.Equal(4, repository.Queries.Count);  // main + one per reason
+    }
+
+    [Fact]
+    public async Task NoMatches_StrictIsPassedToAlternatives()
+    {
+        CatalogLookups lookups = LookupTestData.Create();
+        var shirt = ProductTestData.CreateShirt(lookups);
+        var repository = new FakeCatalogRepository(lookups);
+        repository.OnSearch = q => repository.Queries.Count == 1
+            ? new List<Shop.Domain.Entities.Product>()
+            : new List<Shop.Domain.Entities.Product> { shirt };
+        var service = TestServices.CreateSearchService(repository);
+        var input = new SearchProductsInput("חולצות", "נשים", "S", "לבן", 50, new[] { "price" }, null);
+
+        SearchResultDto result = await service.SearchAsync(input, 5, CancellationToken.None);
+
+        Assert.DoesNotContain(result.Alternatives, a => a.Reason == "PRICE_ABOVE_MAX");
     }
 }

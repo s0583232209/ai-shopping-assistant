@@ -10,6 +10,7 @@ public class CatalogValueResolver
     private readonly ICatalogRepository _repository;
     private CatalogLookups? _lookups;   // loaded once per request (Scoped)
 
+
     public CatalogValueResolver(ICatalogRepository repository)
     {
         _repository = repository;
@@ -67,5 +68,12 @@ public class CatalogValueResolver
         }
         throw new ToolValidationException("INVALID_VALUE", $"Unknown size '{name}'",
             "size", lookups.Sizes.OrderBy(s => s.SortOrder).Select(s => s.Name).ToList());
+    }
+    // All sizes, for "size +-step" in AlternativesFinder. Same cached lookups: no extra query
+    public async Task<List<Size>> GetSizesAsync(CancellationToken ct)
+    {
+        var lookups = await GetLookupsAsync(ct);
+        return lookups.Sizes;
+
     }
 }

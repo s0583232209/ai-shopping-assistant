@@ -3,5 +3,5 @@ namespace Shop.Services.DTOs;
 
 public record SearchResultDto(
     List<ProductMatchDto> Matches,
-    List<AlternativeDto> Alternatives,   // always empty until card 1.6
+    List<AlternativeDto> Alternatives,   // only when Matches is empty
     DateTime CheckedAt);                 // UTC

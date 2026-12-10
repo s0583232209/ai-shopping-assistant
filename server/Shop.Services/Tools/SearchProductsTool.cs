@@ -22,10 +22,11 @@ public class SearchProductsTool : ITool
 
     public string Name => "search_products";
 
-    // Only what works in this card. strict/alternatives sentences: card 1.6. text: card 2.1 (D-100)
+    // Only what works in this card. strict/alternatives sentences:  card 2.1 (D-100)
     public string Description =>
         "Search the store catalog. Use exact values from the valid-values list in the system prompt. " +
-        "Only products with stock > 0 for the requested size/color are returned.";
+        "Only products with stock > 0 for the requested size/color are returned." + "Put constraints the customer insisted on in `strict`. "
++       "If there are no matches, `alternatives` explains what was relaxed.";
 
     public Type InputType => typeof(SearchProductsInput);
 
@@ -83,7 +84,6 @@ public class SearchProductsTool : ITool
             throw new ToolValidationException("INVALID_VALUE", "maxPrice must be greater than 0", "maxPrice");
         }
 
-        // strict is validated but has no effect yet: it limits alternatives, from card 1.6 (D-100)
         return await _searchService.SearchAsync(request, limit, ct);
     }
 }
