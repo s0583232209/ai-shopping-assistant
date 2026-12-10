@@ -22,11 +22,14 @@ public class SearchProductsTool : ITool
 
     public string Name => "search_products";
 
-    // Only what works in this card. strict/alternatives sentences:  card 2.1 (D-100)
     public string Description =>
-        "Search the store catalog. Use exact values from the valid-values list in the system prompt. " +
-        "Only products with stock > 0 for the requested size/color are returned." + "Put constraints the customer insisted on in `strict`. "
-+       "If there are no matches, `alternatives` explains what was relaxed.";
+     "Search the store catalog. Use exact values from the valid-values list in the system prompt. " +
+     "Only products with stock > 0 for the requested size/color are returned. " +
+     "Use `text` for wishes that have no parameter; it orders results by relevance and never filters, " +
+     "so still send every parameter you know. " +
+     "If `textRanking` is `unavailable`, tell the customer the results are not ordered by their description. " +
+     "Put constraints the customer insisted on in `strict`. " +
+     "If there are no matches, `alternatives` explains what was relaxed.";
 
     public Type InputType => typeof(SearchProductsInput);
 
@@ -41,6 +44,13 @@ public class SearchProductsTool : ITool
             size = new { type = "string", description = "Exact size name from the valid-values list." },
             color = new { type = "string", description = "Exact color name from the valid-values list." },
             maxPrice = new { type = "number", exclusiveMinimum = 0, description = "Highest price the customer will pay." },
+            text = new
+            {
+                type = "string",
+                description = "Free description of what the customer wants that has no parameter, " +
+                              "such as occasion, style or use (e.g. 'for a wedding'). " +
+                              "Results are ordered by how well they match it. It never filters."
+            },
             strict = new
             {
                 type = "array",

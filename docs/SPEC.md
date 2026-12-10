@@ -254,14 +254,14 @@ public record ProductQuery(
   1. ולידציה של `Strict` (רק `size`, ‏`price`, ‏`color`, אחרת `INVALID_STRICT`) ושל `Limit` (1 עד 10, ברירת מחדל 5) ו-`MaxPrice` (גדול מ-0). מחוץ לטווח: `INVALID_VALUE` (D-100).
   2. קריאה ל-`ProductSearchService.SearchAsync(input)`.
 - **תיאור למודל (טיוטה, P-15):**
-  > Search the store catalog. Use exact values from the valid-values list in the system prompt. Only products with stock > 0 for the requested size/color are returned. Put constraints the customer insisted on in `strict`. If there are no matches, `alternatives` explains what was relaxed.
+  > Search the store catalog. Use exact values from the valid-values list in the system prompt. Only products with stock > 0 for the requested size/color are returned. Use `text` for wishes that have no parameter; it orders results by relevance and never filters, so still send every parameter you know. If `textRanking` is `unavailable`, tell the customer the results are not ordered by their description. Put constraints the customer insisted on in `strict`. If there are no matches, `alternatives` explains what was relaxed.
 
 **`ProductSearchService`** (D-08, ‏D-11)
 1. ‏`CatalogValueResolver` מתרגם שמות למזהים.
-2. ‏`IEmbeddingService.EmbedQueryAsync(text)` **רק** כשנשלח `Text` (P-14).
+2. ‏`IEmbeddingService.EmbedQueryAsync(text)` **רק** כשנשלח `Text` (D-119). אם נזרקת `EmbeddingUnavailableException`, ממשיכים בלי וקטור, ו-`textRanking = "unavailable"` (D-115).
 3. בונה `ProductQuery` וקורא ל-`ICatalogRepository.SearchAsync`.
 4. אם אין שורות, קורא ל-`AlternativesFinder.FindAsync` (סעיף 4.5).
-5. ממפה ל-`SearchResultDto`: לכל מוצר `availableSizes` ו-`availableColors` (רק מלאי גדול מ-0), והמחיר דרך `IPriceCalculator`. תמיד `checkedAt = DateTime.UtcNow`.
+5. ממפה ל-`SearchResultDto`: לכל מוצר `availableSizes` ו-`availableColors` (רק מלאי גדול מ-0), והמחיר דרך `IPriceCalculator`. תמיד `checkedAt = DateTime.UtcNow`, ו-`textRanking` רק כשנשלח `text`.
 
 **`GetProductDetailsTool : ITool`** (D-10)
 - **קלט:** `GetProductDetailsInput(int? ProductId)`. חסר: `MISSING_FIELD`. לא קיים: `NOT_FOUND`.
@@ -311,13 +311,13 @@ public record ProductQuery(
   3. קוראים את `SeedData.json`, שמוטמע ב-dll (D-93), לתוך `SeedDataFile`. הפורמט בסעיף 11.
   4. בונים בזיכרון את טבלאות העזר ואת `StoreSettings`, ומילון של שם לישות לכל טבלת עזר.
   5. בונים את המוצרים, הווריאנטים והתמונות, עם הישויות מהמילונים (D-93). **שם לא מוכר זורק חריגה עם הודעה ברורה, והשרת לא עולה.**
-  6. מחשבים embeddings לכל המוצרים בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync` *(P-13: שם, תיאור, קטגוריה וקהל)*. **מכרטיס 2.1. עד אז `Embedding` נשאר NULL.**
+  6. **בכל עלייה** (גם כשהמסד לא ריק): מוצרים עם `Embedding = NULL` מקבלים embedding בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync`. הטקסט: `BuildEmbeddingText`, שם, תיאור, קטגוריה וקהל (D-119). ‏Cohere לא זמין: אזהרה, והשרת עולה (D-115).
   7. ‏`SaveChangesAsync` אחד שומר הכול, כטרנזקציה אחת (D-93).
 
 **`Repositories/`**
 - **`CatalogRepository : ICatalogRepository`**. השאילתה של `SearchAsync`, בפסאודו-SQL:
 ```sql
-SELECT TOP (@limit) p.*
+SELECT p.*
 FROM Products p
 WHERE (@categoryId IS NULL OR p.CategoryId = @categoryId)
   AND (@audienceId IS NULL OR p.AudienceId = @audienceId)
@@ -328,17 +328,18 @@ WHERE (@categoryId IS NULL OR p.CategoryId = @categoryId)
                 AND (@sizeIds IS NULL OR v.SizeId IN (@sizeIds))
                 AND (@colorId IS NULL OR v.ColorId = @colorId)
                 AND (@excludeColorId IS NULL OR v.ColorId <> @excludeColorId))
-ORDER BY
-  CASE WHEN @queryVector IS NULL THEN 0
-       ELSE VECTOR_DISTANCE('cosine', p.Embedding, @queryVector) END,
-  p.Price                                                    -- P: default order
+ORDER BY                                                     -- with @queryVector (D-114):
+  p.Embedding IS NULL,                                       --   products without embedding last
+  p.Embedding <=> @queryVector                               --   pgvector cosine distance
+                                                             -- without @queryVector: p.Price, p.Id
+LIMIT @limit
 ```
-  - LINQ, חוץ מהדירוג הווקטורי אם EF Core לא יתמוך בו ישירות (O-04). אז רק השאילתה הזו נכתבת ב-SQL גולמי, ורק בתוך הקובץ הזה (D-32).
+  - הכול ב-LINQ, כולל הדירוג הווקטורי: `EF.Property<Vector>(p, nameof(Product.Embedding)).CosineDistance(...)`. בלי SQL גולמי (D-114).
   - השאילתה טוענת גם את הווריאנטים (עם המידה והצבע), כדי ש-Services יחשב `availableSizes` ו-`availableColors` בלי שאילתה נוספת.
 - **`ChatHistoryRepository`**, ‏**`SettingsRepository`**, ‏**`DatabaseHealth`** (`Database.CanConnectAsync()`, ‏D-75).
 
 **`Clients/`** (typed `HttpClient`, ‏D-77)
-- **`CohereEmbeddingService : IEmbeddingService`** (D-08, ‏O-05): כל קריאה נרשמת בלוג (מספר הטקסטים, המודל, משך הזמן), בלי המפתח.
+- **`CohereEmbeddingService : IEmbeddingService`** (D-08, ‏D-113): כל קריאה נרשמת בלוג (מספר הטקסטים, המודל, משך הזמן), בלי המפתח.
 - **`AiServiceClient : IAiServiceClient`** (D-19, ‏D-34): ‏`POST /chat` עם `X-Internal-Key` ו-`X-Request-Id`. רשת, timeout או 5xx זורקים `AiServiceUnavailableException`. הגוף נרשם בלוג.
 
 **`Extensions/DependencyInjection.AddInfrastructure(configuration)`:** ‏`AddDbContext` (עם `EnableSensitiveDataLogging`, ‏D-71), ה-Repositories, ‏`DatabaseHealth`, ‏`AddHttpClient` לשני הלקוחות, וה-Options שלהם.
@@ -718,7 +719,7 @@ missing header --> uuid4 + warning
 | .NET | `AiService__TimeoutSeconds` | `60` | D-108 |
 | .NET | `INTERNAL_API_KEY` | — | Secret Manager, ‏D-19. מקומית: user-secrets (D-95). חסר: השרת לא עולה |
 | .NET | `Cohere__ApiKey` | — | Secret Manager |
-| .NET | `Cohere__Model` | לפי O-05 | |
+| .NET | `Cohere__Model` | `embed-v4.0` (D-113) | |
 | .NET | `Cors__AllowedOrigin` | — | D-106. מקומית: `http://localhost:4200` |
 | .NET | `Chat__HistoryLimit` | `10` | D-17 |
 | .NET | `RateLimit__PermitPerMinute` | `20` | D-20 |

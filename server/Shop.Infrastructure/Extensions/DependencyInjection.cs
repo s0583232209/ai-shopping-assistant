@@ -46,6 +46,24 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(options.BaseUrl);
             client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
         });
+        // Cohere settings (D-113, D-118). ApiKey is NOT validated on purpose:
+        // without it the server starts, and search works without text ranking (D-115)
+        services.AddOptions<CohereOptions>()
+            .Bind(configuration.GetSection("Cohere"))   // BaseUrl, Model, ApiKey, timeouts
+            .Validate(options => !string.IsNullOrEmpty(options.BaseUrl),
+                "Cohere:BaseUrl is not configured.")
+            .Validate(options => !string.IsNullOrEmpty(options.Model),
+                "Cohere:Model is not configured.")
+            .Validate(options => options.QueryTimeoutSeconds > 0 && options.DocumentsTimeoutSeconds > 0,
+                "Cohere timeouts must be positive whole numbers.")
+            .ValidateOnStart();
+
+        // Typed HttpClient (D-77). No client.Timeout: each call sets its own (D-118)
+        services.AddHttpClient<IEmbeddingService, CohereEmbeddingService>((serviceProvider, client) =>
+        {
+            CohereOptions options = serviceProvider.GetRequiredService<IOptions<CohereOptions>>().Value;
+            client.BaseAddress = new Uri(options.BaseUrl);
+        });
         return services;
     }
 

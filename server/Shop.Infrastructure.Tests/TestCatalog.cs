@@ -1,4 +1,4 @@
-// הקטלוג הקטן של בדיקות האינטגרציה. כל מוצר כאן קיים בשביל מקרה אחד, והמקרה כתוב לידו.
+﻿// הקטלוג הקטן של בדיקות האינטגרציה. כל מוצר כאן קיים בשביל מקרה אחד, והמקרה כתוב לידו.
 // המחירים שונים זה מזה, כדי שסדר התוצאות (לפי מחיר) יהיה ברור.
 using Shop.Domain.Entities;
 using Shop.Infrastructure.Data;
@@ -58,9 +58,31 @@ public class TestCatalog
         RunnerAllSoldOut = NewProduct("Runner All Sold Out", 240, Sneakers, Women,
             (Size38, White, 0), (Size39, Black, 0));
 
+        // embeddings לבדיקות הדירוג (כרטיס 2.1, ‏D-114). וקטור של שני מספרים בתוך 1024, כדי שהזווית תהיה ברורה.
+        // מול השאילתה RankingQueryVector (כיוון x), הסדר מהקרוב לרחוק הוא:
+        // Expensive (זהה), ForMen, Shirt, Match, ואחרון White38SoldOut (ניצב). ל-Split אין embedding
+        RunnerExpensive.Embedding = Embedding(1f, 0f);
+        RunnerForMen.Embedding = Embedding(1f, 0.1f);
+        ShirtWhite38.Embedding = Embedding(1f, 0.2f);
+        RunnerMatch.Embedding = Embedding(1f, 0.5f);
+        RunnerWhite38SoldOut.Embedding = Embedding(0f, 1f);
+        RunnerAllSoldOut.Embedding = Embedding(1f, 0f);   // the nearest of all, but never returned: no stock
+
         // טבלאות העזר נשמרות דרך הקשרים מהמוצרים, ולא צריך להוסיף אותן בנפרד
         db.Products.AddRange(RunnerMatch, RunnerWhite38SoldOut, RunnerExpensive, RunnerForMen,
             ShirtWhite38, RunnerWhiteAndSizeOnDifferentVariants, RunnerAllSoldOut);
+    }
+
+    // השאילתה של בדיקות הדירוג: הכיוון x
+    public static float[] RankingQueryVector => Embedding(1f, 0f);
+
+    // וקטור באורך 1024 (D-86), שרק שני המספרים הראשונים בו לא אפס
+    public static float[] Embedding(float x, float y)
+    {
+        var vector = new float[1024];
+        vector[0] = x;
+        vector[1] = y;
+        return vector;
     }
 
     private static Product NewProduct(string name, decimal price, Category category, Audience audience,

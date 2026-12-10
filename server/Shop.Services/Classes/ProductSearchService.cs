@@ -4,24 +4,40 @@ using Shop.Domain.Entities;
 using Shop.Services.DTOs;
 using Shop.Services.Interfaces;
 using Shop.Services.Tools;
+using Microsoft.Extensions.Logging;
+using Shop.Services.Exceptions;
 
 namespace Shop.Services.Classes;
 
 public class ProductSearchService
 {
+
+    // The values of SearchResultDto.TextRanking (D-115)
+    public const string TextRankingApplied = "applied";
+    public const string TextRankingUnavailable = "unavailable";
+
     private readonly ICatalogRepository _repository;
     private readonly CatalogValueResolver _resolver;
     private readonly IPriceCalculator _priceCalculator;
     private readonly AlternativesFinder _alternativesFinder;
+    private readonly IEmbeddingService _embeddingService;
+    private readonly ILogger<ProductSearchService> _logger;
 
     public ProductSearchService(ICatalogRepository repository, CatalogValueResolver resolver,
-                                IPriceCalculator priceCalculator, AlternativesFinder alternativesFinder)
+                                IPriceCalculator priceCalculator, AlternativesFinder alternativesFinder,
+                                IEmbeddingService embeddingService, ILogger<ProductSearchService> logger)
     {
         _repository = repository;
         _resolver = resolver;
         _priceCalculator = priceCalculator;
         _alternativesFinder = alternativesFinder;
+        _embeddingService = embeddingService;
+        _logger = logger;
     }
+
+
+
+    
 
     // limit is already validated by SearchProductsTool
     public async Task<SearchResultDto> SearchAsync(SearchProductsInput input, int limit, CancellationToken ct)
@@ -46,6 +62,7 @@ public class ProductSearchService
         }
 
         // The whole Size is kept: alternatives need its SortOrder for "size +-step"
+
         Size? requestedSize = null;
         List<int>? sizeIds = null;
         if (input.Size != null)
@@ -53,7 +70,21 @@ public class ProductSearchService
             requestedSize = await _resolver.ResolveSizeAsync(input.Size, ct);
             sizeIds = new List<int> { requestedSize.Id };
         }
-
+        float[]? queryVector = null;
+        string? textRanking = null;
+        if (!string.IsNullOrWhiteSpace(input.Text))
+        {
+            try
+            {
+                queryVector = await _embeddingService.EmbedQueryAsync(input.Text, ct);
+                textRanking = TextRankingApplied;
+            }
+            catch (EmbeddingUnavailableException ex)
+            {
+                _logger.LogWarning(ex, "Embedding unavailable, searching without text ranking: {Reason}", ex.Message);
+                textRanking = TextRankingUnavailable;
+            }
+        }
         // 2. One query. Text ranking comes in card 2.1
         var query = new ProductQuery(
             CategoryId: categoryId,
@@ -63,9 +94,11 @@ public class ProductSearchService
             ExcludeColorId: null,
             MinPriceExclusive: null,
             MaxPrice: input.MaxPrice,
-            QueryVector: null,
+            QueryVector:queryVector ,
             Limit: limit);
-
+        // 2. Free text -> vector, only when text was sent (P-14).
+        // Cohere unavailable = search without text ranking, and tell the model (D-115)
+        
         List<Product> products = await _repository.SearchAsync(query, ct);
 
         // 3. Matches, or alternatives - never both (D-11)
@@ -87,7 +120,7 @@ public class ProductSearchService
 
         // After the alternatives too: the time of the last stock check
         DateTime checkedAt = DateTime.UtcNow;
-        return new SearchResultDto(matches, alternatives, checkedAt);
+        return new SearchResultDto(matches, alternatives, checkedAt, textRanking);
     }
 
     private ProductMatchDto ToMatch(Product product)

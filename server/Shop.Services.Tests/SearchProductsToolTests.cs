@@ -150,14 +150,42 @@ public class SearchProductsToolTests
     }
 
     [Fact]
-    public async Task Text_IsIgnoredUntilCard21()
+    public async Task TextInJson_ReachesEmbeddingAndQuery()
     {
-        // text לא בסכמה עד כרטיס 2.1. אם המודל שולח אותו, אין שגיאה ואין דירוג (D-100)
-        var (tool, repository) = Create();
+        // מכרטיס 2.1: ‏text בסכמה ובקלט, ומגיע מה-JSON עד ל-ProductQuery.QueryVector
+        CatalogLookups lookups = LookupTestData.Create();
+        var repository = new FakeCatalogRepository(lookups,
+            new List<Shop.Domain.Entities.Product> { ProductTestData.CreateShirt(lookups) });
+        var embedding = new FakeEmbeddingService();
+        var tool = new SearchProductsTool(TestServices.CreateSearchService(repository, embedding: embedding));
 
         await tool.ExecuteAsync(Json("""{ "text": "לריצה" }"""), CancellationToken.None);
 
-        Assert.Null(repository.LastQuery!.QueryVector);
+        Assert.Equal(new[] { "לריצה" }, embedding.QueryTexts);
+        Assert.Same(FakeEmbeddingService.Vector, repository.LastQuery!.QueryVector);
+    }
+
+    [Fact]
+    public async Task NoText_TextRankingIsNotInTheJson()
+    {
+        // JsonIgnore(WhenWritingNull): בלי text השדה לא נשלח למודל בכלל (D-115)
+        var (tool, _) = Create();
+
+        object result = await tool.ExecuteAsync(Json("{}"), CancellationToken.None);
+        string json = JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        Assert.DoesNotContain("textRanking", json);
+    }
+
+    [Fact]
+    public async Task WithText_TextRankingIsInTheJson()
+    {
+        var (tool, _) = Create();
+
+        object result = await tool.ExecuteAsync(Json("""{ "text": "לריצה" }"""), CancellationToken.None);
+        string json = JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        Assert.Contains("\"textRanking\":\"applied\"", json);
     }
 
     [Fact]

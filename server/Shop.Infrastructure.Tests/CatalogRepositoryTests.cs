@@ -34,10 +34,10 @@ public class CatalogRepositoryTests : IClassFixture<TestDatabaseFixture>
 
     private static ProductQuery Query(int? categoryId = null, int? audienceId = null, List<int>? sizeIds = null,
         int? colorId = null, int? excludeColorId = null, decimal? minPriceExclusive = null,
-        decimal? maxPrice = null, int limit = 10)
+        decimal? maxPrice = null, int limit = 10, float[]? queryVector = null)
     {
         return new ProductQuery(categoryId, audienceId, sizeIds, colorId, excludeColorId,
-            minPriceExclusive, maxPrice, null, limit);
+            minPriceExclusive, maxPrice, queryVector, limit);
     }
 
     [Fact]
@@ -223,5 +223,78 @@ public class CatalogRepositoryTests : IClassFixture<TestDatabaseFixture>
         Product? product = await repository.GetDetailsAsync(999_999, CancellationToken.None);
 
         Assert.Null(product);
+    }
+
+    // ---------- דירוג לפי text (כרטיס 2.1, ‏D-08, ‏D-114) ----------
+
+    [Fact]
+    public async Task WithVector_NearestFirst_ProductWithoutEmbeddingLast()
+    {
+        // בלי מסננים: הסדר לפי מרחק cosine ולא לפי מחיר. Split בלי embedding יוצא אחרון (D-115)
+        var names = await SearchNamesAsync(Query(queryVector: TestCatalog.RankingQueryVector));
+
+        Assert.Equal(new[]
+        {
+            _catalog.RunnerExpensive.Name,
+            _catalog.RunnerForMen.Name,
+            _catalog.ShirtWhite38.Name,
+            _catalog.RunnerMatch.Name,
+            _catalog.RunnerWhite38SoldOut.Name,
+            _catalog.RunnerWhiteAndSizeOnDifferentVariants.Name
+        }, names);
+    }
+
+    [Fact]
+    public async Task WithVector_FiltersApplyBeforeRanking()
+    {
+        // פריט 4 בצ'קליסט: הקרוב ביותר (Expensive, ‏350) נופל בגלל המחיר, וזה שאזל לא חוזר.
+        // הסינון ב-WHERE קודם, והדירוג רק על מה שנשאר (D-08)
+        var names = await SearchNamesAsync(Query(
+            audienceId: _catalog.Women.Id,
+            maxPrice: 300,
+            queryVector: TestCatalog.RankingQueryVector));
+
+        Assert.Equal(new[]
+        {
+            _catalog.ShirtWhite38.Name,
+            _catalog.RunnerMatch.Name,
+            _catalog.RunnerWhite38SoldOut.Name,
+            _catalog.RunnerWhiteAndSizeOnDifferentVariants.Name
+        }, names);
+    }
+
+    [Fact]
+    public async Task WithVector_AudienceFilter_ReturnsOnlyThatAudience()
+    {
+        // פריט 3 בצ'קליסט, הצד של המסד: עם קהל "גברים" חוזרים רק מוצרים לגברים
+        var names = await SearchNamesAsync(Query(
+            audienceId: _catalog.Men.Id,
+            queryVector: TestCatalog.RankingQueryVector));
+
+        Assert.Equal(new[] { _catalog.RunnerForMen.Name }, names);
+    }
+
+    [Fact]
+    public async Task WithVector_SizeAndColorOnSameVariant_StillRequired()
+    {
+        // מסנן המלאי, המידה והצבע נשמר גם כשיש דירוג (פריט 4 בצ'קליסט)
+        var names = await SearchNamesAsync(Query(
+            categoryId: _catalog.Sneakers.Id,
+            audienceId: _catalog.Women.Id,
+            sizeIds: new List<int> { _catalog.Size38.Id },
+            colorId: _catalog.White.Id,
+            maxPrice: 300,
+            queryVector: TestCatalog.RankingQueryVector));
+
+        Assert.Equal(new[] { _catalog.RunnerMatch.Name }, names);
+    }
+
+    [Fact]
+    public async Task WithVector_LimitTakesTheNearest_NotTheCheapest()
+    {
+        // Limit חל אחרי הדירוג: שני הקרובים, ולא שני הזולים (ההפך מ-Limit_ReturnsTheCheapestOnly)
+        var names = await SearchNamesAsync(Query(limit: 2, queryVector: TestCatalog.RankingQueryVector));
+
+        Assert.Equal(new[] { _catalog.RunnerExpensive.Name, _catalog.RunnerForMen.Name }, names);
     }
 }

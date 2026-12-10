@@ -5,6 +5,8 @@ using Shop.Services.Interfaces;
 using Shop.Domain.Entities;
 namespace Shop.Infrastructure.Repositories;
 
+using Pgvector;
+using Pgvector.EntityFrameworkCore;
 public class CatalogRepository : ICatalogRepository
 {
     private readonly AppDbContext _db;
@@ -24,8 +26,9 @@ public class CatalogRepository : ICatalogRepository
 
         return new CatalogLookups(categories, audiences, colors, sizes);
     }
-    // The one search query (SPEC 4.6). LINQ only; vector ranking comes in card 2.1.
-    public async Task<List<Product>> SearchAsync(ProductQuery query, CancellationToken ct)
+    // The one search query (SPEC 4.6). LINQ only, including the vector ranking (D-114).
+
+     public async Task<List<Product>> SearchAsync(ProductQuery query, CancellationToken ct)
     {
         IQueryable<Product> products = _db.Products.AsNoTracking();
 
@@ -63,11 +66,28 @@ public class CatalogRepository : ICatalogRepository
             && (colorId == null || v.ColorId == colorId)
             && (excludeColorId == null || v.ColorId != excludeColorId)));
 
-        // query.QueryVector is ignored until card 2.1: order by price (D-100).
-        // Id breaks ties, so the same query always returns the same order.
-        return await products
-            .OrderBy(p => p.Price)
-            .ThenBy(p => p.Id)
+        // With text: nearest meaning first, after all the WHERE filters above (D-08).
+        // Without text: by price (D-100). Id breaks ties, so the same query always returns the same order
+        IOrderedQueryable<Product> ordered;
+        if (query.QueryVector != null)
+        {
+            // Domain keeps float[] (D-81). EF.Property<Vector> reads the same column as a pgvector Vector,
+            // so EF translates CosineDistance to "Embedding" <=> @vector in SQL (D-114).
+            // Products without an embedding come last (D-115)
+            var queryVector = new Vector(query.QueryVector);
+            ordered = products
+                .OrderBy(p => p.Embedding == null)
+                .ThenBy(p => EF.Property<Vector>(p, nameof(Product.Embedding)).CosineDistance(queryVector))
+                .ThenBy(p => p.Id);
+        }
+        else
+        {
+            ordered = products
+                .OrderBy(p => p.Price)
+                .ThenBy(p => p.Id);
+        }
+
+        return await ordered
             .Take(query.Limit)
             .Include(p => p.Category)
             .Include(p => p.Audience)
@@ -75,6 +95,7 @@ public class CatalogRepository : ICatalogRepository
             .Include(p => p.Variants).ThenInclude(v => v.Color)
             .ToListAsync(ct);
     }
+    
 
     // One product with ALL its variants, stock 0 included, so the model can say "sold out".
     public async Task<Product?> GetDetailsAsync(int productId, CancellationToken ct)
