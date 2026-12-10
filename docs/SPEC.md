@@ -254,14 +254,14 @@ public record ProductQuery(
   1. ולידציה של `Strict` (רק `size`, ‏`price`, ‏`color`, אחרת `INVALID_STRICT`) ושל `Limit` (1 עד 10, ברירת מחדל 5) ו-`MaxPrice` (גדול מ-0). מחוץ לטווח: `INVALID_VALUE` (D-100).
   2. קריאה ל-`ProductSearchService.SearchAsync(input)`.
 - **תיאור למודל (טיוטה, P-15):**
-  > Search the store catalog. Use exact values from the valid-values list in the system prompt. Only products with stock > 0 for the requested size/color are returned. Put constraints the customer insisted on in `strict`. If there are no matches, `alternatives` explains what was relaxed.
+  > Search the store catalog. Use exact values from the valid-values list in the system prompt. Only products with stock > 0 for the requested size/color are returned. Use `text` for wishes that have no parameter; it orders results by relevance and never filters, so still send every parameter you know. If `textRanking` is `unavailable`, tell the customer the results are not ordered by their description. Put constraints the customer insisted on in `strict`. If there are no matches, `alternatives` explains what was relaxed.
 
 **`ProductSearchService`** (D-08, ‏D-11)
 1. ‏`CatalogValueResolver` מתרגם שמות למזהים.
-2. ‏`IEmbeddingService.EmbedQueryAsync(text)` **רק** כשנשלח `Text` (P-14).
+2. ‏`IEmbeddingService.EmbedQueryAsync(text)` **רק** כשנשלח `Text` (D-119). אם נזרקת `EmbeddingUnavailableException`, ממשיכים בלי וקטור, ו-`textRanking = "unavailable"` (D-115).
 3. בונה `ProductQuery` וקורא ל-`ICatalogRepository.SearchAsync`.
 4. אם אין שורות, קורא ל-`AlternativesFinder.FindAsync` (סעיף 4.5).
-5. ממפה ל-`SearchResultDto`: לכל מוצר `availableSizes` ו-`availableColors` (רק מלאי גדול מ-0), והמחיר דרך `IPriceCalculator`. תמיד `checkedAt = DateTime.UtcNow`.
+5. ממפה ל-`SearchResultDto`: לכל מוצר `availableSizes` ו-`availableColors` (רק מלאי גדול מ-0), והמחיר דרך `IPriceCalculator`. תמיד `checkedAt = DateTime.UtcNow`, ו-`textRanking` רק כשנשלח `text`.
 
 **`GetProductDetailsTool : ITool`** (D-10)
 - **קלט:** `GetProductDetailsInput(int? ProductId)`. חסר: `MISSING_FIELD`. לא קיים: `NOT_FOUND`.
@@ -311,7 +311,7 @@ public record ProductQuery(
   3. קוראים את `SeedData.json`, שמוטמע ב-dll (D-93), לתוך `SeedDataFile`. הפורמט בסעיף 11.
   4. בונים בזיכרון את טבלאות העזר ואת `StoreSettings`, ומילון של שם לישות לכל טבלת עזר.
   5. בונים את המוצרים, הווריאנטים והתמונות, עם הישויות מהמילונים (D-93). **שם לא מוכר זורק חריגה עם הודעה ברורה, והשרת לא עולה.**
-  6. מחשבים embeddings לכל המוצרים בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync` *(P-13: שם, תיאור, קטגוריה וקהל)*. **מכרטיס 2.1. עד אז `Embedding` נשאר NULL.**
+  6. **בכל עלייה** (גם כשהמסד לא ריק): מוצרים עם `Embedding = NULL` מקבלים embedding בקריאה אחת ל-`IEmbeddingService.EmbedDocumentsAsync`. הטקסט: `BuildEmbeddingText`, שם, תיאור, קטגוריה וקהל (D-119). ‏Cohere לא זמין: אזהרה, והשרת עולה (D-115).
   7. ‏`SaveChangesAsync` אחד שומר הכול, כטרנזקציה אחת (D-93).
 
 **`Repositories/`**

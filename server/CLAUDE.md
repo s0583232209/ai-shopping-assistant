@@ -6,6 +6,7 @@
 
 ## כתיבת קוד (D-84)
 - **חריג (D-98):** בפרויקטי הבדיקות (`Shop.Services.Tests`, ‏`Shop.Infrastructure.Tests`), ‏Claude Code כותב לקבצים. קוד הייצור נשאר אצל המשתמש.
+- **חריג (D-116):** את קובץ נתוני הדמו, `Shop.Infrastructure/Data/SeedData.json`, ‏Claude Code מעדכן, והמשתמש עובר על ה-diff. זה קובץ נתונים, לא קוד.
 - **Claude Code לא כותב לקבצים בשכבה הזו.** הקוד מוצג בצ'אט, מוכן להעתקה, עם נתיב מלא והסבר ברור לכל חלק. המשתמש מעתיק ומריץ את הפקודות.
 - מותר לקרוא קבצים, ולהריץ `dotnet build` ו-`dotnet test` כדי לבדוק.
 
@@ -22,7 +23,7 @@
 - **אין** ב-Services חבילה של EF Core או של SqlClient.
 - ממשקי ה-Repository **לא** חושפים `IQueryable`, ‏`DbSet`, ‏`Expression` או SQL. נכנסים אובייקטים פשוטים, ויוצאים ישויות או DTOs.
 - חיפוש מוצרים = `ICatalogRepository.SearchAsync(ProductQuery)` אחד. לוגיקת החלופות ב-`AlternativesFinder` רק בונה `ProductQuery` חדש. **לא מוסיפים מתודת Repository לכל סוג חלופה.**
-- SQL גולמי מותר רק ב-`CatalogRepository`, ורק לדירוג הווקטורי אם EF Core לא תומך בו (D-32, ‏O-04).
+- הדירוג הווקטורי כתוב ב-LINQ, עם `EF.Property<Vector>(...).CosineDistance(...)` (D-114). הטיפוס `Vector` של pgvector מופיע רק ב-Infrastructure. בלי SQL גולמי.
 
 ## Domain (D-66)
 - מחלקות C# רגילות. בלי attributes ובלי לוגיקה.
@@ -54,8 +55,9 @@
 - ai-service לא משתנה.
 
 ## סודות בפיתוח מקומי (D-90, ‏D-95)
-- מחוץ ל-docker compose: מחרוזת החיבור (`ConnectionStrings:Default`) ו-`INTERNAL_API_KEY` נשמרים ב-`dotnet user-secrets` של `Shop.Api`. בענן ובתוך compose: משתני סביבה.
-- אם אחד מהם חסר, השרת לא עולה, עם הודעה ברורה.
+- מחוץ ל-docker compose: מחרוזת החיבור (`ConnectionStrings:Default`), ‏`INTERNAL_API_KEY` ו-`Cohere:ApiKey` (D-117) נשמרים ב-`dotnet user-secrets` של `Shop.Api`. בענן ובתוך compose: משתני סביבה.
+- אם מחרוזת החיבור או `INTERNAL_API_KEY` חסרים, השרת לא עולה, עם הודעה ברורה.
+- **בלי `Cohere:ApiKey` השרת כן עולה:** החיפוש עובד בלי דירוג לפי `text`, ו-`textRanking` הוא `"unavailable"` (D-115).
 
 ## לוגים (D-47, ‏D-71)
 - בלי חבילות חדשות: `AddJsonConsole`, ‏`HttpLogging` עם גופים, והלוג של EF Core עם `EnableSensitiveDataLogging`.
