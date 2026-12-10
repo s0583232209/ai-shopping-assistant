@@ -5,6 +5,7 @@
 > הפירוק המלא ב-`docs/SPEC.md` §4, ובתרשימים ב-`docs/ARCHITECTURE.md` §4 ו-§8.
 
 ## כתיבת קוד (D-84)
+- **חריג (D-98):** בפרויקטי הבדיקות (`Shop.Services.Tests`, ‏`Shop.Infrastructure.Tests`), ‏Claude Code כותב לקבצים. קוד הייצור נשאר אצל המשתמש.
 - **Claude Code לא כותב לקבצים בשכבה הזו.** הקוד מוצג בצ'אט, מוכן להעתקה, עם נתיב מלא והסבר ברור לכל חלק. המשתמש מעתיק ומריץ את הפקודות.
 - מותר לקרוא קבצים, ולהריץ `dotnet build` ו-`dotnet test` כדי לבדוק.
 
@@ -64,5 +65,5 @@
 
 ## בדיקות (D-78)
 - `Shop.Services.Tests`: עם fakes כתובים ביד, בלי מסד ובלי ספריית mocking. רצות כברירת מחדל.
-- `Shop.Infrastructure.Tests`: מול SQL Server של docker compose, עם `[Trait("Category", "Integration")]`. לא רצות כברירת מחדל.
+- `Shop.Infrastructure.Tests`: מול Postgres של docker compose, במסד נפרד `shop_test` (D-99), עם `[Trait("Category", "Integration")]`. לא רצות כברירת מחדל.
 - הרצה רגילה: `dotnet test server/ --filter "Category!=Integration"`.

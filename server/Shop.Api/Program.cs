@@ -4,6 +4,8 @@ using Shop.Api.Middleware;
 using Shop.Infrastructure.Data;
 using Shop.Infrastructure.Extensions;
 using Shop.Services.Classes;
+using Shop.Services.Interfaces;
+using Shop.Services.Tools;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,7 +18,10 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<CatalogValueResolver>();
 builder.Services.AddScoped<FacetsService>();
 builder.Services.AddScoped<ToolRegistry>();
-// from card 1.5: builder.Services.AddScoped<ITool, SearchProductsTool>(); ...
+builder.Services.AddSingleton<IPriceCalculator, PriceCalculator>();
+builder.Services.AddScoped<ProductSearchService>();
+builder.Services.AddScoped<ITool, SearchProductsTool>();
+builder.Services.AddScoped<ITool, GetProductDetailsTool>();
 
 // Errors as ProblemDetails (D-73)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

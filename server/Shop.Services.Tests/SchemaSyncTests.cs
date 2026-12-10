@@ -1,15 +1,31 @@
 // בדיקת הסנכרון של D-12: שמות השדות בסכמה שהמודל רואה זהים לשמות המאפיינים ב-record הקלט.
 // זה השימוש היחיד ב-reflection בפרויקט, והוא רק בבדיקות (CARD_1.4 §4.7).
 using System.Text.Json;
+using Shop.Services.Classes;
 using Shop.Services.Interfaces;
 using Shop.Services.Tests.Fakes;
+using Shop.Services.Tools;
 
 namespace Shop.Services.Tests;
 
 public class SchemaSyncTests
 {
-    // מכרטיס 1.5: מוסיפים כאן את ה-Tools האמיתיים
-    public static TheoryData<ITool> AllTools => new() { new FakeTool() };
+    // כל Tool אמיתי חייב להופיע כאן. Tool חדש = שורה חדשה ברשימה (CLAUDE.md, "Tool חדש")
+    public static TheoryData<ITool> AllTools
+    {
+        get
+        {
+            var repository = new FakeCatalogRepository(LookupTestData.Create());
+            var searchService = new ProductSearchService(repository, new CatalogValueResolver(repository),
+                                                         new FakePriceCalculator());
+            return new TheoryData<ITool>
+            {
+                new FakeTool(),
+                new SearchProductsTool(searchService),
+                new GetProductDetailsTool(repository, new FakePriceCalculator())
+            };
+        }
+    }
 
     [Theory]
     [MemberData(nameof(AllTools))]

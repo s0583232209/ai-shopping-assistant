@@ -188,10 +188,10 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 | שדה | חוקים |
 |-----|-------|
 | `category`, ‏`audience`, ‏`size`, ‏`color` | אם נשלחו, חייבים להתאים בדיוק לשם בטבלה. אחרת מוחזר 400 `INVALID_VALUE` עם `allowed` |
-| `maxPrice` | מספר חיובי |
+| `maxPrice` | מספר גדול מ-0. אחרת מוחזר 400 `INVALID_VALUE` עם `field: "maxPrice"` (D-100) |
 | `text` | טקסט חופשי. אם נשלח, התוצאות מדורגות לפי דמיון וקטורי (D-08) |
 | `strict` | מערך שכל ערך בו מתוך `size`, ‏`price`, ‏`color`. אחרת מוחזר 400 `INVALID_STRICT` |
-| `limit` | ברירת מחדל 5, מקסימום 10 *(P-08)* |
+| `limit` | ברירת מחדל 5, טווח 1 עד 10. מחוץ לטווח מוחזר 400 `INVALID_VALUE` עם `field: "limit"` (D-100) |
 
 **תשובה 200, כשיש התאמות:**
 ```json
@@ -211,14 +211,15 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 {
   "matches": [],
   "alternatives": [
-    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "SIZE_NEARBY",     "size": "39" },
+    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "SIZE_NEARBY",     "sizes": ["37", "39"] },
     { "productId": 17, "name": "Street Pro",   "price": 329, "reason": "PRICE_ABOVE_MAX", "overBy": 29 },
-    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "OTHER_COLOR",     "color": "כחול" }
+    { "productId": 12, "name": "Cloud Runner", "price": 279, "reason": "OTHER_COLOR",     "colors": ["כחול", "שחור"] }
   ],
   "checkedAt": "2026-12-07T20:12:05Z"
 }
 ```
-- לכל היותר חלופה אחת מכל `reason` (D-11), והקודים הם *P-18*.
+- לכל היותר חלופה אחת מכל `reason` (D-11), והקודים לפי D-101.
+- ‏`sizes` ו-`colors`: כל המידות הסמוכות וכל הצבעים האחרים שיש מהם מלאי (D-102).
 - סוג שמופיע ב-`strict` לא יחזור.
 - אם אין חלופה מסוג מסוים, הוא פשוט לא מופיע.
 - אם אין שום חלופה, שני המערכים ריקים.
@@ -238,7 +239,7 @@ Python  --X-Request-Id: abc--> .NET /tools/*
   "checkedAt": "2026-12-07T20:12:40Z"
 }
 ```
-- ‏`variants` ממוינים לפי צבע, ובתוך כל צבע לפי `SortOrder` של המידה *(P)*.
+- ‏`variants` ממוינים לפי צבע, ובתוך כל צבע לפי `SortOrder` של המידה (D-100).
 
 ### שגיאות ב-Tools (D-13, הקודים: D-96)
 **400: שגיאה שהמודל יכול לתקן.** ‏Python מעביר את הגוף כמו שהוא למודל, כ-`tool_result` עם `is_error: true`. הגוף הוא `ProblemDetails`, עם שדות החוזה ברמה העליונה (D-73):
