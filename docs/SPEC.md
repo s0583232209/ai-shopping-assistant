@@ -95,7 +95,7 @@
 │   │   ├── Middleware/            # RequestIdMiddleware, InternalKeyMiddleware
 │   │   └── Program.cs
 │   ├── Shop.Services.Tests/       # xUnit, hand-written fakes (D-78)
-│   └── Shop.Infrastructure.Tests/ # xUnit vs SQL Server container, Category=Integration (D-78)
+│   └── Shop.Infrastructure.Tests/ # xUnit vs Postgres container (shop_test), Category=Integration (D-78, D-99)
 ├── ai-service/                    # D-50 (approved)
 │   ├── CLAUDE.md                  # layer rules (D-60)
 │   ├── app/
@@ -251,7 +251,7 @@ public record ProductQuery(
 **`SearchProductsTool : ITool`** (D-10)
 - **קלט:** `SearchProductsInput(string? Category, string? Audience, string? Size, string? Color, decimal? MaxPrice, string? Text, string[]? Strict, int? Limit)`.
 - **שלבים:**
-  1. ולידציה של `Strict` (רק `size`, ‏`price`, ‏`color`, אחרת `INVALID_STRICT`) ושל `Limit` (1 עד 10, ברירת מחדל 5, *P-08*).
+  1. ולידציה של `Strict` (רק `size`, ‏`price`, ‏`color`, אחרת `INVALID_STRICT`) ושל `Limit` (1 עד 10, ברירת מחדל 5) ו-`MaxPrice` (גדול מ-0). מחוץ לטווח: `INVALID_VALUE` (D-100).
   2. קריאה ל-`ProductSearchService.SearchAsync(input)`.
 - **תיאור למודל (טיוטה, P-15):**
   > Search the store catalog. Use exact values from the valid-values list in the system prompt. Only products with stock > 0 for the requested size/color are returned. Put constraints the customer insisted on in `strict`. If there are no matches, `alternatives` explains what was relaxed.
@@ -396,7 +396,7 @@ ORDER BY
   - ‏`ProductSearchService`, ‏`CatalogValueResolver` (ערך לא מוכר מחזיר `allowed`), שני ה-Tools, ‏`ToolRegistry`.
   - **בדיקת סנכרון הסכמות (D-12):** לכל `ITool`, שמות המאפיינים ב-`InputType` (ב-camelCase) שווים למפתחות ב-`InputSchema.properties`.
   - ‏`ChatService` (שמירה גם כש-`outcome` אינו `ok`, ‏503, ולידציה), ‏`ProductCardBuilder`, ‏`PriceCalculator`, ‏`ImageSelector`.
-- **`Shop.Infrastructure.Tests`** (`[Trait("Category", "Integration")]`, לא רצות כברירת מחדל): ‏`CatalogRepository.SearchAsync` מול SQL Server בקונטיינר: כל מסנן, הסתרת וריאנט עם מלאי 0, ‏`SizeIds`, ‏`ExcludeColorId`, ‏`MinPriceExclusive`, ודירוג וקטורי.
+- **`Shop.Infrastructure.Tests`** (`[Trait("Category", "Integration")]`, לא רצות כברירת מחדל): ‏`CatalogRepository.SearchAsync` מול SQL Server בקונטיינר: כל מסנן, הסתרת וריאנט עם מלאי 0, ‏`SizeIds`, ‏`ExcludeColorId`, ‏`MinPriceExclusive`, ודירוג וקטורי. **המסד: Postgres של docker compose, במסד נפרד `shop_test` (D-99).**
 - **הרצה:** `dotnet test server/ --filter "Category!=Integration"`. האינטגרציה: `dotnet test server/ --filter "Category=Integration"`, כשהמסד של docker compose רץ.
 
 ---
@@ -748,7 +748,7 @@ missing header --> uuid4 + warning
 - **מאחורי נטפרי** (במחשב של המשתמש): ייתכן שיידרשו תעודות בבניית האימג'ים ובקריאות היוצאות. ב-Python משתמשים ב-truststore. אם יידרש משהו בבנייה, נפתור כשנגיע לזה, בלי לכבות בדיקת תעודות.
 
 ## 10. פריסה ל-GCP (D-03, ‏D-19, ‏D-20, ‏P-21 עד P-24)
-- Cloud SQL for SQL Server 2025 במהדורת Express. ‏backend מתחבר דרך החיבור המובנה של Cloud Run ל-Cloud SQL *(P)*.
+- Cloud SQL for PostgreSQL עם pgvector (D-99). ‏backend מתחבר דרך החיבור המובנה של Cloud Run ל-Cloud SQL *(P)*.
 - שלושה שירותי Cloud Run. ל-backend יש `--max-instances=2`.
 - הסודות מגיעים מ-Secret Manager כמשתני סביבה.
 - תקרת הוצאה של 4 דולר בקונסולה של Anthropic, והתראות תקציב ב-GCP ב-50% וב-90%.
