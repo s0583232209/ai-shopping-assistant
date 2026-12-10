@@ -142,7 +142,7 @@ Shop.Api  ──►  Shop.Services  ──►  Shop.Domain
 ### 4.1 תצורה (D-28, ‏D-29, ‏D-32)
 - ‏.NET 10, ‏ASP.NET Core עם Controllers, ‏EF Core עבור SQL Server.
 - כל התצורה מגיעה ממשתני סביבה (טבלה בסעיף 8). אין סודות בקוד או ב-`appsettings.json`.
-- **CORS** פתוח רק למקור של Angular *(P-10)*.
+- **CORS** פתוח רק למקור של Angular (D-106).
 - **הגבלת קצב** עם ה-rate limiter המובנה: fixed-window של 20 בקשות בדקה לכל כתובת IP, רק על `/api/chat` (D-20). כשחורגים מוחזר 429 בפורמט של D-73 *(הנוסח P-12, ‏P-16)*.
   - **ב-Cloud Run:** את ה-IP של הלקוח קוראים מ-`X-Forwarded-For`, כלומר מפעילים Forwarded Headers.
 - **חבילות** (כל אחת באישור, בכרטיס שבו היא נדרשת): `Microsoft.EntityFrameworkCore.SqlServer` ו-`Microsoft.EntityFrameworkCore.Design` ב-Infrastructure, ו-xUnit בפרויקטי הבדיקות. בלי AutoMapper, בלי MediatR (D-68) ובלי ספריית mocking (D-78).
@@ -686,8 +686,8 @@ missing header --> uuid4 + warning
   5. ‏`isWaiting.set(false)`.
   - כפתור השליחה מושבת בזמן ההמתנה ובהודעה ריקה.
   - שדה הקלט מוגבל ל-500 תווים, עם מונה.
-  - ‏`sessionId`: ‏`crypto.randomUUID()`. האם נשמר ב-`sessionStorage` *(P-09, פתוח)*.
-- **`ChatApi.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`, עם `X-Request-Id` חדש לכל שליחה (D-47). המקור של `apiBaseUrl` *(P, פתוח)*.
+  - ‏`sessionId`: ‏`crypto.randomUUID()`. האם נשמר ב-`sessionStorage` *(P-09, פתוח)*. עד אז, בזיכרון בלבד (D-107).
+- **`ChatApi.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`, עם `X-Request-Id` חדש לכל שליחה (D-47). ‏`apiBaseUrl` מגיע מ-`src/environments/environment.ts` (D-106).
 - **`CatalogApi.getProducts()`:** ‏`GET {apiBaseUrl}/api/products` (D-76).
 - **`errorMessageFor(error)`:** אם השרת החזיר `message` (‏400, ‏429, ‏503) מציגים אותו (D-34). אחרת, הודעה כללית *(P, נוסח פתוח)*.
 - **`WaitingIndicator`:** טקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
@@ -714,11 +714,12 @@ missing header --> uuid4 + warning
 | שירות | משתנה | ברירת מחדל | מקור |
 |-------|-------|-------------|------|
 | .NET | `ConnectionStrings__Default` | — | Secret Manager, ‏P-22 |
-| .NET | `AiService__BaseUrl` | — | |
+| .NET | `AiService__BaseUrl` | — | ב-compose: `http://ai-service:8000` |
+| .NET | `AiService__TimeoutSeconds` | `60` | D-108 |
 | .NET | `INTERNAL_API_KEY` | — | Secret Manager, ‏D-19. מקומית: user-secrets (D-95). חסר: השרת לא עולה |
 | .NET | `Cohere__ApiKey` | — | Secret Manager |
 | .NET | `Cohere__Model` | לפי O-05 | |
-| .NET | `Cors__AllowedOrigin` | — | P-10 |
+| .NET | `Cors__AllowedOrigin` | — | D-106. מקומית: `http://localhost:4200` |
 | .NET | `Chat__HistoryLimit` | `10` | D-17 |
 | .NET | `RateLimit__PermitPerMinute` | `20` | D-20 |
 | .NET | `Chat__MaxMessageLength` | `500` | D-20 |
@@ -735,7 +736,7 @@ missing header --> uuid4 + warning
 | Python | `LLM_INPUT_PRICE_PER_MTOK` | `0.10` | D-56 |
 | Python | `LLM_OUTPUT_PRICE_PER_MTOK` | `0.50` | D-56 |
 | Python | `LOG_LEVEL` | `INFO` | D-53 |
-| Angular | `apiBaseUrl` (קובץ תצורה) | — | P |
+| Angular | `apiBaseUrl` (`src/environments/environment.ts`) | `http://localhost:5255` | D-106 |
 
 ההגדרות העסקיות (אחוז המחיר, צעד המידה ומספר החלופות לכל סוג) **אינן** משתני סביבה. הן יושבות ב-`StoreSettings` במסד (D-11, ‏D-14).
 

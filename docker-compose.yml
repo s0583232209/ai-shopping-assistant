@@ -1,5 +1,5 @@
 # הסביבה המקומית: פקודה אחת (docker compose up --build) מעלה את המסד ואת השירותים.
-# הערכים מגיעים מ-.env (לפי .env.example). ה-server יתווסף אחרי אישור שלב ב' שלו (כרטיס 0.4).
+# הערכים מגיעים מ-.env (לפי .env.example). ה-server נוסף בכרטיס 1.7ב (D-105).
 #
 # נטפרי (O-11): הבנייה משתמשת ב-certs/netfree-ca.crt, שלא נכנס למאגר.
 # מי שלא מאחורי נטפרי יוצר קובץ ריק באותו שם, והשלב בבנייה מדולג.
@@ -60,6 +60,26 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is missing in .env}
     ports:
       - "127.0.0.1:8000:8000"
+
+  # D-105: ה-server. מחכה שהמסד יהיה מוכן, כי בעלייה הוא מריץ מיגרציות וטוען נתוני דמו.
+  server:
+    build:
+      context: ./server
+      secrets:
+        - netfree_ca
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=shop;Username=shop;Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY is missing in .env}
+      AiService__BaseUrl: http://ai-service:8000 # שם השירות ב-compose הוא שם המחשב ברשת הפנימית
+      AiService__TimeoutSeconds: "60" # D-108
+      Cors__AllowedOrigin: http://localhost:4200 # D-106: המקור של ה-client בדפדפן
+    ports:
+      - "127.0.0.1:5255:8080" # אותו פורט כמו בהרצה מ-Visual Studio, כך ש-apiBaseUrl לא משתנה
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
 
   client:
     build:
