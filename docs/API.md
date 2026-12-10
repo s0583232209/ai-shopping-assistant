@@ -169,7 +169,7 @@ Python  --X-Request-Id: abc--> .NET /tools/*
   "sizes":      ["36", "37", "38", "XS", "S", "M"]
 }
 ```
-- ‏`sizes` ממוינות לפי `SortOrder`. השאר ממוינים לפי שם *(P)*.
+- ‏`sizes` ממוינות לפי `SortOrder`. השאר ממוינים לפי שם (D-94).
 
 ### `POST /tools/search_products` (D-10, ‏D-11)
 **קלט** (כל השדות אופציונליים):
@@ -240,7 +240,7 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 ```
 - ‏`variants` ממוינים לפי צבע, ובתוך כל צבע לפי `SortOrder` של המידה *(P)*.
 
-### שגיאות ב-Tools (D-13, הקודים הם *P-19*)
+### שגיאות ב-Tools (D-13, הקודים: D-96)
 **400: שגיאה שהמודל יכול לתקן.** ‏Python מעביר את הגוף כמו שהוא למודל, כ-`tool_result` עם `is_error: true`. הגוף הוא `ProblemDetails`, עם שדות החוזה ברמה העליונה (D-73):
 ```json
 { "type": "...", "title": "Bad Request", "status": 400,

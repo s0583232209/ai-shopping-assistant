@@ -239,7 +239,7 @@ public record ProductQuery(
 - `ResolveCategoryIdAsync`, ‏`ResolveAudienceIdAsync`, ‏`ResolveColorIdAsync`, ‏`ResolveSizeAsync` (מחזיר את ה-`Size`, כולל `SortOrder`).
 - ערך לא מוכר זורק `ToolValidationException(INVALID_VALUE, field, allowed)`.
 
-**`FacetsService`** (D-09): `GetAsync()` מחזיר `FacetsDto`. המידות לפי `SortOrder`, והשאר לפי שם *(P)*.
+**`FacetsService`** (D-09, ‏D-94): `GetAsync()` מחזיר `FacetsDto`. מקבל את `ICatalogRepository` ישירות. המידות לפי `SortOrder`, והשאר לפי שם (`StringComparer.Ordinal`).
 
 **`SettingsService`** (D-11, ‏P-17): `GetAlternativeSettingsAsync()` קורא את `ISettingsRepository` **בכל** חיפוש, ומחזיר `AlternativeSettings(PriceTolerancePercent, SizeStep, PerType)`. מפתח חסר או ערך לא תקין זורק חריגה, כלומר 500, כי זו תקלת תצורה.
 
@@ -715,7 +715,7 @@ missing header --> uuid4 + warning
 |-------|-------|-------------|------|
 | .NET | `ConnectionStrings__Default` | — | Secret Manager, ‏P-22 |
 | .NET | `AiService__BaseUrl` | — | |
-| .NET | `INTERNAL_API_KEY` | — | Secret Manager, ‏D-19 |
+| .NET | `INTERNAL_API_KEY` | — | Secret Manager, ‏D-19. מקומית: user-secrets (D-95). חסר: השרת לא עולה |
 | .NET | `Cohere__ApiKey` | — | Secret Manager |
 | .NET | `Cohere__Model` | לפי O-05 | |
 | .NET | `Cors__AllowedOrigin` | — | P-10 |
@@ -743,7 +743,7 @@ missing header --> uuid4 + warning
 
 ## 9. הרצה מקומית (D-03, ‏P-01)
 - ‏`cp .env.example .env`, ממלאים מפתחות, ואז `docker compose up --build`.
-- **server מחוץ ל-compose** (Visual Studio, ‏`dotnet ef`): מחרוזת החיבור ב-`dotnet user-secrets` של `Shop.Api`, תחת `ConnectionStrings:Default` (D-90).
+- **server מחוץ ל-compose** (Visual Studio, ‏`dotnet ef`): מחרוזת החיבור ב-`dotnet user-secrets` של `Shop.Api`, תחת `ConnectionStrings:Default` (D-90). גם `INTERNAL_API_KEY` שם, עם אותו ערך כמו ב-`.env` (D-95).
 - ‏`sqlserver`: האימג' `mcr.microsoft.com/mssql/server:2025-latest`, ‏`MSSQL_PID=Express`, ‏`ACCEPT_EULA=Y`, עם healthcheck. השירות `backend` מחכה שהמסד יהיה תקין.
 - **מאחורי נטפרי** (במחשב של המשתמש): ייתכן שיידרשו תעודות בבניית האימג'ים ובקריאות היוצאות. ב-Python משתמשים ב-truststore. אם יידרש משהו בבנייה, נפתור כשנגיע לזה, בלי לכבות בדיקת תעודות.
 

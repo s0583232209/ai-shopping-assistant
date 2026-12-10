@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 1.2 (server), על הענף `card-1.2-db-schema`. שלבים A עד E הושלמו, ושלב F בוטל (D-91). נשאר: ניקוי נתוני הבדיקה וסגירת הכרטיס ב-Trello.
+> עודכן: כרטיס 1.4 (תשתית ה-Tools), על הענף `card-1.4-tools-infrastructure`. כל שבעת השלבים כתובים, ו-16 בדיקות היחידה עוברות. נשאר: בדיקה ידנית של הנתיבים, ניקוי, commit וסגירת הכרטיס ב-Trello.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -34,7 +34,7 @@
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
 - **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. שמות המחלקות אושרו בכל השכבות (D-50, ‏D-64, ‏D-71). פרטים שעדיין מסומנים P הם הצעות.
-- **קוד:** ai-service (שלד, כרטיס 1.7א), שרת מדומה (1.7ג), שלד ה-client, ובכרטיס 1.2 שלד ה-server.
+- **קוד:** ai-service (שלד, כרטיס 1.7א), שרת מדומה (1.7ג), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), ותשתית ה-Tools (1.4).
 - **בקוד של server ושל client, Claude Code לא כותב לקבצים (D-84).** הוא מציג קוד להעתקה עם הסבר מלא, והמשתמש מעתיק ומריץ את הפקודות.
 - **המאגר:** נפתח ב-GitHub (D-49). הקישור בסעיף 2א.
 
@@ -68,35 +68,38 @@
   - ai-service (כרטיס 0.2): אושר.
   - client (0.3): הפירוק אושר (D-63, ‏D-64). נשארו שאלות פרטים, ופתיחת כרטיסים מפורטים.
   - server (0.4): הפירוק אושר (D-71 עד D-79). SPEC §4 ו-ARCHITECTURE §4 סודרו לפי ארבעת הפרויקטים. נשארו כרטיסים מפורטים ב-Trello.
-- ~~O-01~~ **ב רגסנ-D-92** (0.6 סיטרכ): ב גולטקה ןכות-[CATALOG.md](CATALOG.md) בו-`SeedData.json`. ףיסומ שמתשמה :ראשנ .תונומתה תא
+- ~~O-01~~ **נסגר ב-D-92** (כרטיס 0.6): תוכן הקטלוג ב-[CATALOG.md](CATALOG.md) וב-`SeedData.json`. נשאר: המשתמש מוסיף את התמונות.
+- **O-15:** האם Claude Code כותב את הבדיקות ב-server. בכרטיס 1.4 זה נעשה כחריג חד-פעמי. ההחלטה הסופית לפני כרטיס 1.5.
 - **בדיקות טכניות במהלך העבודה:**
   - O-05: מודל ה-embeddings של Cohere (הממד נסגר: 1024, ‏D-86)
   - O-06: האם Haiku עומד בסט ההערכה
   - O-10: אזור בענן
 
-## 6. הצעד הבא: המשך כרטיס 1.2 (סכמת המסד ומיגרציה ראשונה)
-**מה כבר נעשה בכרטיס:**
-- שלד ה-server: ארבעה פרויקטים ושני פרויקטי בדיקות, עם ההפניות של D-67 בלבד.
-- 9 הישויות ב-`Shop.Domain/Entities/` (D-81, ‏D-82, ‏D-83).
-- **שלב A:** החבילות וכלי `dotnet-ef`, נעולים לקו 10.x (D-85).
-- **שלב B:** שירות `postgres` ב-docker compose (`pgvector/pgvector:0.8.7-pg16`, ‏D-80). המשתמש והמסד: `shop`. הפורט: `127.0.0.1:5432`. ‏`sqlserver` עבר ל-profile בשם `sqlserver`. ב-`.env.example` נוסף `POSTGRES_PASSWORD`.
-- **שלב C:** ‏`AppDbContext` ו-9 configurations ב-`Shop.Infrastructure/Data/`, לפי D-80 ו-D-86 עד D-89. ה-build עובר.
-- **שלב D:** ‏`Shop.Infrastructure/Extensions/DependencyInjection.cs` (`AddInfrastructure`: ‏`UseNpgsql` + `UseVector()` + `EnableSensitiveDataLogging`, וחריגה ברורה אם מחרוזת החיבור חסרה). ‏`Program.cs` קורא לו, ו-Scalar פעיל בפיתוח. מחרוזת החיבור המקומית ב-user-secrets של `Shop.Api` (D-90).
-- **שלב E:** המיגרציה `20261209132353_InitialCreate` ב-`Shop.Infrastructure/Data/Migrations/` נבדקה מול ההחלטות והוחלה. במסד: 9 הטבלאות, ‏`__EFMigrationsHistory` והרחבת `vector` 0.8.7. המשתמש בדק ידנית ב-psql את האילוצים של פריטי הצ'קליסט 2 עד 4.
+## 6. הצעד הבא: סיום כרטיס 1.4 (תשתית ה-Tools: סכמות, facets ומפתח פנימי)
+מסמך העבודה של הכרטיס: [CARD_1.4_TOOLS.md](CARD_1.4_TOOLS.md).
 
-**הפקודות של EF** (מתוך `server/`, תמיד עם `--project Shop.Infrastructure --startup-project Shop.Api -- --environment Development`):
-- `dotnet ef migrations add <Name> ... --output-dir Data/Migrations`
-- `dotnet ef database update ...`
-- שורת ה-`fail` על `__EFMigrationsHistory` במסד ריק צפויה: EF בודק את ההיסטוריה לפני שהטבלה קיימת.
+**מה כבר נעשה בכרטיס** (המשתמש כתב את קוד הייצור, ו-Claude Code כתב את הבדיקות כחריג חד-פעמי, O-15):
+- **schema:** ‏`ITool`, ‏`ToolSchemaDto`, ‏`ToolRegistry.GetSchemas()`, ‏`GET /tools/schema`. בלי Tools רשומים התשובה היא `{"tools":[]}`.
+- **facets:** ‏`CatalogLookups`, ‏`ICatalogRepository.GetLookupsAsync`, ‏`CatalogRepository` (ב-`Shop.Infrastructure/Repositories/`), ‏`FacetsService` (D-94), ‏`GET /tools/facets`.
+- **resolver:** ‏`ToolValidationException` (הקודים: D-96) ו-`CatalogValueResolver`, עם מטמון לבקשה אחת. עוד אין מי שקורא לו בקוד הייצור. מ-1.5, ‏`SearchProductsTool`.
+- **הרצת Tool:** ‏`ToolRegistry.Exists` ו-`ExecuteAsync` (‏`JsonException` הופכת ל-`INVALID_VALUE`), ו-`POST /tools/{name}` (שם לא מוכר מחזיר 404).
+- **שגיאות:** ‏`GlobalExceptionHandler`: ‏`ToolValidationException` מחזירה 400 עם `error`, ‏`message`, ‏`field` ו-`allowed` ברמה העליונה. כל השאר מחזיר 500 בלי פרטים.
+- **middleware:** ‏`RequestIdMiddleware` ו-`InternalKeyMiddleware`. המפתח המקומי ב-user-secrets, ובלי המפתח השרת לא עולה (D-95).
+- **בדיקות:** 16 בדיקות ב-`Shop.Services.Tests`: ‏`ToolRegistry`, סנכרון הסכמות (D-12), ‏`FacetsService` ו-`CatalogValueResolver`.
 
 **מה נשאר, לפי הסדר:**
-- **ניקוי:** במסד נשארו 6 שורות מהבדיקה הידנית. לפני כרטיס 1.3 מריצים ב-psql: `TRUNCATE "ProductImages", "ProductVariants", "Products", "Colors", "Sizes", "Categories", "Audiences" RESTART IDENTITY;`
-- **F: בוטל (D-91).** האילוצים נבדקו ידנית ב-psql. בדיקות אוטומטיות רשומות כשיפור עתידי, לפני המעבר ל-SQL Server.
-- **סיום הכרטיס:** הצעה לסמן את פריטי הצ'קליסט ב-Trello ולהעביר ל-Ready To Check, רק באישור (D-70). פריט 1 כבר מסומן, ועכשיו הוא נכון. בתיאור הכרטיס שתי שורות לא מעודכנות: חבילות SQL Server (היום Npgsql ו-Pgvector, ‏D-85), ו-O-14 (נסגר ב-D-81).
+- **בדיקה ידנית** (עם הכותרת `X-Internal-Key`): בלי מפתח מתקבל 401. עם מפתח: schema ו-facets מחזירים 200, ו-`POST /tools/anything` מחזיר 404.
+- **commit** של העבודה והתיעוד (D-94, ‏D-95, ‏D-96).
+- **סיום הכרטיס:** הצעה לסמן את פריטי הצ'קליסט ב-Trello ולהעביר ל-Ready To Check, רק באישור (D-70). בכרטיס אולי מופיעים גם הלוגים (`HttpLogging`, ‏`AddJsonConsole` עם scopes). לבדוק בכרטיס, באישור.
 
-**דרך העבודה מעכשיו (בקשת המשתמש):** ב-server וב-client, ‏Claude Code מסביר מה הקוד צריך להכיל, **המשתמש כותב**, ו-Claude Code קורא את הקבצים, בודק ומציע תיקונים. עדיין לא נרשם כהחלטה: לשאול אם לרשום D-92 שמעדכן את D-84, את `CLAUDE.md` §1.6 ואת `server/CLAUDE.md`.
+**פקודות:**
+- בדיקות: `dotnet test --filter "Category!=Integration"`, מתוך `server/`.
+- סוד מקומי: `dotnet user-secrets set "INTERNAL_API_KEY" "<value>" --project Shop.Api`.
+- הפקודות של EF (מתוך `server/`, תמיד עם `--project Shop.Infrastructure --startup-project Shop.Api -- --environment Development`): `dotnet ef migrations add <Name> ... --output-dir Data/Migrations` ו-`dotnet ef database update ...`.
 
-**אחר כך:** סגירת הפרטים של client (0.3), והמשך לפי הכרטיסים ב-Trello.
+**דרך העבודה (בקשת המשתמש):** ב-server וב-client, ‏Claude Code מסביר מה הקוד צריך להכיל, **המשתמש כותב**, ו-Claude Code קורא את הקבצים, מריץ build ובדיקות, ומציע תיקונים. החריגים בכרטיס 1.4 נעשו לבקשת המשתמש: Claude Code כתב את הבדיקות (O-15) ותיקן שמות קבצים.
+
+**אחר כך:** כרטיס 1.5 (‏`SearchProductsTool`, ‏`GetProductDetailsTool`, ‏`ProductSearchService`, ‏`PriceCalculator`), והחלטה על O-15.
 
 ## 7. רקע שימושי מפרויקטים קודמים של המשתמש
 - **focus-flow** (‏github.com/s0583232209/focus-flow): ‏React, ‏FastAPI ו-MongoDB על Cloud Run. דפוסים שאפשר לקחת: סקריפט פריסה עם Secret Manager ואזור me-west1, ‏`/health` שבודק את המסד, שגיאות JSON אחידות, שירות בלי מצב בזיכרון, והערות בעברית בקוד.

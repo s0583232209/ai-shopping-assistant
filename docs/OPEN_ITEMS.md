@@ -19,6 +19,7 @@
 | ~~O-12~~ | **הועבר ל-D-47:** היקף הלוגים | — | — |
 | ~~O-13~~ | **הועבר ל-D-67:** מבנה הפרויקטים ב-server | — | — |
 | ~~O-14~~ | **הועבר ל-D-81:** ‏`float[]?` ב-Domain, והמרה לטיפוס של הספק ב-Infrastructure | — | — |
+| **O-15** | האם Claude Code כותב את הבדיקות ב-server (`Shop.Services.Tests`), בשונה מ-D-84? בכרטיס 1.4 זה נעשה **כחריג חד-פעמי**, לבקשת המשתמש. ההחלטה הסופית בהמשך | כרטיס 1.5 | המשתמש |
 | ~~O-08~~ | **הועבר ל-D-63.** האם צריך דף קטלוג (`GET /api/products`) בנוסף לצ'אט? לפי חבילת ההעברה זה אופציונלי, ולא הוחלט | ממשק | המשתמש |
 
 ## הצעות שממתינות לאישור (P-xx)
@@ -54,7 +55,7 @@
 | **P-16** | נוסח ההודעות הקבועות (תקלה, חריגה ממספר הקריאות, הגבלת קצב), ב-[SPEC.md](SPEC.md) סעיף 7 |
 | **P-17** | שמות המפתחות ב-`StoreSettings`: `AlternativePriceTolerancePercent=15`, ‏`AlternativeSizeStep=1`, ‏`AlternativesPerType=1` |
 | **P-18** | קודי `reason` לחלופות: `SIZE_NEARBY`, ‏`PRICE_ABOVE_MAX`, ‏`OTHER_COLOR` |
-| **P-19** | קודי שגיאה ב-400: `INVALID_VALUE`, ‏`MISSING_FIELD`, ‏`INVALID_STRICT`, ‏`NOT_FOUND` |
+| ~~P-19~~ | **הועבר ל-D-96:** קודי שגיאה ב-400: `INVALID_VALUE`, ‏`MISSING_FIELD`, ‏`INVALID_STRICT`, ‏`NOT_FOUND` |
 | ~~P-20~~ | **הועבר ל-D-81:** מקרי קצה מכוונים בקטלוג |
 
 ### ענן
