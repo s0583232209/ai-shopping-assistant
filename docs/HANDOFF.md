@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 2.1 (‏embeddings ודירוג לפי `text`), על הענף `card-2.1-text-embeddings`. הקוד כתוב, 126 בדיקות יחידה ו-24 בדיקות אינטגרציה עוברות, וה-embeddings של 30 המוצרים נשמרו. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.2.
+> עודכן: כרטיס 2.2 (חיבור ל-Claude ולולאת ה-Tools), על הענף `card-2.2-claude-loop`. הקוד כתוב, 60 בדיקות pytest עוברות, והבדיקה הידנית עברה ב-docker מול Claude. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.3.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -34,7 +34,7 @@
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
 - **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. שמות המחלקות אושרו בכל השכבות (D-50, ‏D-64, ‏D-71). פרטים שעדיין מסומנים P הם הצעות.
-- **קוד:** ai-service (שלד, כרטיס 1.7א), שרת מדומה (1.7ג), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), תשתית ה-Tools (1.4), שני ה-Tools (1.5), החלופות עם `strict` (1.6), ו-`text` עם embeddings של Cohere ודירוג וקטורי (2.1).
+- **קוד:** ai-service (שלד, כרטיס 1.7א, ולולאת ה-Tools מול Claude, 2.2), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), תשתית ה-Tools (1.4), שני ה-Tools (1.5), החלופות עם `strict` (1.6), ו-`text` עם embeddings של Cohere ודירוג וקטורי (2.1).
 - **בקוד של server, Claude Code לא כותב לקבצים (D-84).** הוא מציג קוד להעתקה עם הסבר מלא, והמשתמש מעתיק ומריץ את הפקודות.
 - **בקוד של client, Claude Code כותב את הקוד (D-112)**, ומסביר כל קובץ, כל חלק וכל מושג בפירוט רב מאוד.
 - **המאגר:** נפתח ב-GitHub (D-49). הקישור בסעיף 2א.
@@ -76,21 +76,28 @@
   - O-06: האם Haiku עומד בסט ההערכה
   - O-10: אזור בענן
 
-## 6. הצעד הבא: כרטיס 2.2 (חיבור ל-Claude ולולאת ה-Tools)
+## 6. הצעד הבא: כרטיס 2.3 (שגיאות וגבולות בלולאה)
 
-**כרטיס 2.1 (‏embeddings ודירוג לפי `text`) הושלם** על הענף `card-2.1-text-embeddings`. המשתמש כתב את קוד הייצור, ו-Claude Code כתב את הבדיקות (D-98):
-- **Services:** ‏`IEmbeddingService` (‏`EmbedDocumentsAsync`, ‏`EmbedQueryAsync`), ‏`EmbeddingUnavailableException`, ‏`Text` ב-`SearchProductsInput` ובסכמה, ו-`TextRanking` ב-`SearchResultDto` (`applied` / `unavailable`, או חסר). ‏`ProductSearchService` קורא ל-Cohere רק כשיש `text`, ותופס רק את `EmbeddingUnavailableException` (D-115).
-- **Infrastructure:**
-  - ‏`CohereOptions` ו-`CohereEmbeddingService`: ‏`/v2/embed`, ‏`embed-v4.0`, ‏1024, ‏timeout לכל קריאה (D-118), ולוג בלי המפתח.
-  - ‏`SeedDataLoader`: טוען בלי embeddings, ואז בכל עלייה משלים את מה שחסר בקריאה אחת (D-115). ‏`BuildEmbeddingText`: שם, תיאור, קטגוריה וקהל (D-119).
-  - ‏`CatalogRepository`: ‏`EF.Property<Vector>(...).CosineDistance(...)` אחרי ה-`WHERE`, ומוצר בלי embedding אחרון (D-114).
-- **נתונים:** 30 תיאורים מורחבים ב-`SeedData.json` וב-CATALOG §3א (D-116).
-- **ההחלטות:** ‏D-113 (המודל, ההשוואה ב-[EMBEDDINGS_EVAL.md](EMBEDDINGS_EVAL.md)), ‏D-114 (‏`EF.Property<Vector>`, עם ניסוי), ‏D-115 (‏Cohere לא זמין), ‏D-116 (‏`SeedData.json`), ‏D-117 (המפתח), ‏D-118 (‏timeout), ‏D-119 (הטקסט של מוצר).
-- **בדיקות:** ‏106 ב-`Shop.Services.Tests`, ‏20 יחידה ו-24 אינטגרציה ב-`Shop.Infrastructure.Tests`. **אף בדיקה לא קוראת ל-Cohere:** ‏`FakeEmbeddingService`, ו-`FakeHttpMessageHandler` עם הכתובת `https://cohere.invalid`.
-- **בדיקה ידנית:** אחרי מחיקת המסד וטעינה מחדש, ל-30 המוצרים יש embedding.
-- **עוד פתוח:** עדכון `server/CLAUDE.md` ו-`CLAUDE.md` הראשי לפי D-116 ו-D-117 (ממתין לאישור המשתמש).
+**כרטיס 2.2 (חיבור ל-Claude ולולאת ה-Tools) הושלם** על הענף `card-2.2-claude-loop`. ב-ai-service, ‏Claude Code כתב את הקוד ואת הבדיקות:
+- **`config.py`:** כל שדה עם `Field(validation_alias="<ENV_NAME>")` (D-123). נוספו `ANTHROPIC_API_KEY`, ‏`BACKEND_URL`, ‏`LLM_*` (מודל, ‏max_tokens, ‏effort, ‏timeout, מחירים), ‏`MAX_TOOL_CALLS` ו-`TOOL_TIMEOUT_SECONDS`.
+- **`tools_gateway.py`:** ‏`ToolsGateway` מול `/tools/*` של ה-server. הסכמות נשמרות במטמון אחרי הצלחה, וה-facets נשלפים בכל בקשה. ‏200 מחזיר תוצאה, ‏400 מחזיר `is_error`, וכל השאר זורק `ToolSystemError`.
+- **`llm_gateway.py`:** ‏`LlmGateway` מופשט ו-`AnthropicGateway` (‏`AsyncAnthropic`, ‏`output_config.effort`). ‏`raw_content` חוזר בלי שינוי. ‏`create_gateway` לפי `LLM_PROVIDER`, ו-`estimate_cost_usd`.
+- **`prompt_builder.py`:** הכללים הקבועים (P-15) ועוד כללי הכיול (D-125), ובסוף הערכים החוקיים מה-facets.
+- **`chat_loop.py`:** הלולאה, עם מגבלת `MAX_TOOL_CALLS` (‏`limit_reached`, ‏D-121), ולוג "chat summary" עם טוקנים ועלות.
+- **`tls.py`:** הקשר SSL אחד, ‏truststore בלי `VERIFY_X509_STRICT`, בגלל תעודות השורש הישנות של נטפרי (D-124).
+- **docker compose:** ‏ai-service תלוי ב-server, ולא להפך. השרת המדומה נמחק (D-122).
+- **בדיקות:** 60 ב-pytest, עם `FakeLlm`, ‏`FakeToolsGateway` ו-`httpx2.MockTransport`. אף בדיקה לא קוראת ל-Anthropic.
+- **בדיקה ידנית ב-docker:** "אני מחפשת נעלי ספורט לבנות במידה 38 עד 300 ש"ח". החיפוש הראשון נכון (נשים, לבן, 38, עד 300), והתשובה אומרת שלבן במידה 38 אזל ומפרטת את המידות הזמינות. עלות של כ-0.003$ לשאלה.
+- **ההחלטות:** ‏D-121 עד D-125.
 
-**כרטיס 2.2:** חיבור ai-service ל-Claude ולולאת ה-Tools. ‏`search_products` מחזיר עכשיו גם `textRanking`, והתיאור שלו כבר אומר למודל מה לעשות כשהערך `unavailable`.
+**כרטיס 2.3:** שגיאות וגבולות בלולאה. נשאר מכרטיס 2.2:
+- תפיסת `ToolSystemError` והחזרת הודעה קבועה עם `tool_failure` (D-13). כרגע החריג לא נתפס.
+- בדיקת `stop_reason` (‏`max_tokens` או `refusal` מחזיר `llm_incomplete`, ‏D-55).
+- ה-timeouts: ‏30 שניות ל-LLM, כפול ניסיונות חוזרים, מול 60 שניות ב-server (ההערה בכרטיס 2.3 ב-Trello).
+
+**נשאר לכרטיסים הבאים:**
+- **2.4:** ה-server עדיין שולח היסטוריה ריקה, ולכן שאלת המשך ("את הראשונה") לא עובדת דרך ה-server. מול ai-service ישירות, עם היסטוריה, היא עבדה.
+- **2.5:** המודל שם ב-`strict` את כל האילוצים, גם צבע שהלקוח לא התעקש עליו, וכך ה-server לא מחשב חלופות.
 
 **פקודות** (מתוך `server/`):
 - בדיקות יחידה: `dotnet test --filter "Category!=Integration"`.
