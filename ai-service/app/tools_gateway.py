@@ -10,6 +10,7 @@ import httpx2
 
 from app.config import Settings
 from app.log_setup import request_id_var
+from app.tls import create_ssl_context
 
 logger = logging.getLogger("ai_service.tools")
 
@@ -34,6 +35,8 @@ class ToolsGateway:
         self._http = http or httpx2.AsyncClient(
             base_url=settings.backend_url,
             timeout=settings.tool_timeout_seconds,
+            # בדיקת התעודות של החיבור (בענן ה-server נמצא ב-https). ‏tls.py מסביר את ההגדרות (D-124).
+            verify=create_ssl_context(),
         )
         # המצב היחיד שנשמר בין בקשות (D-12): הסכמות לא משתנות בזמן שהשירות רץ.
         # None פירושו "עוד לא נשלפו בהצלחה".

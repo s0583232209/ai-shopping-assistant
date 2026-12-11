@@ -7,11 +7,12 @@ from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from anthropic import AsyncAnthropic
+from anthropic import AsyncAnthropic, DefaultAsyncHttpxClient
 from anthropic.types import Message
 from pydantic import BaseModel
 
 from app.config import Settings
+from app.tls import create_ssl_context
 
 logger = logging.getLogger("ai_service.llm")
 
@@ -59,6 +60,9 @@ class AnthropicGateway(LlmGateway):
         self._client = client or AsyncAnthropic(
             api_key=settings.anthropic_api_key.get_secret_value(),
             timeout=settings.llm_timeout_seconds,
+            # לקוח ה-HTTP של ה-SDK, עם הקשר ה-TLS שלנו במקום ברירת המחדל (D-124).
+            # DefaultAsyncHttpxClient שומר על ההגדרות של ה-SDK (חיבורים, ‏keep-alive), ומשנה רק את verify.
+            http_client=DefaultAsyncHttpxClient(verify=create_ssl_context()),
         )
 
     async def complete(self, system: str, messages: list, tools: list) -> LlmResponse:
