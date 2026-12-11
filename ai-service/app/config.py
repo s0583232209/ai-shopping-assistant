@@ -32,8 +32,11 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=4096, validation_alias="LLM_MAX_TOKENS")
     # low / medium / high. ‏medium היא ברירת המחדל של Haiku 5.5. ‏low יימדד בכרטיס 2.5
     llm_effort: str = Field(default="medium", validation_alias="LLM_EFFORT")
-    # ברירת המחדל של ה-SDK היא 10 דקות, ארוך מדי לצ'אט
-    llm_timeout_seconds: float = Field(default=30, validation_alias="LLM_TIMEOUT_SECONDS")
+    # ברירת המחדל של ה-SDK היא 10 דקות, ארוך מדי לצ'אט.
+    # יחד עם ניסיון חוזר אחד, סבב אחד מגיע לכ-40 שניות לכל היותר, פחות מ-60 השניות של ה-server (D-108, D-127).
+    llm_timeout_seconds: float = Field(default=20, validation_alias="LLM_TIMEOUT_SECONDS")
+    # כמה פעמים ה-SDK מנסה שוב אחרי כשל רגעי (429, ‏5xx, רשת). ברירת המחדל של ה-SDK היא 2 (D-127).
+    llm_max_retries: int = Field(default=1, validation_alias="LLM_MAX_RETRIES")
     # דולרים למיליון טוקנים, רק להערכת העלות בלוג
     llm_input_price_per_mtok: float = Field(
         default=0.10, validation_alias="LLM_INPUT_PRICE_PER_MTOK"

@@ -31,6 +31,9 @@ def test_defaults_match_spec():
     assert settings.llm_effort == "medium"
     assert settings.max_tool_calls == 5
     assert settings.tool_timeout_seconds == 5
+    # סבב אחד עם ניסיון חוזר אחד נכנס ב-60 השניות של ה-server (D-127)
+    assert settings.llm_timeout_seconds == 20
+    assert settings.llm_max_retries == 1
 
 
 def test_model_and_prices_come_from_environment(monkeypatch):

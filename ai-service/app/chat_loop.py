@@ -1,16 +1,23 @@
 # הלולאה מול המודל: שולחת את השאלה ל-Claude, מפעילה את ה-Tools שהוא מבקש, ומחזירה לו את התוצאות,
 # עד שהוא עונה בטקסט (D-57, SPEC §5.3, ARCHITECTURE §9). הקובץ היחיד שמכיר את שני השערים.
-# בכרטיס 2.2: המסלול התקין ומגבלת הקריאות (D-121). מסלולי הכשל ב-2.3, והסימונים ב-2.4.
+# כל עצירה שאינה תשובה תקינה מחזירה הודעה קבועה מהקוד (SPEC §7):
+#   תקלת מערכת מול ה-server   -> tool_failure    (D-13)
+#   יותר מ-MAX_TOOL_CALLS       -> limit_reached   (D-14, D-121)
+#   המודל עצר באמצע             -> llm_incomplete  (D-55)
+# כשל מול Anthropic לא נתפס כאן: FastAPI מחזיר 500 (D-54). הסימונים ייכנסו בכרטיס 2.4.
 
 import json
 import logging
 
 from app.config import Settings
 from app.llm_gateway import LlmGateway, LlmUsage, estimate_cost_usd
-from app.messages import LIMIT_REACHED
+from app.messages import LIMIT_REACHED, LLM_INCOMPLETE, TOOL_FAILURE
 from app.prompt_builder import build_system
 from app.schemas import ChatResponse, HistoryMessage
-from app.tools_gateway import ToolResult, ToolsGateway
+from app.tools_gateway import ToolResult, ToolsGateway, ToolSystemError
+
+# המודל עצר לפני שסיים: נגמרו הטוקנים, או שהוא סירב לענות (D-55)
+INCOMPLETE_STOP_REASONS = ("max_tokens", "refusal")
 
 logger = logging.getLogger("ai_service.chat")
 
@@ -23,22 +30,31 @@ class ChatLoop:
         self.settings = settings
 
     async def run(self, history: list[HistoryMessage], message: str) -> ChatResponse:
-        # 1. מה המודל צריך לדעת: אילו Tools יש (נשמר אחרי הפעם הראשונה), ואילו ערכים חוקיים (בכל בקשה, D-09)
-        tool_schemas = await self.tools.get_schemas()
-        facets = await self.tools.get_facets()
+        usage = LlmUsage(input_tokens=0, output_tokens=0, cache_read_tokens=0, cache_write_tokens=0)
+        tool_calls = 0
+
+        # 1. מה המודל צריך לדעת: אילו Tools יש (נשמר אחרי הפעם הראשונה), ואילו ערכים חוקיים (בכל בקשה, D-09).
+        # בלי הסכמות או בלי הערכים החוקיים אי אפשר לענות לפי המלאי, ולכן לא קוראים למודל בכלל (D-13).
+        try:
+            tool_schemas = await self.tools.get_schemas()
+            facets = await self.tools.get_facets()
+        except ToolSystemError:
+            return self._stop(TOOL_FAILURE, "tool_failure", usage, tool_calls)
         system = build_system(facets)
 
         # 2. השיחה עד עכשיו, ובסופה השאלה החדשה. ה-API מצפה למילונים עם role ו-content.
         messages: list[dict] = [{"role": item.role, "content": item.content} for item in history]
         messages.append({"role": "user", "content": message})
 
-        usage = LlmUsage(input_tokens=0, output_tokens=0, cache_read_tokens=0, cache_write_tokens=0)
-        tool_calls = 0
-
         # 3. כל סבב: המודל עונה בטקסט (סוף), או מבקש Tools (מפעילים ושולחים לו את התוצאות)
         while True:
             response = await self.llm.complete(system, messages, tool_schemas)
             usage = add_usage(usage, response.usage)
+
+            # נבדק לפני הבקשות ל-Tools: תשובה שנקטעה יכולה להכיל בקשה ל-Tool שלא נגמרה,
+            # ולא מחזירים ללקוח חצי משפט (D-55)
+            if response.stop_reason in INCOMPLETE_STOP_REASONS:
+                return self._stop(LLM_INCOMPLETE, "llm_incomplete", usage, tool_calls)
 
             if not response.tool_calls:
                 # בכרטיס 2.4 כאן יחולצו הסימונים [P12]. בינתיים הטקסט חוזר כמו שהוא.
@@ -60,14 +76,23 @@ class ChatLoop:
                 tool_calls += 1
                 if tool_calls > self.settings.max_tool_calls:
                     # הגבול נאכף בקוד, ולא בפרומפט (D-01, D-14, D-121)
-                    result = fixed_response(LIMIT_REACHED, "limit_reached")
-                    self._log_summary(result.outcome, usage, tool_calls)
-                    return result
-                tool_result = await self.tools.call(call.name, call.input)
+                    return self._stop(LIMIT_REACHED, "limit_reached", usage, tool_calls)
+                try:
+                    tool_result = await self.tools.call(call.name, call.input)
+                except ToolSystemError:
+                    # המודל לא יכול לתקן תקלת מערכת, ולכן לא קוראים לו שוב (D-13).
+                    # 400 לא מגיע לכאן: הוא חוזר כ-ToolResult עם is_error, והמודל מתקן.
+                    return self._stop(TOOL_FAILURE, "tool_failure", usage, tool_calls)
                 results.append(tool_result_block(call.id, tool_result))
 
             # כל התוצאות של הסבב חוזרות בהודעת user אחת (D-57)
             messages.append({"role": "user", "content": results})
+
+    def _stop(self, text: str, outcome: str, usage: LlmUsage, tool_calls: int) -> ChatResponse:
+        # עצירה עם הודעה קבועה. גם היא נרשמת בשורת הסיכום, עם הטוקנים שכבר נוצלו עד עכשיו.
+        result = fixed_response(text, outcome)
+        self._log_summary(outcome, usage, tool_calls)
+        return result
 
     def _log_summary(self, outcome: str, usage: LlmUsage, tool_calls: int) -> None:
         # שורה אחת לכל בקשה: כמה עלתה ואיך הסתיימה (D-53)
