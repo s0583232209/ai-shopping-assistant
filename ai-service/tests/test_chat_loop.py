@@ -8,19 +8,28 @@ import pytest
 from app.chat_loop import ChatLoop
 from app.config import get_settings
 from app.llm_gateway import ToolCall
-from app.messages import LIMIT_REACHED
+from app.messages import LIMIT_REACHED, LLM_INCOMPLETE, TOOL_FAILURE
 from app.schemas import HistoryMessage
 from app.tools_gateway import ToolResult
-from tests.fakes import DEFAULT_SCHEMAS, FakeLlm, FakeToolsGateway, text_response, tool_response
+from tests.fakes import (
+    DEFAULT_SCHEMAS,
+    FakeLlm,
+    FakeToolsGateway,
+    stopped_response,
+    text_response,
+    tool_response,
+)
 
 QUESTION = 'אני מחפשת נעלי ספורט לבנות במידה 38 עד 300 ש"ח'
 SEARCH_INPUT = {"category": "נעלי ספורט", "color": "לבן", "size": "38", "maxPrice": 300}
 SEARCH_RESULT = ToolResult(content={"matches": [{"productId": 12, "name": "Cloud Runner"}]}, is_error=False)
 
 
-def make_loop(scripted: list, results: dict | None = None) -> tuple[ChatLoop, FakeLlm, FakeToolsGateway]:
+def make_loop(
+    scripted: list, results: dict | None = None, fail_on: str | None = None
+) -> tuple[ChatLoop, FakeLlm, FakeToolsGateway]:
     llm = FakeLlm(scripted)
-    tools = FakeToolsGateway(results or {"search_products": SEARCH_RESULT})
+    tools = FakeToolsGateway(results or {"search_products": SEARCH_RESULT}, fail_on=fail_on)
     return ChatLoop(llm, tools, get_settings()), llm, tools
 
 
@@ -201,3 +210,77 @@ async def test_summary_is_logged_with_tokens_cost_and_outcome(caplog):
     assert summary.inputTokens == 200
     assert summary.outputTokens == 20
     assert summary.costUsd == pytest.approx((200 * 0.10 + 20 * 0.50) / 1_000_000)
+
+
+# --- מסלולי הכשל (כרטיס 2.3, D-13, D-55) ---
+
+
+def assert_fixed(result, text: str, outcome: str) -> None:
+    # הודעה קבועה מהקוד: אותו טקסט בשני השדות, ובלי מוצרים
+    assert result.outcome == outcome
+    assert result.reply == text
+    assert result.reply_with_markers == text
+    assert result.product_ids == []
+
+
+@pytest.mark.anyio
+async def test_tool_system_error_returns_tool_failure_without_calling_model_again():
+    # AC-8: ה-Tool נכשל (5xx או timeout), והמודל לא רואה את התקלה
+    call = ToolCall(id="toolu_01", name="search_products", input=SEARCH_INPUT)
+    loop, llm, tools = make_loop([tool_response(call), text_response("לא אמור להגיע")], fail_on="call")
+
+    result = await loop.run([], QUESTION)
+
+    assert_fixed(result, TOOL_FAILURE, "tool_failure")
+    assert len(llm.calls) == 1
+    assert len(tools.calls) == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("fail_on", ["facets", "schemas"])
+async def test_failure_before_model_returns_tool_failure_and_model_is_not_called(fail_on):
+    loop, llm, _ = make_loop([text_response("לא אמור להגיע")], fail_on=fail_on)
+
+    result = await loop.run([], QUESTION)
+
+    assert_fixed(result, TOOL_FAILURE, "tool_failure")
+    assert llm.calls == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "refusal"])
+async def test_incomplete_stop_returns_llm_incomplete(stop_reason):
+    # AC-14: הלקוח לא מקבל חצי משפט, וה-Tool שבתשובה הקטועה לא מופעל
+    loop, llm, tools = make_loop([stopped_response(stop_reason)])
+
+    result = await loop.run([], QUESTION)
+
+    assert_fixed(result, LLM_INCOMPLETE, "llm_incomplete")
+    assert len(llm.calls) == 1
+    assert tools.calls == []
+
+
+@pytest.mark.anyio
+async def test_incomplete_stop_after_a_tool_round_returns_llm_incomplete():
+    call = ToolCall(id="toolu_01", name="search_products", input=SEARCH_INPUT)
+    loop, llm, tools = make_loop([tool_response(call), stopped_response("max_tokens")])
+
+    result = await loop.run([], QUESTION)
+
+    assert_fixed(result, LLM_INCOMPLETE, "llm_incomplete")
+    assert len(llm.calls) == 2
+    assert len(tools.calls) == 1
+
+
+@pytest.mark.anyio
+async def test_tool_failure_is_logged_in_summary(caplog):
+    call = ToolCall(id="toolu_01", name="search_products", input={})
+    loop, _, _ = make_loop([tool_response(call)], fail_on="call")
+
+    with caplog.at_level(logging.INFO, logger="ai_service.chat"):
+        await loop.run([], QUESTION)
+
+    summary = next(r for r in caplog.records if r.getMessage() == "chat summary")
+    assert summary.outcome == "tool_failure"
+    assert summary.toolCalls == 1
+    assert summary.inputTokens == 100

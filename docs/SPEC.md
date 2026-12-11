@@ -632,7 +632,7 @@ class LlmGateway(ABC):
     async def complete(self, system: str, messages: list, tools: list) -> LlmResponse: ...
 
 class AnthropicGateway(LlmGateway):
-    def __init__(self, settings: Settings): ...   # AsyncAnthropic(timeout=LLM_TIMEOUT_SECONDS)
+    def __init__(self, settings: Settings): ...   # AsyncAnthropic(timeout=LLM_TIMEOUT_SECONDS, max_retries=LLM_MAX_RETRIES)
 
 def create_gateway(settings: Settings) -> LlmGateway          # by LLM_PROVIDER
 def estimate_cost_usd(usage: LlmUsage, settings: Settings) -> float
@@ -700,9 +700,9 @@ missing header --> uuid4 + warning
 
 | מפתח | איפה | נוסח (טיוטה) |
 |------|------|---------------|
-| `TOOL_FAILURE` | Python, ‏`outcome=tool_failure` | "לא הצלחתי לבדוק את המלאי כרגע. נסו שוב בעוד רגע." |
+| `TOOL_FAILURE` | Python, ‏`outcome=tool_failure` | "לא הצלחתי לבדוק את המלאי כרגע, נסו שוב מאוחר יותר." (אושר, D-126) |
 | `LIMIT_REACHED` | Python, ‏`outcome=limit_reached` | "לא הצלחתי להשלים את הבדיקה. אפשר לנסח את הבקשה בצורה פשוטה יותר?" |
-| `LLM_INCOMPLETE` | Python, ‏`outcome=llm_incomplete` (D-55) | "לא הצלחתי להשלים את התשובה. נסו לנסח את השאלה שוב." |
+| `LLM_INCOMPLETE` | Python, ‏`outcome=llm_incomplete` (D-55) | "לא הצלחתי להשלים את התשובה. נסו לנסח את השאלה שוב." (אושר, D-126) |
 | `RATE_LIMITED` | ‏.NET, 429 | "נשלחו הרבה הודעות בזמן קצר. נסו שוב בעוד דקה." |
 | `MESSAGE_TOO_LONG` | ‏.NET, 400 | "ההודעה ארוכה מדי (עד 500 תווים)." |
 | `AI_UNAVAILABLE` | ‏.NET, 503 | "העוזר לא זמין כרגע. נסו שוב בעוד רגע." |
@@ -732,7 +732,8 @@ missing header --> uuid4 + warning
 | Python | `TOOL_TIMEOUT_SECONDS` | `5` | D-14 |
 | Python | `LLM_MAX_TOKENS` | `4096` | D-56 |
 | Python | `LLM_EFFORT` | `medium` | D-56 |
-| Python | `LLM_TIMEOUT_SECONDS` | `30` | D-56 |
+| Python | `LLM_TIMEOUT_SECONDS` | `20` | D-56, ‏D-127 |
+| Python | `LLM_MAX_RETRIES` | `1` | D-127 |
 | Python | `LLM_INPUT_PRICE_PER_MTOK` | `0.10` | D-56 |
 | Python | `LLM_OUTPUT_PRICE_PER_MTOK` | `0.50` | D-56 |
 | Python | `LOG_LEVEL` | `INFO` | D-53 |

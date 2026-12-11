@@ -3,10 +3,12 @@
 from fastapi.testclient import TestClient
 
 from app.chat_loop import ChatLoop
+from app.config import get_settings
 from app.llm_gateway import AnthropicGateway
-from app.main import app
+from app.main import app, get_chat_loop
 from app.tools_gateway import ToolsGateway
 from tests.conftest import FAKE_REPLY
+from tests.fakes import FailingLlm, FakeToolsGateway
 
 VALID_BODY = {"history": [], "message": "שלום"}
 
@@ -67,3 +69,17 @@ def test_health_returns_200_without_key(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_llm_failure_returns_500(auth_headers):
+    # D-54: כשל מול Anthropic לא נתפס בלולאה. ‏FastAPI מחזיר 500, וה-server מתרגם ל-503.
+    loop = ChatLoop(FailingLlm(), FakeToolsGateway({}), get_settings())
+    app.dependency_overrides[get_chat_loop] = lambda: loop
+    try:
+        # raise_server_exceptions=False: מחזיר את תשובת ה-500 במקום לזרוק את החריגה לתוך הבדיקה
+        client = TestClient(app, raise_server_exceptions=False)
+        response = client.post("/chat", json=VALID_BODY, headers=auth_headers)
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 500

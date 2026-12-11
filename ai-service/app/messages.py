@@ -1,5 +1,11 @@
 # הודעות קבועות בעברית, שהקוד מחזיר במקום תשובת המודל כשהלולאה נעצרת (SPEC §7).
-# הנוסח הוא טיוטה (P-16). בכרטיס 2.2 יש רק LIMIT_REACHED (D-121). ‏TOOL_FAILURE ו-LLM_INCOMPLETE נוספים בכרטיס 2.3.
+# TOOL_FAILURE ו-LLM_INCOMPLETE אושרו ב-D-126. הנוסח של LIMIT_REACHED עדיין טיוטה (P-16).
 
 # המודל ביקש יותר מ-MAX_TOOL_CALLS קריאות ל-Tools באותה שאלה (D-14)
 LIMIT_REACHED = "לא הצלחתי להשלים את הבדיקה. אפשר לנסח את הבקשה בצורה פשוטה יותר?"
+
+# תקלת מערכת מול ה-server (ToolSystemError): ‏401, ‏404, ‏5xx, ‏timeout או רשת (D-13)
+TOOL_FAILURE = "לא הצלחתי לבדוק את המלאי כרגע, נסו שוב מאוחר יותר."
+
+# המודל עצר באמצע: stop_reason שהוא max_tokens או refusal (D-55)
+LLM_INCOMPLETE = "לא הצלחתי להשלים את התשובה. נסו לנסח את השאלה שוב."

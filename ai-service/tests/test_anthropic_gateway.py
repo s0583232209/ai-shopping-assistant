@@ -134,3 +134,11 @@ def test_estimate_cost_uses_prices_from_settings():
     # ברירות המחדל: 0.10 לקלט ו-0.50 לפלט, לכל מיליון טוקנים
     assert estimate_cost_usd(usage, get_settings()) == pytest.approx(0.60)
     assert estimate_cost_usd(usage, Settings(LLM_INPUT_PRICE_PER_MTOK=2, LLM_OUTPUT_PRICE_PER_MTOK=10)) == pytest.approx(12)
+
+
+def test_real_client_gets_timeout_and_retries_from_settings():
+    # D-127: סבב אחד נכנס בזמן שה-server מחכה. יצירת הלקוח לא פונה לרשת.
+    settings = Settings(LLM_TIMEOUT_SECONDS=12, LLM_MAX_RETRIES=0)
+    gateway = AnthropicGateway(settings)
+    assert gateway._client.timeout == 12
+    assert gateway._client.max_retries == 0

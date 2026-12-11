@@ -35,7 +35,8 @@ class LlmUsage:
 
 @dataclass
 class LlmResponse:
-    # end_turn: המודל סיים. ‏tool_use: הוא מבקש להפעיל Tools. ‏max_tokens / refusal: נטפל ב-2.3 (D-55).
+    # end_turn: המודל סיים. ‏tool_use: הוא מבקש להפעיל Tools.
+    # max_tokens / refusal: המודל עצר באמצע, והלולאה מחזירה llm_incomplete (D-55).
     stop_reason: str
     # כל בלוקי הטקסט של התשובה, מחוברים
     text: str
@@ -60,6 +61,8 @@ class AnthropicGateway(LlmGateway):
         self._client = client or AsyncAnthropic(
             api_key=settings.anthropic_api_key.get_secret_value(),
             timeout=settings.llm_timeout_seconds,
+            # ניסיון חוזר אחד ולא שניים, כדי שסבב לא יחרוג מהזמן שה-server מחכה (D-127)
+            max_retries=settings.llm_max_retries,
             # לקוח ה-HTTP של ה-SDK, עם הקשר ה-TLS שלנו במקום ברירת המחדל (D-124).
             # DefaultAsyncHttpxClient שומר על ההגדרות של ה-SDK (חיבורים, ‏keep-alive), ומשנה רק את verify.
             http_client=DefaultAsyncHttpxClient(verify=create_ssl_context()),
