@@ -79,9 +79,14 @@ def configure_logging(settings: Settings, stream: TextIO | None = None) -> None:
         )
     )
     handler.addFilter(RequestIdFilter())
-    # בכרטיס 2.2 יתווסף כאן גם מפתח Anthropic
+    # כל ערך סודי שה-filter מחפש ומחליף ב-*** בכל שורת לוג (D-53)
     handler.addFilter(
-        SecretRedactingFilter([settings.internal_api_key.get_secret_value()])
+        SecretRedactingFilter(
+            [
+                settings.internal_api_key.get_secret_value(),
+                settings.anthropic_api_key.get_secret_value(),
+            ]
+        )
     )
 
     root = logging.getLogger()

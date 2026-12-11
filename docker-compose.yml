@@ -58,8 +58,14 @@ services:
     environment:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?INTERNAL_API_KEY is missing in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY is missing in .env}
+      # D-122: הכתובת שבה ai-service פונה ל-/tools/* של ה-server, ברשת הפנימית של compose
+      BACKEND_URL: http://server:8080
     ports:
       - "127.0.0.1:8000:8000"
+    # D-122: בלי server אין ל-AI מה לעשות. ההפך לא נכון: ה-server עולה גם בלי ai-service
+    depends_on:
+      server:
+        condition: service_started
 
   # D-105: ה-server. מחכה שהמסד יהיה מוכן, כי בעלייה הוא מריץ מיגרציות וטוען נתוני דמו.
   server:
@@ -77,11 +83,10 @@ services:
       Cors__AllowedOrigin: http://localhost:4200 # D-106: המקור של ה-client בדפדפן
     ports:
       - "127.0.0.1:5255:8080" # אותו פורט כמו בהרצה מ-Visual Studio, כך ש-apiBaseUrl לא משתנה
+    # D-122: לא תלוי ב-ai-service. בלי AI, הקטלוג עובד והצ'אט מחזיר 503 (AI_UNAVAILABLE)
     depends_on:
       postgres:
         condition: service_healthy
-      ai-service:
-        condition: service_started
 
   client:
     build:

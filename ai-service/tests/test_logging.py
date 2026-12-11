@@ -8,7 +8,7 @@ import pytest
 
 from app.config import get_settings
 from app.log_setup import configure_logging
-from tests.conftest import TEST_INTERNAL_KEY
+from tests.conftest import TEST_ANTHROPIC_KEY, TEST_INTERNAL_KEY
 
 
 @pytest.fixture
@@ -65,6 +65,17 @@ def test_internal_key_never_appears_in_logs(client, auth_headers, log_stream):
 
     output = log_stream.getvalue()
     assert TEST_INTERNAL_KEY not in output
+    assert "***" in output
+
+
+def test_anthropic_key_never_appears_in_logs(log_stream):
+    # מפתח Anthropic מוסתר לפי הערך שלו, גם בהודעה וגם בשדה מקונן (D-53)
+    logging.getLogger("test").info(
+        "key is %s", TEST_ANTHROPIC_KEY, extra={"nested": {"value": [TEST_ANTHROPIC_KEY]}}
+    )
+
+    output = log_stream.getvalue()
+    assert TEST_ANTHROPIC_KEY not in output
     assert "***" in output
 
 
