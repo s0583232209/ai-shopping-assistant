@@ -7,7 +7,8 @@ using Shop.Infrastructure.Repositories;
 namespace Shop.Infrastructure.Tests;
 
 [Trait("Category", "Integration")]
-public class ChatHistoryRepositoryTests : IClassFixture<TestDatabaseFixture>
+[Collection(DatabaseCollection.Name)]
+public class ChatHistoryRepositoryTests
 {
     private static readonly DateTime Start = new(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 

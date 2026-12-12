@@ -7,7 +7,8 @@ using Shop.Services.DTOs;
 namespace Shop.Infrastructure.Tests;
 
 [Trait("Category", "Integration")]
-public class CatalogRepositoryTests : IClassFixture<TestDatabaseFixture>
+[Collection(DatabaseCollection.Name)]
+public class CatalogRepositoryTests
 {
     private readonly TestDatabaseFixture _fixture;
     private readonly TestCatalog _catalog;
