@@ -6,7 +6,7 @@ using Shop.Infrastructure.Extensions;
 using Shop.Services.Classes;
 using Shop.Services.Interfaces;
 using Shop.Services.Tools;
-
+using Shop.Services.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +25,14 @@ builder.Services.AddScoped<ITool, GetProductDetailsTool>();
 builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<AlternativesFinder>();
 builder.Services.AddScoped<ChatService>();
-// Errors as ProblemDetails (D-73)
+builder.Services.AddSingleton<ImageSelector>();
+builder.Services.AddScoped<ProductCardBuilder>();
+// Chat settings through IOptions (D-77). Checked when the server starts
+builder.Services.AddOptions<ChatOptions>()  
+    .Bind(builder.Configuration.GetSection("Chat"))   // HistoryLimit (env Chat__HistoryLimit)
+    .Validate(options => options.HistoryLimit > 0 && options.HistoryLimit % 2 == 0,
+        "Chat:HistoryLimit must be a positive even number.")
+    .ValidateOnStart();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 // CORS (D-106): only the Angular origin may call the server from a browser

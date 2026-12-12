@@ -49,4 +49,20 @@ public class FakeCatalogRepository : ICatalogRepository
         Product? product = _products.FirstOrDefault(p => p.Id == productId);
         return Task.FromResult(product);
     }
+
+    // בעזרת המונה בודקים ש-ProductCardBuilder לא פונה למסד כשאין מזהים
+    public int GetByIdsCallCount { get; private set; }
+
+    public Task<List<Product>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct)
+    {
+        GetByIdsCallCount++;
+        // מחזיר בסדר הפוך בכוונה: מסד אמיתי לא מבטיח סדר, וכך מוכיחים ש-ProductCardBuilder ממיין לפי ה-ids
+        List<Product> result = _products.Where(p => ids.Contains(p.Id)).Reverse().ToList();
+        return Task.FromResult(result);
+    }
+
+    public Task<List<Product>> GetAllAsync(CancellationToken ct)
+    {
+        return Task.FromResult(_products.ToList());
+    }
 }

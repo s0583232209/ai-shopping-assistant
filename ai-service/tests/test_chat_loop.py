@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from app.chat_loop import ChatLoop
+from app.chat_loop import ChatLoop, collect_product_ids
 from app.config import get_settings
 from app.llm_gateway import ToolCall
 from app.messages import LIMIT_REACHED, LLM_INCOMPLETE, TOOL_FAILURE
@@ -98,8 +98,10 @@ async def test_one_tool_round_then_answer():
             }
         ],
     }
-    # בכרטיס 2.2 הטקסט חוזר כמו שהוא, כולל הסימון. ‏2.4 יחלץ את הסימונים.
-    assert result.reply == "מצאתי את Cloud Runner [P12]."
+    # מוצר 12 הגיע מה-Tool: הלקוח מקבל טקסט נקי, וההיסטוריה שומרת את הסימון (D-15)
+    assert result.reply == "מצאתי את Cloud Runner."
+    assert result.reply_with_markers == "מצאתי את Cloud Runner [P12]."
+    assert result.product_ids == [12]
     assert result.outcome == "ok"
 
 
@@ -284,3 +286,116 @@ async def test_tool_failure_is_logged_in_summary(caplog):
     assert summary.outcome == "tool_failure"
     assert summary.toolCalls == 1
     assert summary.inputTokens == 100
+
+
+# ---------- סימוני מוצרים (כרטיס 2.4, D-15) ----------
+
+
+def test_collect_product_ids_from_matches():
+    content = {"matches": [{"productId": 12, "name": "Cloud Runner"}, {"productId": 17, "name": "Street Pro"}]}
+
+    assert collect_product_ids(content) == {12, 17}
+
+
+def test_collect_product_ids_from_alternatives():
+    # אין התאמות, רק חלופות. אותו מוצר יכול להופיע בשני סוגי חלופות
+    content = {
+        "matches": [],
+        "alternatives": [
+            {"productId": 12, "reason": "SIZE_NEARBY"},
+            {"productId": 12, "reason": "OTHER_COLOR"},
+            {"productId": 17, "reason": "PRICE_ABOVE_MAX"},
+        ],
+    }
+
+    assert collect_product_ids(content) == {12, 17}
+
+
+def test_collect_product_ids_from_product_details():
+    # get_product_details מחזיר מוצר אחד, עם productId ברמה העליונה
+    content = {"productId": 12, "name": "Cloud Runner", "variants": []}
+
+    assert collect_product_ids(content) == {12}
+
+
+def test_collect_product_ids_from_result_without_products():
+    assert collect_product_ids({"matches": []}) == set()
+
+
+@pytest.mark.anyio
+async def test_invented_id_does_not_reach_product_ids():
+    # ה-Tool החזיר רק את מוצר 12, אבל המודל כתב גם [P99]
+    call = ToolCall(id="toolu_01", name="search_products", input=SEARCH_INPUT)
+    loop, _, _ = make_loop([tool_response(call), text_response("Cloud Runner [P12] או Ghost [P99].")])
+
+    result = await loop.run([], QUESTION)
+
+    assert result.product_ids == [12]
+    assert result.reply == "Cloud Runner או Ghost."
+    assert result.reply_with_markers == "Cloud Runner [P12] או Ghost."
+
+
+@pytest.mark.anyio
+async def test_ids_from_two_rounds_are_both_allowed():
+    # סבב ראשון: חיפוש (מוצר 12). סבב שני: פרטי מוצר 17. שניהם תקינים בתשובה הסופית
+    details = ToolResult(content={"productId": 17, "name": "Street Pro"}, is_error=False)
+    loop, _, _ = make_loop(
+        [
+            tool_response(ToolCall(id="toolu_01", name="search_products", input=SEARCH_INPUT)),
+            tool_response(ToolCall(id="toolu_02", name="get_product_details", input={"productId": 17})),
+            text_response("Cloud Runner [P12] ו-Street Pro [P17]"),
+        ],
+        results={"search_products": SEARCH_RESULT, "get_product_details": details},
+    )
+
+    result = await loop.run([], QUESTION)
+
+    assert result.product_ids == [12, 17]
+
+
+@pytest.mark.anyio
+async def test_id_from_history_is_not_allowed_without_a_tool_call():
+    # מוצר 12 הוזכר בתשובה קודמת, אבל בשאלה הזו לא נקרא אף Tool:
+    # המחיר והמלאי שלו לא נבדקו עכשיו, ולכן אין כרטיס (D-15)
+    history = [
+        HistoryMessage(role="user", content="נעלי ספורט"),
+        HistoryMessage(role="assistant", content="יש את Cloud Runner [P12]."),
+    ]
+    loop, _, _ = make_loop([text_response("כן, Cloud Runner [P12] קלה מאוד.")])
+
+    result = await loop.run(history, "היא קלה?")
+
+    assert result.product_ids == []
+    assert result.reply == "כן, Cloud Runner קלה מאוד."
+
+
+@pytest.mark.anyio
+async def test_history_with_markers_is_sent_to_model_unchanged():
+    # הסימונים בהיסטוריה הם מה שמאפשר למודל להבין "את זה" (D-17)
+    history = [
+        HistoryMessage(role="user", content="נעלי ספורט"),
+        HistoryMessage(role="assistant", content="יש את Cloud Runner [P12]."),
+    ]
+    loop, llm, _ = make_loop([text_response("כן")])
+
+    await loop.run(history, "יש את זה בכחול?")
+
+    assert llm.calls[0]["messages"][1] == {"role": "assistant", "content": "יש את Cloud Runner [P12]."}
+
+
+@pytest.mark.anyio
+async def test_error_result_does_not_add_ids():
+    # תוצאת 400 לא נחשבת מקור למזהים, גם אם יש בה שדה productId
+    error = ToolResult(content={"error": "NOT_FOUND", "field": "productId", "productId": 99}, is_error=True)
+    loop, _, _ = make_loop(
+        [
+            tool_response(ToolCall(id="toolu_01", name="get_product_details", input={"productId": 99})),
+            text_response("מוצר [P99] לא נמצא."),
+        ],
+        results={"get_product_details": error},
+    )
+
+    result = await loop.run([], "מה עם מוצר 99?")
+
+    assert result.product_ids == []
+    assert result.reply == "מוצר לא נמצא."
