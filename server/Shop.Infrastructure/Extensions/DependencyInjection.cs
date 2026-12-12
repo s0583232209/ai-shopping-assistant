@@ -24,6 +24,8 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString,
             npgsql => npgsql.UseVector()).EnableSensitiveDataLogging());
+        // /health: checks that the database is reachable (D-134)
+        services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
         services.AddScoped<SeedDataLoader>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();

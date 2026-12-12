@@ -75,4 +75,5 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health"); // 200 Healthy, 503 Unhealthy (D-134)
 app.Run();

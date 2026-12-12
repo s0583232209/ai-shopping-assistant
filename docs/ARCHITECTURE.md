@@ -72,13 +72,13 @@ flowchart LR
 flowchart TB
     U["User browser"]
 
-    subgraph GCP["Google Cloud project (region: me-west1, P-21)"]
+    subgraph GCP["Google Cloud project (region: us-east1, D-132)"]
         FE["Cloud Run: client<br/>nginx + Angular build (P-23)"]
         API["Cloud Run: backend (.NET)<br/>public, max 2 instances (D-20)"]
         AI["Cloud Run: ai-service (Python)<br/>public, key-protected (P-24)"]
-        SQL[("Cloud SQL for SQL Server 2025<br/>Express edition")]
+        SQL[("Cloud SQL for PostgreSQL 16<br/>pgvector, db-f1-micro (D-99, D-132)")]
         SM["Secret Manager<br/>anthropic / cohere / internal key / sql conn (P-22)"]
-        BUD["Budget alerts 50% / 90% (D-20)"]
+        BUD["Budget $10/month, alerts 50% / 90% (D-20, D-132)"]
     end
 
     ANT["Anthropic API<br/>spend cap $4 (D-20)"]

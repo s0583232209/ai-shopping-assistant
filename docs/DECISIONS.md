@@ -330,6 +330,7 @@ ChatMessages (Id, SessionId, UserId NULL, Role, Content, CreatedAt)
 **נפסל:** Firebase Hosting, כי זה עוד שירות להכיר.
 
 ## D-38 סקריפט פריסה
+> **הוחלף ב-D-133:** פריסה רציפה מ-GitHub, מהענף `deployment`, בלי gcloud.
 **ההחלטה:** סקריפט פריסה אחד (`deploy.sh`), בהשראת focus-flow. הפריסה היא פקודה אחת שאפשר לחזור עליה ולהציג בראיון.
 
 ## D-29 Controllers ב-.NET
@@ -1511,3 +1512,69 @@ server/
 ## D-131 תיקון: ‏`HistoryMessageDto.Message` שונה ל-`Content`
 **ההחלטה:** תיקון באג (כרטיס 2.4). ה-record נשלח ל-ai-service כ-JSON, והשדה צריך להיות `content` לפי API.md §2. עם `Message` נשלח `"message"`, ו-ai-service היה דוחה כל בקשה עם היסטוריה (422, וה-server מחזיר 503).
 **למה זה לא התגלה:** עד כרטיס 2.4 ההיסטוריה נשלחה תמיד ריקה.
+
+## D-132 תשתית GCP: אזור אחד, שמות הסודות, פרויקט ותקציב (כרטיס 3.3)
+**ההחלטה:**
+- **אזור אחד, ‏`us-east1` (דרום קרוליינה)**, לשלושת שירותי Cloud Run ול-Cloud SQL (P-21). סוגר את O-10. ההחלטה המקורית הייתה `us-central1`, אבל המופע נוצר בפועל ב-`us-east1`, והוחלט להשאיר אותו: הנימוק (קרבה לשירותים בארה"ב) זהה, ויצירה מחדש עולה זמן.
+- **המופע:** ‏`ai-shopping-assistant-db`, ה-connection name הוא `ai-shopping-assistant-517516:us-east1:ai-shopping-assistant-db`. החיבור מ-Cloud Run דרך החיבור המובנה (socket ב-`/cloudsql/...`), עם Public IP ובלי Authorized networks. בלי Private IP, כי הוא דורש VPC והגדרות נוספות.
+- **Cloud SQL:** ‏PostgreSQL 16, מהדורת Enterprise, ‏`db-f1-micro`, אזור זמינות אחד, ‏SSD בגודל המינימלי (D-99).
+- **שמות הסודות ב-Secret Manager** (P-22): ‏`anthropic-api-key`, ‏`cohere-api-key`, ‏`internal-api-key`, ‏`sql-connection-string`.
+- **פרויקט GCP חדש**, מקושר לחשבון החיוב הקיים.
+- **ההקמה נעשית בקונסולה של GCP**, בלי gcloud CLI (החלטת המשתמש).
+- **תקציב של 10$ לחודש** ב-GCP, על הפרויקט הזה בלבד, עם התראות ב-50% וב-90% (D-20). ‏`db-f1-micro` ב-us-central1 עולה 0.0105$ לשעה (דף המחירים הרשמי), כלומר כ-7.7$ לחודש, ועוד אחסון. המחיר ב-us-east1 לא אומת בדף הרשמי, וההנחה היא שהוא דומה.
+- **נטפרי:** הדפדפן פונה ישירות לשתי כתובות, ה-client וה-server (‏`apiBaseUrl`, ‏D-106). את שתיהן מגישים לאישור נטפרי אחרי הפריסה (כרטיס 3.4), כשיש להם מה לבדוק. ל-ai-service פונה רק ה-server מתוך הענן, ולכן הוא לא צריך אישור.
+
+**למה:**
+- **אזור אחד:** אין תעבורה בין אזורים, ויש פחות השהיה בין השירותים למסד.
+- **למה אזור בארה"ב:** המחיר של `db-f1-micro` כמעט זהה בשני האזורים (לפי Bytebase, מקור חיצוני: כ-8$ לחודש גם ב-me-west1), ולכן המחיר לא הכריע (D-36). ההכרעה לפי הקרבה לשירותים האחרים: בשאלה אחת ai-service קורא ל-Anthropic כמה פעמים, וה-server קורא ל-Cohere, ושניהם בארה"ב. הדפדפן בישראל קורא פעם אחת לכל הודעה.
+- **פרויקט נפרד:** התקציב, ההרשאות והמחיקה בסוף תחומים לפרויקט הזה בלבד.
+- **התראת תקציב** היא רק התראה, היא לא עוצרת חיוב. את העלות של ה-LLM עוצרת התקרה של Anthropic.
+
+**נפסל:**
+- me-west1 (תל אביב): קרוב לדפדפן, אבל כל קריאה ל-Anthropic ול-Cohere חוצה את האוקיינוס, וזה קורה כמה פעמים בכל שאלה.
+- מופע הניסיון החינמי של Cloud SQL (30 יום, Enterprise Plus): חוסך כ-8$ לחודש, אבל אחרי 30 יום המופע מפסיק לענות אם לא משדרגים. מועדי ההגשה והראיון לא ידועים, ואתר שמחזיר שגיאה למגייסים הוא סיכון גדול יותר מהעלות.
+- לשתף את הפרויקט הקיים: התקציב וההרשאות מתערבבים.
+- ‏gcloud CLI: לפי החלטת המשתמש.
+- מציין מקום ב-Cloud Run כדי להקדים את נטפרי: אין להם מה לבדוק בו.
+
+## D-133 פריסה רציפה מ-GitHub, מהענף `deployment`, עם כתובות קבועות (כרטיס 3.4)
+**ההחלטה:**
+- **הפריסה:** בקונסולה של Cloud Run, לכל שירות, "Continuously deploy from a repository". ‏Cloud Build בונה את ה-Dockerfile של השירות מהמאגר ב-GitHub, ופורס אותו.
+- **הענף:** ‏`deployment`, ענף מיוחד שהמשתמש יוצר. פריסה = מיזוג של `main` ל-`deployment` ו-push. עבודה רגילה על `main` לא פורסת.
+- **הכתובות לא משתנות לעולם:** לא מוחקים שירות ולא משנים לו שם. כל פריסה יוצרת revision חדש באותו שירות, באותה כתובת. זה תנאי לאישור של נטפרי, שניתן לכתובת.
+- **הכרטיס הוקדם לפני 3.1**, כדי שנטפרי יוכלו לבדוק את האתר כמה שיותר מוקדם. הפריסות הבאות מעדכנות את אותן כתובות.
+
+**למה:**
+- בלי gcloud (D-132), ולכן `deploy.sh` של D-38 לא אפשרי.
+- הבנייה רצה בענן, בלי נטפרי, ולכן לא צריך את התעודה (O-11). ב-Dockerfiles השלב של התעודה מדולג כשאין secret.
+- בראיון: "כל push לענף `deployment` נפרס אוטומטית".
+
+**נפסל:**
+- ‏`deploy.sh` עם gcloud (D-38): לא משתמשים ב-gcloud.
+- ‏GitHub Actions: דורש Workload Identity או מפתח של חשבון שירות. יותר הגדרות, ומפתח הוא סיכון.
+- בנייה מקומית ודחיפת אימג'ים: בלי gcloud קשה להזדהות מול Artifact Registry, ונטפרי מסבך את הבנייה.
+- פריסה מ-`main`: כל merge היה נפרס, גם כשלא רוצים.
+
+**סיכון שייבדק בבנייה הראשונה:** ה-Dockerfiles משתמשים ב-`RUN --mount=type=secret`, שדורש BuildKit. אם Cloud Build לא מפעיל אותו, מוסיפים `cloudbuild.yaml` שמפעיל BuildKit.
+
+## D-134 הגדרות שירותי Cloud Run, ‏`/health` ב-server, ובניית ה-client לענן (כרטיס 3.4)
+**ההחלטה:**
+- **שמות השירותים:** `client`, ‏`server`, ‏`ai-service`, כמו התיקיות. הכתובות, שלא משתנות לעולם (D-133):
+  - `https://client-795999194710.us-east1.run.app`
+  - `https://server-795999194710.us-east1.run.app`
+  - `https://ai-service-795999194710.us-east1.run.app`
+- **ai-service ציבורי, ומוגן במפתח הפנימי בלבד** (P-24 מאושר). ‏Cloud Run IAM נשאר כשיפור הראשון בעדיפות (D-19, ‏D-24), בכרטיס "אם יישאר זמן 1". המעבר אליו לא משנה את הכתובת.
+- **מספר מופעים:** ‏server עד 2 (D-20). ‏client ו-ai-service עד 1. מינימום 0 בכולם, כדי שלא משלמים כשאין תנועה.
+- **`/health` ב-server:** ‏`AddHealthChecks().AddDbContextCheck<AppDbContext>()` ב-`AddInfrastructure()`, ו-`app.MapHealthChecks("/health")` ב-`Program.cs`. מחזיר 200 כשיש חיבור למסד, ו-503 כשאין. החבילה `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` ב-Infrastructure (אושרה), בגרסה **10.0.16**. בלי `--version`, ‏`dotnet add package` לוקח את 11.x, שמיועדת ל-.NET 11, וההתקנה נכשלת.
+- **בניית ה-client לענן:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`, עם כתובת ה-server בענן. ב-Dockerfile ברירת המחדל היא `production,cloud`, כי Cloud Build בונה בלי פרמטרים. ‏docker compose מעביר `NG_CONFIGURATION=production`, כדי שה-client המקומי יפנה ל-server המקומי.
+
+**למה:**
+- **שמות התיקיות:** פשוט, וברור מה כל כתובת.
+- **IAM אחר כך:** דורש שינוי ב-`AiServiceClient` (אסימון זהות משרת ה-metadata), ומקומית אין שרת כזה. הכיוון ai-service אל `/tools` נשאר עם מפתח גם עם IAM, כי ה-server ציבורי בשביל הדפדפן.
+- **`/health` דרך Infrastructure:** ‏`Shop.Api` מפנה ל-Infrastructure רק בשביל `AddInfrastructure()` (server/CLAUDE.md). ‏`MapHealthChecks` מובנה ב-ASP.NET Core.
+- **ברירת מחדל של ענן ב-Dockerfile:** ב-Cloud Build דרך הקונסולה אין דרך פשוטה להעביר build args, וב-compose יש.
+
+**נפסל:**
+- כתובת הענן בתצורת `production` עצמה: ה-client ב-docker compose נבנה ב-production, והיה פונה ל-server בענן.
+- כתובת יחסית (`/api`) עם nginx שמעביר ל-server: שינוי בארכיטקטורה (D-106), ועוד הגדרה ב-nginx.
+- מחלקת בדיקת health כתובה ביד: גם היא דורשת חבילה של health checks, ויותר קוד.
