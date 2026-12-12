@@ -749,12 +749,12 @@ missing header --> uuid4 + warning
 - ‏`sqlserver`: האימג' `mcr.microsoft.com/mssql/server:2025-latest`, ‏`MSSQL_PID=Express`, ‏`ACCEPT_EULA=Y`, עם healthcheck. השירות `backend` מחכה שהמסד יהיה תקין.
 - **מאחורי נטפרי** (במחשב של המשתמש): ייתכן שיידרשו תעודות בבניית האימג'ים ובקריאות היוצאות. ב-Python משתמשים ב-truststore. אם יידרש משהו בבנייה, נפתור כשנגיע לזה, בלי לכבות בדיקת תעודות.
 
-## 10. פריסה ל-GCP (D-03, ‏D-19, ‏D-20, ‏P-21 עד P-24)
-- Cloud SQL for PostgreSQL עם pgvector (D-99). ‏backend מתחבר דרך החיבור המובנה של Cloud Run ל-Cloud SQL *(P)*.
-- שלושה שירותי Cloud Run. ל-backend יש `--max-instances=2`.
+## 10. פריסה ל-GCP (D-03, ‏D-19, ‏D-20, ‏D-132 עד D-135)
+- Cloud SQL for PostgreSQL 16 עם pgvector (D-99), ב-`us-east1`. ה-server מתחבר דרך החיבור המובנה של Cloud Run ל-Cloud SQL (socket ב-`/cloudsql/...`).
+- שלושה שירותי Cloud Run ב-`us-east1`: ‏`server` (פורט 8080, עד 2 מופעים), ‏`ai-service` (פורט 8000, מופע אחד), ‏`client` (פורט 80, מופע אחד). מינימום 0 בכולם (D-134).
 - הסודות מגיעים מ-Secret Manager כמשתני סביבה.
 - תקרת הוצאה של 4 דולר בקונסולה של Anthropic, והתראות תקציב ב-GCP ב-50% וב-90%.
-- פריסה רציפה מ-GitHub: כל push לענף `deployment` נבנה ב-Cloud Build ונפרס ל-Cloud Run. הכתובות קבועות, ולא מוחקים או משנים שם לשירות (D-133).
+- פריסה רציפה מ-GitHub: כל push לענף `deployment` מפעיל את הטריגרים ב-Cloud Build, שמריצים את `cloudbuild.yaml` (build עם BuildKit, ‏push ו-deploy). כל טריגר בונה רק את התיקייה שלו. הכתובות קבועות, ולא מוחקים או משנים שם לשירות (D-133, ‏D-135).
 
 ## 11. פורמט `SeedData.json` (D-07)
 

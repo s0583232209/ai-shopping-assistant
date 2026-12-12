@@ -1565,6 +1565,12 @@ server/
   - `https://ai-service-795999194710.us-east1.run.app`
 - **ai-service ציבורי, ומוגן במפתח הפנימי בלבד** (P-24 מאושר). ‏Cloud Run IAM נשאר כשיפור הראשון בעדיפות (D-19, ‏D-24), בכרטיס "אם יישאר זמן 1". המעבר אליו לא משנה את הכתובת.
 - **מספר מופעים:** ‏server עד 2 (D-20). ‏client ו-ai-service עד 1. מינימום 0 בכולם, כדי שלא משלמים כשאין תנועה.
+- **פורטים (Container port):** ‏server ‏8080, ‏ai-service ‏8000, ‏client ‏80, לפי ה-Dockerfile של כל שירות. פורט שגוי נראה כמו "the container failed to start and listen on the port", גם כשהקוד תקין.
+- **משתני סביבה וסודות בענן:**
+  - ‏server: ‏`AiService__BaseUrl`, ‏`AiService__TimeoutSeconds=60`, ‏`Cors__AllowedOrigin` (כתובת ה-client), ומ-Secret Manager: ‏`ConnectionStrings__Default`, ‏`INTERNAL_API_KEY`, ‏`Cohere__ApiKey`. ועוד Cloud SQL connection.
+  - ‏ai-service: ‏`BACKEND_URL` (כתובת ה-server), ומ-Secret Manager: ‏`INTERNAL_API_KEY`, ‏`ANTHROPIC_API_KEY`.
+  - ‏client: בלי. כתובת ה-server בקוד (`environment.cloud.ts`).
+- **הרשאות:** לחשבון השירות `795999194710-compute@developer.gserviceaccount.com` ניתנו Secret Manager Secret Accessor ו-Cloud SQL Client.
 - **`/health` ב-server:** ‏`AddHealthChecks().AddDbContextCheck<AppDbContext>()` ב-`AddInfrastructure()`, ו-`app.MapHealthChecks("/health")` ב-`Program.cs`. מחזיר 200 כשיש חיבור למסד, ו-503 כשאין. החבילה `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` ב-Infrastructure (אושרה), בגרסה **10.0.16**. בלי `--version`, ‏`dotnet add package` לוקח את 11.x, שמיועדת ל-.NET 11, וההתקנה נכשלת.
 - **בניית ה-client לענן:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`, עם כתובת ה-server בענן. ב-Dockerfile ברירת המחדל היא `production,cloud`, כי Cloud Build בונה בלי פרמטרים. ‏docker compose מעביר `NG_CONFIGURATION=production`, כדי שה-client המקומי יפנה ל-server המקומי.
 
@@ -1578,3 +1584,5 @@ server/
 - כתובת הענן בתצורת `production` עצמה: ה-client ב-docker compose נבנה ב-production, והיה פונה ל-server בענן.
 - כתובת יחסית (`/api`) עם nginx שמעביר ל-server: שינוי בארכיטקטורה (D-106), ועוד הגדרה ב-nginx.
 - מחלקת בדיקת health כתובה ביד: גם היא דורשת חבילה של health checks, ויותר קוד.
+
+**שיפור עתידי:** ‏`/health` של ai-service מחזיר רק שהתהליך חי. הוא לא בודק את החיבור ל-server או ל-Anthropic.
