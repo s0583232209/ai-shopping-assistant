@@ -1,5 +1,10 @@
 # הוראות הבנייה והפריסה של Cloud Build, לכל אחד משלושת השירותים (D-133, D-135).
 # כל טריגר מגדיר את _SERVICE (server / ai-service / client): זה גם שם התיקייה שנבנית, וגם שם השירות ב-Cloud Run.
+#
+# כתובת האימג' כתובה במלואה בכל שלב, ולא כמשתנה משלנו (_IMAGE):
+# Cloud Build לא החליף משתנים בתוך ערך של משתנה אחר, והבנייה נכשלה עם "$PROJECT_ID" מילולי (D-135).
+# בתוך args הוא מחליף את $PROJECT_ID, ‏$_SERVICE ו-$COMMIT_SHA תמיד.
+# כל אימג' מסומן ב-commit שממנו נבנה.
 
 steps:
   # בנייה עם BuildKit. בלעדיו השורה RUN --mount (תעודת נטפרי, O-11) נכשלת.
@@ -7,26 +12,33 @@ steps:
   - id: build
     name: gcr.io/cloud-builders/docker
     env: ['DOCKER_BUILDKIT=1']
-    args: ['build', '-t', '$_IMAGE', '$_SERVICE']
+    args:
+      - build
+      - -t
+      - us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/$_SERVICE:$COMMIT_SHA
+      - $_SERVICE
 
   # העלאת האימג' ל-Artifact Registry, כדי ש-Cloud Run יוכל למשוך אותו
   - id: push
     name: gcr.io/cloud-builders/docker
-    args: ['push', '$_IMAGE']
+    args:
+      - push
+      - us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/$_SERVICE:$COMMIT_SHA
 
   # עדכון האימג' בשירות. רק האימג' משתנה: המשתנים, הסודות ו-Cloud SQL שהוגדרו בקונסולה נשארים.
   # gcloud רץ כאן בתוך Cloud Build, לא במחשב המקומי (D-132).
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
-    args: ['run', 'deploy', '$_SERVICE', '--image', '$_IMAGE', '--region', 'us-east1']
-
-substitutions:
-  # כל אימג' מסומן ב-commit שממנו נבנה
-  _IMAGE: us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/$_SERVICE:$COMMIT_SHA
+    args:
+      - run
+      - deploy
+      - $_SERVICE
+      - --image
+      - us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/$_SERVICE:$COMMIT_SHA
+      - --region
+      - us-east1
 
 options:
-  # מאפשר ל-_IMAGE להשתמש במשתנים אחרים (_SERVICE, ‏COMMIT_SHA)
-  dynamicSubstitutions: true
   # הלוגים של הבנייה נשמרים ב-Cloud Logging. נדרש כשהטריגר רץ עם חשבון שירות שנבחר בהגדרות.
   logging: CLOUD_LOGGING_ONLY
