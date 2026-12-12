@@ -56,7 +56,7 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 ```
 - ‏`products` נבנים ב-.NET מהמסד, לפי `productIds` ש-Python החזיר (D-15).
 - המחיר מגיע מהמקום האחד שמחשב מחיר (D-06).
-- ‏`imageUrl` מגיע לפי כלל הבחירה של D-05.
+- ‏`imageUrl` מגיע לפי כלל הבחירה של D-05. אם אין תמונה מתאימה, הערך הוא מחרוזת ריקה, וה-client מציג placeholder (D-130).
 - ‏`availableSizes` ו-`availableColors` כוללים רק ערכים עם מלאי גדול מ-0 *(P)*.
 
 **שגיאות** *(P-12, P-16)*. כל גוף שגיאה הוא `ProblemDetails`, ושדות החוזה (`error`, ‏`message`) יושבים ברמה העליונה (D-73). לדוגמה:

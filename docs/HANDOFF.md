@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 2.3 (שגיאות וגבולות בלולאה), על הענף `card-2.3-loop-errors`. הקוד כתוב, ו-69 בדיקות של ai-service עוברות. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.4.
+> עודכן: כרטיס 2.4 (סימונים, כרטיסי מוצר והיסטוריה), על הענף `card-2.4-markers-cards-history`. הקוד כתוב, כל הבדיקות עוברות (86 ב-ai-service, ‏128 יחידה ו-32 אינטגרציה ב-server), והבדיקות הידניות ב-docker עברו. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.5.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -34,7 +34,7 @@
 > - סדר ההתחלה: ai-service, ‏client ושלד המאגר קודם, ואחריהם ה-server (D-48).
 - **החלטות:** ‏D-01 עד D-25 סגורות. הרשימה המלאה ב-[DECISIONS.md](DECISIONS.md).
 - **מסמכים:** ‏SPEC, ‏API, ‏ARCHITECTURE (עם UML ותרשימי רצף), ‏TEST_PLAN, ‏WORK_PLAN ו-CLAUDE.md נכתבו. שמות המחלקות אושרו בכל השכבות (D-50, ‏D-64, ‏D-71). פרטים שעדיין מסומנים P הם הצעות.
-- **קוד:** ai-service (שלד, כרטיס 1.7א, ולולאת ה-Tools מול Claude, 2.2), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), תשתית ה-Tools (1.4), שני ה-Tools (1.5), החלופות עם `strict` (1.6), ו-`text` עם embeddings של Cohere ודירוג וקטורי (2.1).
+- **קוד:** ai-service (שלד, כרטיס 1.7א, ולולאת ה-Tools מול Claude, 2.2), שלד ה-client. ב-server: סכמת המסד (1.2), טעינת נתוני הדמו (1.3), תשתית ה-Tools (1.4), שני ה-Tools (1.5), החלופות עם `strict` (1.6), ו-`text` עם embeddings של Cohere ודירוג וקטורי (2.1). בכרטיס 2.4: סימונים, כרטיסי מוצר, ‏`GET /api/products` והיסטוריית שיחה.
 - **בקוד של server, Claude Code לא כותב לקבצים (D-84).** הוא מציג קוד להעתקה עם הסבר מלא, והמשתמש מעתיק ומריץ את הפקודות.
 - **בקוד של client, Claude Code כותב את הקוד (D-112)**, ומסביר כל קובץ, כל חלק וכל מושג בפירוט רב מאוד.
 - **המאגר:** נפתח ב-GitHub (D-49). הקישור בסעיף 2א.
@@ -76,7 +76,24 @@
   - O-06: האם Haiku עומד בסט ההערכה
   - O-10: אזור בענן
 
-## 6. הצעד הבא: כרטיס 2.4 (סימונים, כרטיסי מוצר והיסטוריה)
+## 6. הצעד הבא: כרטיס 2.5 (פרומפט וסט הערכה: הרצה ראשונה, O-06)
+
+**כרטיס 2.4 (סימונים, כרטיסי מוצר והיסטוריה) הושלם** על הענף `card-2.4-markers-cards-history`:
+- **ai-service (Claude Code כתב):**
+  - `markers.py` (חדש): ‏`MARKER`, ‏`MarkerResult` ו-`extract_products(text, allowed_ids)`.
+  - `chat_loop.py`: ‏`collect_product_ids` (מ-`matches`, מ-`alternatives` ומ-`productId`), ו-`allowed_ids` שמתאפס בכל בקשה. תוצאת `is_error` לא תורמת מזהים (D-130). מזהה מההיסטוריה בלי קריאה ל-Tool לא מקבל כרטיס.
+- **server (המשתמש כתב, D-84):**
+  - `ImageSelector` ו-`ProductCardBuilder` (‏`BuildAsync` לפי סדר ה-ids, ו-`BuildCatalogAsync`).
+  - `GetByIdsAsync` ו-`GetAllAsync` (לפי `Id`) ב-`CatalogRepository`, ו-`ProductsController` (‏`GET /api/products`).
+  - `IChatHistoryRepository` ו-`ChatHistoryRepository`: מיון לפי `CreatedAt` ואז `Id`, ‏`Take`, ו-`Reverse`.
+  - `ChatOptions.HistoryLimit` דרך `IOptions`, עם החבילה `Microsoft.Extensions.Options` ב-Services (D-128). המספר חייב להיות זוגי וחיובי (D-129).
+  - `ChatService` המלא: היסטוריה, שמירה גם כש-`outcome` אינו `ok` (D-35), ואין שמירה ב-503.
+  - תיקון: `HistoryMessageDto.Message` שונה ל-`Content` (D-131).
+- **בדיקות (Claude Code כתב, D-98):** ‏86 ב-pytest. ‏128 יחידה ב-server (‏`ImageSelectorTests`, ‏`ProductCardBuilderTests`, ‏`ChatServiceTests` ו-`FakeChatHistoryRepository`). ‏32 אינטגרציה (‏`ChatHistoryRepositoryTests`, ו-`GetByIdsAsync`/`GetAllAsync`).
+- **מלכודת שתוקנה:** שתי מחלקות עם `IClassFixture<TestDatabaseFixture>` רצו במקביל, ומחקו וזרעו את `shop_test` באותו זמן. עכשיו יש `DatabaseCollection` אחת עם fixture משותף. **כל מחלקת אינטגרציה חדשה מקבלת `[Collection(DatabaseCollection.Name)]`.**
+- **בדיקה ידנית ב-docker:** טקסט נקי עם כרטיסים במחיר מהמסד, היסטוריה עם `[P..]` במסד, ו"יש את זה בכחול?" בודק מלאי מחדש למוצר הנכון. גם: `tool_failure` נשמר (נבדק עם `INTERNAL_API_KEY` שגוי ל-ai-service בלבד), ב-503 לא נשמר דבר, ו-`GET /api/products` עובד.
+- **שיפור עתידי (D-130):** לאחד את חישוב המידות והצבעים שבמלאי, שכתוב גם ב-`ToMatch` וגם ב-`ToCard`.
+
 
 **כרטיס 2.2 (חיבור ל-Claude ולולאת ה-Tools) הושלם** על הענף `card-2.2-claude-loop`. ב-ai-service, ‏Claude Code כתב את הקוד ואת הבדיקות:
 - **`config.py`:** כל שדה עם `Field(validation_alias="<ENV_NAME>")` (D-123). נוספו `ANTHROPIC_API_KEY`, ‏`BACKEND_URL`, ‏`LLM_*` (מודל, ‏max_tokens, ‏effort, ‏timeout, מחירים), ‏`MAX_TOOL_CALLS` ו-`TOOL_TIMEOUT_SECONDS`.
@@ -97,7 +114,6 @@
 - **בדיקות (69 ב-pytest):** כשל ב-call, ב-facets ובסכמות, ‏`max_tokens` ו-`refusal` (גם אחרי סבב Tools), שורת הסיכום, 500 ב-`test_api` (D-54), וההגדרות של לקוח Anthropic.
 
 **נשאר לכרטיסים הבאים:**
-- **2.4:** ה-server עדיין שולח היסטוריה ריקה, ולכן שאלת המשך ("את הראשונה") לא עובדת דרך ה-server. מול ai-service ישירות, עם היסטוריה, היא עבדה.
 - **2.5:** המודל שם ב-`strict` את כל האילוצים, גם צבע שהלקוח לא התעקש עליו, וכך ה-server לא מחשב חלופות.
 
 **פקודות** (מתוך `server/`):
