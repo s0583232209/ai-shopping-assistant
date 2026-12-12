@@ -1503,13 +1503,7 @@ server/
 1. **תמונה חסרה:** ‏`ImageSelector` מחזיר מחרוזת ריקה כשאין תמונה מתאימה, וה-client מציג placeholder. החוזה (`imageUrl: string`) לא משתנה.
 2. **תוצאת Tool עם `is_error`:** ‏`collect_product_ids` לא נקרא עליה. שגיאת 400 לא מכילה מוצרים.
 3. **הסדר בדף הקטלוג:** לפי `Id`, הסדר שבו המוצרים מופיעים ב-`SeedData.json`.
-4. **הסדר בצ'אט:** הכרטיסים לפי סדר ה-`productIds`, כלומר סדר ההופעה בטקסט. ‏`GetByIdsAsync` לא מבטיח סדר, ו-`ProductCardBuilder` ממיין.
-
-**נפסל:** ‏`string?` ל-`imageUrl`, כי הוא משנה את החוזה ב-API.md.
-
-**שיפור עתידי:** חישוב המידות והצבעים שבמלאי כתוב פעמיים, ב-`ProductSearchService.ToMatch` וב-`ProductCardBuilder.ToCard`. כדאי לאחד אותו למתודה אחת, כדי ששינוי בכלל (למשל "מלאי 1 לא מוצג") ייעשה במקום אחד. זה לא נעשה בכרטיס 2.4, כדי לא לגעת בקוד יציב של כרטיס 1.5.
-
-## D-131 תיקון: ‏`HistoryMessageDto.Message` שונה ל-`Content`
+4. **הסדר בצ'אט:** הכרטיסים לפי סדר ה-`productIds`, כלומר סדר ההופעה בטקסט. ‏`GetByIdsAsync` לא מבטיח סדר, ו-`ProductCardBuilder` ממיין.		**xxxx:** x`xxxxxx?` x-`xxxxxxxx`, xx xxx xxxx xx xxxxx x-xxx.xx.		**xxxxx xxxxx:** xxxxx xxxxxx xxxxxxx xxxxxx xxxx xxxxxx, x-`xxxxxxxxxxxxxxxxxxxx.xxxxxxx` xx-`xxxxxxxxxxxxxxxxxx.xxxxxx`. xxxx xxxx xxxx xxxxxx xxx, xxx xxxxxx xxxx (xxxx "xxxx x xx xxxx") xxxxx xxxxx xxx. xx xx xxxx xxxxxx x.x, xxx xx xxxx xxxx xxxx xx xxxxx x.x.		## x-xxx xxxxx: ‏`HistoryMessageDto.Message` שונה ל-`Content`
 **ההחלטה:** תיקון באג (כרטיס 2.4). ה-record נשלח ל-ai-service כ-JSON, והשדה צריך להיות `content` לפי API.md §2. עם `Message` נשלח `"message"`, ו-ai-service היה דוחה כל בקשה עם היסטוריה (422, וה-server מחזיר 503).
 **למה זה לא התגלה:** עד כרטיס 2.4 ההיסטוריה נשלחה תמיד ריקה.
 
@@ -1567,6 +1561,12 @@ server/
   - `https://ai-service-795999194710.us-east1.run.app`
 - **ai-service ציבורי, ומוגן במפתח הפנימי בלבד** (P-24 מאושר). ‏Cloud Run IAM נשאר כשיפור הראשון בעדיפות (D-19, ‏D-24), בכרטיס "אם יישאר זמן 1". המעבר אליו לא משנה את הכתובת.
 - **מספר מופעים:** ‏server עד 2 (D-20). ‏client ו-ai-service עד 1. מינימום 0 בכולם, כדי שלא משלמים כשאין תנועה.
+- **פורטים (Container port):** ‏server ‏8080, ‏ai-service ‏8000, ‏client ‏80, לפי ה-Dockerfile של כל שירות. פורט שגוי נראה כמו "the container failed to start and listen on the port", גם כשהקוד תקין.
+- **משתני סביבה וסודות בענן:**
+  - ‏server: ‏`AiService__BaseUrl`, ‏`AiService__TimeoutSeconds=60`, ‏`Cors__AllowedOrigin` (כתובת ה-client), ומ-Secret Manager: ‏`ConnectionStrings__Default`, ‏`INTERNAL_API_KEY`, ‏`Cohere__ApiKey`. ועוד Cloud SQL connection.
+  - ‏ai-service: ‏`BACKEND_URL` (כתובת ה-server), ומ-Secret Manager: ‏`INTERNAL_API_KEY`, ‏`ANTHROPIC_API_KEY`.
+  - ‏client: בלי. כתובת ה-server בקוד (`environment.cloud.ts`).
+- **הרשאות:** לחשבון השירות `795999194710-compute@developer.gserviceaccount.com` ניתנו Secret Manager Secret Accessor ו-Cloud SQL Client.
 - **`/health` ב-server:** ‏`AddHealthChecks().AddDbContextCheck<AppDbContext>()` ב-`AddInfrastructure()`, ו-`app.MapHealthChecks("/health")` ב-`Program.cs`. מחזיר 200 כשיש חיבור למסד, ו-503 כשאין. החבילה `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` ב-Infrastructure (אושרה), בגרסה **10.0.16**. בלי `--version`, ‏`dotnet add package` לוקח את 11.x, שמיועדת ל-.NET 11, וההתקנה נכשלת.
 - **בניית ה-client לענן:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`, עם כתובת ה-server בענן. ב-Dockerfile ברירת המחדל היא `production,cloud`, כי Cloud Build בונה בלי פרמטרים. ‏docker compose מעביר `NG_CONFIGURATION=production`, כדי שה-client המקומי יפנה ל-server המקומי.
 
@@ -1597,3 +1597,4 @@ server/
 - להוריד את `--mount` מה-Dockerfiles: הבנייה המקומית מאחורי נטפרי נשברת (O-11).
 - הגדרת בנייה inline בקונסולה: עובד, אבל לא שמור במאגר.
 - קובץ נפרד לכל שירות: שלושה קבצים כמעט זהים.
+**שיפור עתידי:** ‏`/health` של ai-service מחזיר רק שהתהליך חי. הוא לא בודק את החיבור ל-server או ל-Anthropic.
