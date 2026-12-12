@@ -1503,13 +1503,7 @@ server/
 1. **תמונה חסרה:** ‏`ImageSelector` מחזיר מחרוזת ריקה כשאין תמונה מתאימה, וה-client מציג placeholder. החוזה (`imageUrl: string`) לא משתנה.
 2. **תוצאת Tool עם `is_error`:** ‏`collect_product_ids` לא נקרא עליה. שגיאת 400 לא מכילה מוצרים.
 3. **הסדר בדף הקטלוג:** לפי `Id`, הסדר שבו המוצרים מופיעים ב-`SeedData.json`.
-4. **הסדר בצ'אט:** הכרטיסים לפי סדר ה-`productIds`, כלומר סדר ההופעה בטקסט. ‏`GetByIdsAsync` לא מבטיח סדר, ו-`ProductCardBuilder` ממיין.
-
-**נפסל:** ‏`string?` ל-`imageUrl`, כי הוא משנה את החוזה ב-API.md.
-
-**שיפור עתידי:** חישוב המידות והצבעים שבמלאי כתוב פעמיים, ב-`ProductSearchService.ToMatch` וב-`ProductCardBuilder.ToCard`. כדאי לאחד אותו למתודה אחת, כדי ששינוי בכלל (למשל "מלאי 1 לא מוצג") ייעשה במקום אחד. זה לא נעשה בכרטיס 2.4, כדי לא לגעת בקוד יציב של כרטיס 1.5.
-
-## D-131 תיקון: ‏`HistoryMessageDto.Message` שונה ל-`Content`
+4. **הסדר בצ'אט:** הכרטיסים לפי סדר ה-`productIds`, כלומר סדר ההופעה בטקסט. ‏`GetByIdsAsync` לא מבטיח סדר, ו-`ProductCardBuilder` ממיין.		**xxxx:** x`xxxxxx?` x-`xxxxxxxx`, xx xxx xxxx xx xxxxx x-xxx.xx.		**xxxxx xxxxx:** xxxxx xxxxxx xxxxxxx xxxxxx xxxx xxxxxx, x-`xxxxxxxxxxxxxxxxxxxx.xxxxxxx` xx-`xxxxxxxxxxxxxxxxxx.xxxxxx`. xxxx xxxx xxxx xxxxxx xxx, xxx xxxxxx xxxx (xxxx "xxxx x xx xxxx") xxxxx xxxxx xxx. xx xx xxxx xxxxxx x.x, xxx xx xxxx xxxx xxxx xx xxxxx x.x.		## x-xxx xxxxx: ‏`HistoryMessageDto.Message` שונה ל-`Content`
 **ההחלטה:** תיקון באג (כרטיס 2.4). ה-record נשלח ל-ai-service כ-JSON, והשדה צריך להיות `content` לפי API.md §2. עם `Message` נשלח `"message"`, ו-ai-service היה דוחה כל בקשה עם היסטוריה (422, וה-server מחזיר 503).
 **למה זה לא התגלה:** עד כרטיס 2.4 ההיסטוריה נשלחה תמיד ריקה.
 
@@ -1543,6 +1537,7 @@ server/
 - **הענף:** ‏`deployment`, ענף מיוחד שהמשתמש יוצר. פריסה = מיזוג של `main` ל-`deployment` ו-push. עבודה רגילה על `main` לא פורסת.
 - **הכתובות לא משתנות לעולם:** לא מוחקים שירות ולא משנים לו שם. כל פריסה יוצרת revision חדש באותו שירות, באותה כתובת. זה תנאי לאישור של נטפרי, שניתן לכתובת.
 - **הכרטיס הוקדם לפני 3.1**, כדי שנטפרי יוכלו לבדוק את האתר כמה שיותר מוקדם. הפריסות הבאות מעדכנות את אותן כתובות.
+- **מסנן קבצים בכל טריגר** (Included files filter): ‏`server/**`, ‏`ai-service/**`, ‏`client/**`. ענף אחד, וכל שירות נבנה רק כשהתיקייה שלו השתנתה. הפעלה ידנית (**Run**) מתעלמת מהמסנן. שינוי בשורש המאגר (`docs/`, ‏`docker-compose.yml`) לא מפעיל אף טריגר.
 
 **למה:**
 - בלי gcloud (D-132), ולכן `deploy.sh` של D-38 לא אפשרי.
@@ -1554,8 +1549,9 @@ server/
 - ‏GitHub Actions: דורש Workload Identity או מפתח של חשבון שירות. יותר הגדרות, ומפתח הוא סיכון.
 - בנייה מקומית ודחיפת אימג'ים: בלי gcloud קשה להזדהות מול Artifact Registry, ונטפרי מסבך את הבנייה.
 - פריסה מ-`main`: כל merge היה נפרס, גם כשלא רוצים.
+- ענף נפרד לכל שירות: שלושה מיזוגים לכל פריסה, ושינוי שנוגע בשני שירותים (למשל החוזה של `/tools`) מתפצל בין ענפים. המסנן בטריגר נותן את אותו דבר עם ענף אחד.
 
-**סיכון שייבדק בבנייה הראשונה:** ה-Dockerfiles משתמשים ב-`RUN --mount=type=secret`, שדורש BuildKit. אם Cloud Build לא מפעיל אותו, מוסיפים `cloudbuild.yaml` שמפעיל BuildKit.
+**סיכון שנבדק בבנייה הראשונה, והתממש:** ה-Dockerfiles משתמשים ב-`RUN --mount=type=secret`, שדורש BuildKit. ‏Cloud Build בטריגר מסוג Dockerfile בונה בלי BuildKit, והבנייה נכשלת: `the --mount option requires BuildKit`. נפתר ב-D-135.
 
 ## D-134 הגדרות שירותי Cloud Run, ‏`/health` ב-server, ובניית ה-client לענן (כרטיס 3.4)
 **ההחלטה:**
@@ -1585,4 +1581,20 @@ server/
 - כתובת יחסית (`/api`) עם nginx שמעביר ל-server: שינוי בארכיטקטורה (D-106), ועוד הגדרה ב-nginx.
 - מחלקת בדיקת health כתובה ביד: גם היא דורשת חבילה של health checks, ויותר קוד.
 
+## D-135 ‏`cloudbuild.yaml` אחד בשורש המאגר, עם BuildKit (כרטיס 3.4)
+**הבעיה:** טריגר מסוג Dockerfile ב-Cloud Build בונה בלי BuildKit, ולכן `RUN --mount=type=secret` (תעודת נטפרי, O-11) נכשל (D-133).
+**ההחלטה:**
+- קובץ `cloudbuild.yaml` אחד בשורש המאגר, עם שלושה שלבים: ‏build עם `DOCKER_BUILDKIT=1`, ‏push ל-Artifact Registry (‏`cloud-run-source-deploy` ב-us-east1), ו-deploy עם `gcloud run deploy --image`.
+- כל אחד משלושת הטריגרים מסוג "Cloud Build configuration file", במיקום `/cloudbuild.yaml`, עם משתנה `_SERVICE` (‏`server`, ‏`ai-service`, ‏`client`). השם משמש גם כתיקיית הבנייה וגם כשם השירות.
+- ב-Included files filter של כל טריגר: התיקייה שלו, ועוד `cloudbuild.yaml`.
+- שלב ה-deploy מחליף רק את האימג'. המשתנים, הסודות ו-Cloud SQL נשארים כפי שהוגדרו בקונסולה.
+- **כתובת האימג' כתובה במלואה בכל שלב.** בגרסה הראשונה היא הוגדרה פעם אחת כמשתנה `_IMAGE` (עם `dynamicSubstitutions`), אבל Cloud Build לא החליף את המשתנים שבתוכו, והבנייה נכשלה עם `$PROJECT_ID` מילולי. בתוך `args` ההחלפה עובדת תמיד.
+- gcloud רץ רק בתוך Cloud Build, כאימג' של Google. במחשב המקומי לא מתקינים כלום (D-132).
+
+**למה:** תיקון אחד לשלושת השירותים, שמור במאגר ואפשר להסביר אותו בראיון. הבנייה המקומית מאחורי נטפרי לא משתנה.
+
+**נפסל:**
+- להוריד את `--mount` מה-Dockerfiles: הבנייה המקומית מאחורי נטפרי נשברת (O-11).
+- הגדרת בנייה inline בקונסולה: עובד, אבל לא שמור במאגר.
+- קובץ נפרד לכל שירות: שלושה קבצים כמעט זהים.
 **שיפור עתידי:** ‏`/health` של ai-service מחזיר רק שהתהליך חי. הוא לא בודק את החיבור ל-server או ל-Anthropic.
