@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 3.3 (תשתית GCP), על הענף `card-3.3-gcp-infra`. הפרויקט, ‏Cloud SQL, הסודות והתקציב הוקמו בקונסולה (D-132). בלי קוד. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.5.
+> עודכן: כרטיס 3.4 (פריסה), על הענף `card-3.4-cloud-deploy`. שלושת השירותים רצים ב-Cloud Run, והצ'אט עובד בענן מקצה לקצה (D-133 עד D-135). נשאר: להגיש את הכתובות לנטפרי, commit, ‏PR וסגירת הכרטיסים 3.3 ו-3.4 ב-Trello. הבא: כרטיס 2.5.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -78,16 +78,26 @@
 
 ## 6. הצעד הבא: כרטיס 2.5 (פרומפט וסט הערכה: הרצה ראשונה, O-06)
 
+**כרטיס 3.4 (פריסה) הושלם** על הענף `card-3.4-cloud-deploy`. הוקדם לפני 3.1, כדי שנטפרי יאשרו מוקדם. **המערכת רצה בענן מקצה לקצה** (צ'אט עם כרטיסי מוצר):
+- **הכתובות (קבועות לעולם, D-133, ‏D-134):**
+  - client: ‏`https://client-795999194710.us-east1.run.app`
+  - server: ‏`https://server-795999194710.us-east1.run.app` (‏`/health` בודק גם את המסד)
+  - ai-service: ‏`https://ai-service-795999194710.us-east1.run.app`
+- **איך פורסים:** מעבירים את `main` לענף `deployment` ועושים push. בכל שירות יש טריגר ב-Cloud Build שמריץ את `cloudbuild.yaml` (‏build עם BuildKit, ‏push, ‏deploy), עם `_SERVICE` ומסנן קבצים לתיקייה שלו ול-`cloudbuild.yaml` (D-135).
+- **פורטים:** ‏server ‏8080, ‏ai-service ‏8000, ‏client ‏80. משתני הסביבה והסודות של כל שירות ב-D-134.
+- **client:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`. ברירת המחדל ב-Dockerfile היא `production,cloud`, ו-docker compose מעביר `NG_CONFIGURATION=production`.
+- **server:** ‏`/health` עם `AddDbContextCheck` (החבילה בגרסה 10.0.16, לא 11).
+- **מלכודות שנפתרו:** ‏Cloud Build בלי BuildKit (`--mount`), ‏`_IMAGE` מקונן שלא הוחלף, פורט שגוי ב-ai-service, משתמש שגוי במחרוזת החיבור, וחוסר הרשאות לחשבון השירות.
+- **נשאר:** להגיש לנטפרי את הכתובות של client ושל server.
+- **שיפור עתידי:** ‏`/health` של ai-service לא בודק את החיבור ל-server או ל-Anthropic.
+
 **כרטיס 3.3 (תשתית GCP) הושלם** על הענף `card-3.3-gcp-infra`. הוקדם, כדי שאישור נטפרי לא יעכב את הבדיקות בענן. הכול בקונסולה, בלי gcloud (D-132):
 - **פרויקט:** ‏`ai-shopping-assistant-517516`, מקושר לחשבון החיוב הקיים. הופעלו ה-APIs של Cloud Run, ‏Cloud SQL Admin, ‏Secret Manager, ‏Artifact Registry ו-Cloud Build.
-- **Cloud SQL:** ‏PostgreSQL 16, ‏Enterprise, ‏`db-f1-micro`, ‏SSD מינימלי, בלי גיבויים, עם Deletion protection. ה-connection name הוא `ai-shopping-assistant-517516:us-east1:ai-shopping-assistant-db`. מסד `shop` ומשתמש `shop`. ‏Public IP בלי Authorized networks, ובלי Private IP. החיבור ו-pgvector נבדקו ב-Cloud SQL Studio.
+- **Cloud SQL:** ‏PostgreSQL 16, ‏Enterprise, ‏`db-f1-micro`, ‏SSD מינימלי, בלי גיבויים, עם Deletion protection. ה-connection name הוא `ai-shopping-assistant-517516:us-east1:ai-shopping-assistant-db`. מסד `shop`. ‏Public IP בלי Authorized networks, ובלי Private IP. ‏pgvector עובד: המיגרציה רצה בענן בעליית ה-server.
 - **אזור:** ‏`us-east1` (סוגר את O-10). החלטנו על us-central1, אבל המופע נוצר ב-us-east1, והוחלט להשאיר אותו שם. שלושת השירותים ייפרסו באותו אזור.
 - **Secret Manager:** ‏`anthropic-api-key`, ‏`cohere-api-key`, ‏`internal-api-key` (חדש, לא זה שב-`.env`) ו-`sql-connection-string` (‏`Host=/cloudsql/<connection name>;Database=shop;Username=shop;Password=...`).
 - **תקציב:** ‏10$ לחודש על הפרויקט, עם התראות ב-50% וב-90%. תקרה של 4$ ב-Anthropic.
-- **לכרטיס 3.4:**
-  - הפריסה: רציפה מ-GitHub, מהענף `deployment` (D-133, מחליף את `deploy.sh` של D-38). הכתובות לא משתנות לעולם.
-  - לתת לחשבון השירות של Cloud Run את ההרשאות Secret Accessor ו-Cloud SQL Client.
-  - מיד אחרי הפריסה, להגיש לנטפרי את הכתובות של client ושל server.
+- **לכרטיס 3.4:** בוצע. ראו למעלה.
 
 **כרטיס 2.4 (סימונים, כרטיסי מוצר והיסטוריה) הושלם** על הענף `card-2.4-markers-cards-history`:
 - **ai-service (Claude Code כתב):**
