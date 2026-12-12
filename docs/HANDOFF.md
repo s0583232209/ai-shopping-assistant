@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 2.4 (סימונים, כרטיסי מוצר והיסטוריה), על הענף `card-2.4-markers-cards-history`. הקוד כתוב, כל הבדיקות עוברות (86 ב-ai-service, ‏128 יחידה ו-32 אינטגרציה ב-server), והבדיקות הידניות ב-docker עברו. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.5.
+> עודכן: כרטיס 3.3 (תשתית GCP), על הענף `card-3.3-gcp-infra`. הפרויקט, ‏Cloud SQL, הסודות והתקציב הוקמו בקונסולה (D-132). בלי קוד. נשאר: commit, ‏PR וסגירת הכרטיס ב-Trello. הבא: כרטיס 2.5.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -74,9 +74,20 @@
 - **בדיקות טכניות במהלך העבודה:**
   - ~~O-05~~ **נסגר ב-D-113:** ‏`embed-v4.0`, בממד 1024 (D-86)
   - O-06: האם Haiku עומד בסט ההערכה
-  - O-10: אזור בענן
+  - ~~O-10~~ **נסגר ב-D-132:** ‏us-east1
 
 ## 6. הצעד הבא: כרטיס 2.5 (פרומפט וסט הערכה: הרצה ראשונה, O-06)
+
+**כרטיס 3.3 (תשתית GCP) הושלם** על הענף `card-3.3-gcp-infra`. הוקדם, כדי שאישור נטפרי לא יעכב את הבדיקות בענן. הכול בקונסולה, בלי gcloud (D-132):
+- **פרויקט:** ‏`ai-shopping-assistant-517516`, מקושר לחשבון החיוב הקיים. הופעלו ה-APIs של Cloud Run, ‏Cloud SQL Admin, ‏Secret Manager, ‏Artifact Registry ו-Cloud Build.
+- **Cloud SQL:** ‏PostgreSQL 16, ‏Enterprise, ‏`db-f1-micro`, ‏SSD מינימלי, בלי גיבויים, עם Deletion protection. ה-connection name הוא `ai-shopping-assistant-517516:us-east1:ai-shopping-assistant-db`. מסד `shop` ומשתמש `shop`. ‏Public IP בלי Authorized networks, ובלי Private IP. החיבור ו-pgvector נבדקו ב-Cloud SQL Studio.
+- **אזור:** ‏`us-east1` (סוגר את O-10). החלטנו על us-central1, אבל המופע נוצר ב-us-east1, והוחלט להשאיר אותו שם. שלושת השירותים ייפרסו באותו אזור.
+- **Secret Manager:** ‏`anthropic-api-key`, ‏`cohere-api-key`, ‏`internal-api-key` (חדש, לא זה שב-`.env`) ו-`sql-connection-string` (‏`Host=/cloudsql/<connection name>;Database=shop;Username=shop;Password=...`).
+- **תקציב:** ‏10$ לחודש על הפרויקט, עם התראות ב-50% וב-90%. תקרה של 4$ ב-Anthropic.
+- **לכרטיס 3.4:**
+  - צריך להחליט איך פורסים בלי gcloud. ‏`deploy.sh` של D-38 בנוי עליו.
+  - לתת לחשבון השירות של Cloud Run את ההרשאות Secret Accessor ו-Cloud SQL Client.
+  - מיד אחרי הפריסה, להגיש לנטפרי את הכתובות של client ושל server.
 
 **כרטיס 2.4 (סימונים, כרטיסי מוצר והיסטוריה) הושלם** על הענף `card-2.4-markers-cards-history`:
 - **ai-service (Claude Code כתב):**
