@@ -7,7 +7,8 @@ using Shop.Services.DTOs;
 namespace Shop.Infrastructure.Tests;
 
 [Trait("Category", "Integration")]
-public class CatalogRepositoryTests : IClassFixture<TestDatabaseFixture>
+[Collection(DatabaseCollection.Name)]
+public class CatalogRepositoryTests
 {
     private readonly TestDatabaseFixture _fixture;
     private readonly TestCatalog _catalog;
@@ -296,5 +297,56 @@ public class CatalogRepositoryTests : IClassFixture<TestDatabaseFixture>
         var names = await SearchNamesAsync(Query(limit: 2, queryVector: TestCatalog.RankingQueryVector));
 
         Assert.Equal(new[] { _catalog.RunnerExpensive.Name, _catalog.RunnerForMen.Name }, names);
+    }
+
+    // ---------- כרטיסים (כרטיס 2.4) ----------
+
+    [Fact]
+    public async Task GetByIdsAsync_ReturnsOnlyTheRequestedProducts_WithVariants()
+    {
+        await using var db = _fixture.CreateContext();
+        var repository = new CatalogRepository(db);
+
+        // 999999 does not exist: it is simply missing from the result
+        List<Product> products = await repository.GetByIdsAsync(
+            new List<int> { _catalog.ShirtWhite38.Id, _catalog.RunnerMatch.Id, 999999 }, CancellationToken.None);
+
+        Assert.Equal(
+            new[] { _catalog.RunnerMatch.Id, _catalog.ShirtWhite38.Id }.OrderBy(id => id),
+            products.Select(p => p.Id).OrderBy(id => id));   // the order is not guaranteed, so sort to compare
+
+        // Variants are loaded with Size and Color, so the cards can list sizes and colors
+        Product runner = products.Single(p => p.Id == _catalog.RunnerMatch.Id);
+        Assert.NotEmpty(runner.Variants);
+        Assert.All(runner.Variants, v =>
+        {
+            Assert.NotNull(v.Size);
+            Assert.NotNull(v.Color);
+        });
+    }
+
+    [Fact]
+    public async Task GetByIdsAsync_EmptyList_ReturnsEmpty()
+    {
+        await using var db = _fixture.CreateContext();
+        var repository = new CatalogRepository(db);
+
+        List<Product> products = await repository.GetByIdsAsync(new List<int>(), CancellationToken.None);
+
+        Assert.Empty(products);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ReturnsAllProducts_ById()
+    {
+        await using var db = _fixture.CreateContext();
+        var repository = new CatalogRepository(db);
+
+        List<Product> products = await repository.GetAllAsync(CancellationToken.None);
+
+        // All 7 seeded products, also the one that is all sold out (the catalog shows everything)
+        Assert.Equal(7, products.Count);
+        Assert.Contains(products, p => p.Id == _catalog.RunnerAllSoldOut.Id);
+        Assert.Equal(products.Select(p => p.Id).OrderBy(id => id), products.Select(p => p.Id));
     }
 }

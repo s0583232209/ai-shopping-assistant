@@ -4,13 +4,15 @@
 #   תקלת מערכת מול ה-server   -> tool_failure    (D-13)
 #   יותר מ-MAX_TOOL_CALLS       -> limit_reached   (D-14, D-121)
 #   המודל עצר באמצע             -> llm_incomplete  (D-55)
-# כשל מול Anthropic לא נתפס כאן: FastAPI מחזיר 500 (D-54). הסימונים ייכנסו בכרטיס 2.4.
+# כשל מול Anthropic לא נתפס כאן: FastAPI מחזיר 500 (D-54).
+# סימוני המוצרים [P12] נבדקים מול המזהים שהגיעו מתוצאות ה-Tools באותה שאלה (D-15).
 
 import json
 import logging
 
 from app.config import Settings
 from app.llm_gateway import LlmGateway, LlmUsage, estimate_cost_usd
+from app.markers import extract_products
 from app.messages import LIMIT_REACHED, LLM_INCOMPLETE, TOOL_FAILURE
 from app.prompt_builder import build_system
 from app.schemas import ChatResponse, HistoryMessage
@@ -32,6 +34,9 @@ class ChatLoop:
     async def run(self, history: list[HistoryMessage], message: str) -> ChatResponse:
         usage = LlmUsage(input_tokens=0, output_tokens=0, cache_read_tokens=0, cache_write_tokens=0)
         tool_calls = 0
+        # המזהים שהופיעו בתוצאות ה-Tools בשאלה הזו. רק להם מותר לקבל כרטיס (D-15).
+        # מתחיל ריק בכל בקשה: מזהה מתשובה קודמת בהיסטוריה לא נחשב, כי המחיר והמלאי שלו לא נבדקו עכשיו.
+        allowed_ids: set[int] = set()
 
         # 1. מה המודל צריך לדעת: אילו Tools יש (נשמר אחרי הפעם הראשונה), ואילו ערכים חוקיים (בכל בקשה, D-09).
         # בלי הסכמות או בלי הערכים החוקיים אי אפשר לענות לפי המלאי, ולכן לא קוראים למודל בכלל (D-13).
@@ -43,6 +48,8 @@ class ChatLoop:
         system = build_system(facets)
 
         # 2. השיחה עד עכשיו, ובסופה השאלה החדשה. ה-API מצפה למילונים עם role ו-content.
+        # תשובות קודמות של העוזר מגיעות עם הסימונים [P12], ועוברות למודל כמו שהן.
+        # כך הוא יודע ש"את זה" הוא מוצר 12, ויכול לקרוא ל-get_product_details עם המזהה הנכון (D-17).
         messages: list[dict] = [{"role": item.role, "content": item.content} for item in history]
         messages.append({"role": "user", "content": message})
 
@@ -57,11 +64,13 @@ class ChatLoop:
                 return self._stop(LLM_INCOMPLETE, "llm_incomplete", usage, tool_calls)
 
             if not response.tool_calls:
-                # בכרטיס 2.4 כאן יחולצו הסימונים [P12]. בינתיים הטקסט חוזר כמו שהוא.
+                # התשובה הסופית: מסננים את הסימונים מול המזהים שהגיעו מה-Tools (D-15).
+                # reply הולך ללקוח בלי סימונים, ו-reply_with_markers נשמר בהיסטוריה עם הסימונים התקינים.
+                markers = extract_products(response.text, allowed_ids)
                 result = ChatResponse(
-                    reply=response.text,
-                    reply_with_markers=response.text,
-                    product_ids=[],
+                    reply=markers.clean_text,
+                    reply_with_markers=markers.marked_text,
+                    product_ids=markers.product_ids,
                     outcome="ok",
                 )
                 self._log_summary(result.outcome, usage, tool_calls)
@@ -83,6 +92,9 @@ class ChatLoop:
                     # המודל לא יכול לתקן תקלת מערכת, ולכן לא קוראים לו שוב (D-13).
                     # 400 לא מגיע לכאן: הוא חוזר כ-ToolResult עם is_error, והמודל מתקן.
                     return self._stop(TOOL_FAILURE, "tool_failure", usage, tool_calls)
+                # תוצאת שגיאה (400) לא מכילה מוצרים, ולכן לא אוספים ממנה מזהים
+                if not tool_result.is_error:
+                    allowed_ids |= collect_product_ids(tool_result.content)
                 results.append(tool_result_block(call.id, tool_result))
 
             # כל התוצאות של הסבב חוזרות בהודעת user אחת (D-57)
@@ -106,6 +118,20 @@ class ChatLoop:
                 "costUsd": estimate_cost_usd(usage, self.settings),
             },
         )
+
+
+def collect_product_ids(tool_result: dict) -> set[int]:
+    # אוסף את מזהי המוצרים מתוצאה של Tool. זה המקום היחיד ב-ai-service שמכיר את מבנה התוצאות (ai-service/CLAUDE.md):
+    #   search_products      -> {"matches": [{"productId": 12, ...}], "alternatives": [{"productId": 17, ...}]}
+    #   get_product_details  -> {"productId": 12, ...}
+    # שדה שחסר מדולג בשקט: Tool אחר, או תוצאה בלי התאמות, פשוט לא תורמים מזהים.
+    ids: set[int] = set()
+    for key in ("matches", "alternatives"):
+        for item in tool_result.get(key, []):
+            ids.add(item["productId"])
+    if "productId" in tool_result:
+        ids.add(tool_result["productId"])
+    return ids
 
 
 def tool_result_block(tool_use_id: str, result: ToolResult) -> dict:

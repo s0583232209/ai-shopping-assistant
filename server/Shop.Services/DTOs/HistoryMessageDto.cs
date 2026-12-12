@@ -4,5 +4,5 @@ using System.Text;
 
 namespace Shop.Services.DTOs
 {
-    public record HistoryMessageDto(string Role, string Message);
+    public record HistoryMessageDto(string Role, string Content);
 }

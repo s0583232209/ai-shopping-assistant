@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<SeedDataLoader>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
+        services.AddScoped<IChatHistoryRepository, ChatHistoryRepository>();
+
         // ai-service settings through IOptions (D-77, D-110). Checked when the server starts
         services.AddOptions<AiServiceOptions>()
             .Bind(configuration.GetSection("AiService"))   // BaseUrl, TimeoutSeconds
@@ -64,6 +66,7 @@ public static class DependencyInjection
             CohereOptions options = serviceProvider.GetRequiredService<IOptions<CohereOptions>>().Value;
             client.BaseAddress = new Uri(options.BaseUrl);
         });
+
         return services;
     }
 

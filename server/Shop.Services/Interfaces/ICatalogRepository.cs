@@ -14,5 +14,11 @@ public interface ICatalogRepository
     // One product with Category, Audience and all variants (stock 0 included). null if not found.
     Task<Product?> GetDetailsAsync(int productId, CancellationToken ct);
 
-    // GetByIdsAsync, GetAllAsync: chat and catalog cards (later cards)
+       // Chat cards: the products with these ids, with variants (Size, Color) and images.
+    // The order is NOT guaranteed. ProductCardBuilder puts them in the order of the ids.
+    // An id that does not exist is simply missing from the result.
+    Task<List<Product>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct);
+
+    // Catalog page: all products, with variants (Size, Color) and images. No paging (D-76).
+    Task<List<Product>> GetAllAsync(CancellationToken ct);
 }

@@ -108,4 +108,29 @@ public class CatalogRepository : ICatalogRepository
             .Include(p => p.Variants).ThenInclude(v => v.Color)
             .FirstOrDefaultAsync(p => p.Id == productId, ct);
     }
+
+    // Chat cards (D-15). WHERE Id IN (...): one query for all the ids.
+    // No order here: ProductCardBuilder orders by the ids it got from ai-service.
+    public async Task<List<Product>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct)
+    {
+        return await _db.Products
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .Include(p => p.Variants).ThenInclude(v => v.Size)
+            .Include(p => p.Variants).ThenInclude(v => v.Color)
+            .Include(p => p.Images)
+            .ToListAsync(ct);
+    }
+
+    // Catalog page (D-76): all products. Ordered by Id, so the page looks the same on every load.
+    public async Task<List<Product>> GetAllAsync(CancellationToken ct)
+    {
+        return await _db.Products
+            .AsNoTracking()
+            .OrderBy(p => p.Id)
+            .Include(p => p.Variants).ThenInclude(v => v.Size)
+            .Include(p => p.Variants).ThenInclude(v => v.Color)
+            .Include(p => p.Images)
+            .ToListAsync(ct);
+    }
 }
