@@ -330,6 +330,7 @@ ChatMessages (Id, SessionId, UserId NULL, Role, Content, CreatedAt)
 **נפסל:** Firebase Hosting, כי זה עוד שירות להכיר.
 
 ## D-38 סקריפט פריסה
+> **הוחלף ב-D-133:** פריסה רציפה מ-GitHub, מהענף `deployment`, בלי gcloud.
 **ההחלטה:** סקריפט פריסה אחד (`deploy.sh`), בהשראת focus-flow. הפריסה היא פקודה אחת שאפשר לחזור עליה ולהציג בראיון.
 
 ## D-29 Controllers ב-.NET
@@ -1535,3 +1536,45 @@ server/
 - לשתף את הפרויקט הקיים: התקציב וההרשאות מתערבבים.
 - ‏gcloud CLI: לפי החלטת המשתמש.
 - מציין מקום ב-Cloud Run כדי להקדים את נטפרי: אין להם מה לבדוק בו.
+
+## D-133 פריסה רציפה מ-GitHub, מהענף `deployment`, עם כתובות קבועות (כרטיס 3.4)
+**ההחלטה:**
+- **הפריסה:** בקונסולה של Cloud Run, לכל שירות, "Continuously deploy from a repository". ‏Cloud Build בונה את ה-Dockerfile של השירות מהמאגר ב-GitHub, ופורס אותו.
+- **הענף:** ‏`deployment`, ענף מיוחד שהמשתמש יוצר. פריסה = מיזוג של `main` ל-`deployment` ו-push. עבודה רגילה על `main` לא פורסת.
+- **הכתובות לא משתנות לעולם:** לא מוחקים שירות ולא משנים לו שם. כל פריסה יוצרת revision חדש באותו שירות, באותה כתובת. זה תנאי לאישור של נטפרי, שניתן לכתובת.
+- **הכרטיס הוקדם לפני 3.1**, כדי שנטפרי יוכלו לבדוק את האתר כמה שיותר מוקדם. הפריסות הבאות מעדכנות את אותן כתובות.
+
+**למה:**
+- בלי gcloud (D-132), ולכן `deploy.sh` של D-38 לא אפשרי.
+- הבנייה רצה בענן, בלי נטפרי, ולכן לא צריך את התעודה (O-11). ב-Dockerfiles השלב של התעודה מדולג כשאין secret.
+- בראיון: "כל push לענף `deployment` נפרס אוטומטית".
+
+**נפסל:**
+- ‏`deploy.sh` עם gcloud (D-38): לא משתמשים ב-gcloud.
+- ‏GitHub Actions: דורש Workload Identity או מפתח של חשבון שירות. יותר הגדרות, ומפתח הוא סיכון.
+- בנייה מקומית ודחיפת אימג'ים: בלי gcloud קשה להזדהות מול Artifact Registry, ונטפרי מסבך את הבנייה.
+- פריסה מ-`main`: כל merge היה נפרס, גם כשלא רוצים.
+
+**סיכון שייבדק בבנייה הראשונה:** ה-Dockerfiles משתמשים ב-`RUN --mount=type=secret`, שדורש BuildKit. אם Cloud Build לא מפעיל אותו, מוסיפים `cloudbuild.yaml` שמפעיל BuildKit.
+
+## D-134 הגדרות שירותי Cloud Run, ‏`/health` ב-server, ובניית ה-client לענן (כרטיס 3.4)
+**ההחלטה:**
+- **שמות השירותים:** `client`, ‏`server`, ‏`ai-service`, כמו התיקיות. הכתובות, שלא משתנות לעולם (D-133):
+  - `https://client-795999194710.us-east1.run.app`
+  - `https://server-795999194710.us-east1.run.app`
+  - `https://ai-service-795999194710.us-east1.run.app`
+- **ai-service ציבורי, ומוגן במפתח הפנימי בלבד** (P-24 מאושר). ‏Cloud Run IAM נשאר כשיפור הראשון בעדיפות (D-19, ‏D-24), בכרטיס "אם יישאר זמן 1". המעבר אליו לא משנה את הכתובת.
+- **מספר מופעים:** ‏server עד 2 (D-20). ‏client ו-ai-service עד 1. מינימום 0 בכולם, כדי שלא משלמים כשאין תנועה.
+- **`/health` ב-server:** ‏`AddHealthChecks().AddDbContextCheck<AppDbContext>()` ב-`AddInfrastructure()`, ו-`app.MapHealthChecks("/health")` ב-`Program.cs`. מחזיר 200 כשיש חיבור למסד, ו-503 כשאין. החבילה `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` ב-Infrastructure (אושרה), בגרסה **10.0.16**. בלי `--version`, ‏`dotnet add package` לוקח את 11.x, שמיועדת ל-.NET 11, וההתקנה נכשלת.
+- **בניית ה-client לענן:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`, עם כתובת ה-server בענן. ב-Dockerfile ברירת המחדל היא `production,cloud`, כי Cloud Build בונה בלי פרמטרים. ‏docker compose מעביר `NG_CONFIGURATION=production`, כדי שה-client המקומי יפנה ל-server המקומי.
+
+**למה:**
+- **שמות התיקיות:** פשוט, וברור מה כל כתובת.
+- **IAM אחר כך:** דורש שינוי ב-`AiServiceClient` (אסימון זהות משרת ה-metadata), ומקומית אין שרת כזה. הכיוון ai-service אל `/tools` נשאר עם מפתח גם עם IAM, כי ה-server ציבורי בשביל הדפדפן.
+- **`/health` דרך Infrastructure:** ‏`Shop.Api` מפנה ל-Infrastructure רק בשביל `AddInfrastructure()` (server/CLAUDE.md). ‏`MapHealthChecks` מובנה ב-ASP.NET Core.
+- **ברירת מחדל של ענן ב-Dockerfile:** ב-Cloud Build דרך הקונסולה אין דרך פשוטה להעביר build args, וב-compose יש.
+
+**נפסל:**
+- כתובת הענן בתצורת `production` עצמה: ה-client ב-docker compose נבנה ב-production, והיה פונה ל-server בענן.
+- כתובת יחסית (`/api`) עם nginx שמעביר ל-server: שינוי בארכיטקטורה (D-106), ועוד הגדרה ב-nginx.
+- מחלקת בדיקת health כתובה ביד: גם היא דורשת חבילה של health checks, ויותר קוד.

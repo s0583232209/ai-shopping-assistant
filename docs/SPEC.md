@@ -754,7 +754,7 @@ missing header --> uuid4 + warning
 - שלושה שירותי Cloud Run. ל-backend יש `--max-instances=2`.
 - הסודות מגיעים מ-Secret Manager כמשתני סביבה.
 - תקרת הוצאה של 4 דולר בקונסולה של Anthropic, והתראות תקציב ב-GCP ב-50% וב-90%.
-- סקריפט פריסה בהשראת `scripts/gcp/deploy.sh` מ-focus-flow *(P)*.
+- פריסה רציפה מ-GitHub: כל push לענף `deployment` נבנה ב-Cloud Build ונפרס ל-Cloud Run. הכתובות קבועות, ולא מוחקים או משנים שם לשירות (D-133).
 
 ## 11. פורמט `SeedData.json` (D-07)
 

@@ -13,7 +13,11 @@ RUN --mount=type=secret,id=netfree_ca,required=false \
     && npm ci
 
 COPY . .
-RUN npx ng build --configuration production
+# ברירת המחדל היא הענן (D-133): Cloud Build בונה את ה-Dockerfile בלי פרמטרים.
+# "production,cloud" משלב את שתי התצורות: האופטימיזציות של production, ועוד כתובת ה-server בענן.
+# ב-docker compose מעבירים NG_CONFIGURATION=production, וכך ה-client המקומי פונה ל-server המקומי.
+ARG NG_CONFIGURATION=production,cloud
+RUN npx ng build --configuration $NG_CONFIGURATION
 
 # שלב 2: הגשה. האימג' הסופי מכיל רק nginx והקבצים הבנויים, בלי Node ובלי node_modules
 FROM nginx:stable-alpine

@@ -85,7 +85,7 @@
 - **Secret Manager:** ‏`anthropic-api-key`, ‏`cohere-api-key`, ‏`internal-api-key` (חדש, לא זה שב-`.env`) ו-`sql-connection-string` (‏`Host=/cloudsql/<connection name>;Database=shop;Username=shop;Password=...`).
 - **תקציב:** ‏10$ לחודש על הפרויקט, עם התראות ב-50% וב-90%. תקרה של 4$ ב-Anthropic.
 - **לכרטיס 3.4:**
-  - צריך להחליט איך פורסים בלי gcloud. ‏`deploy.sh` של D-38 בנוי עליו.
+  - הפריסה: רציפה מ-GitHub, מהענף `deployment` (D-133, מחליף את `deploy.sh` של D-38). הכתובות לא משתנות לעולם.
   - לתת לחשבון השירות של Cloud Run את ההרשאות Secret Accessor ו-Cloud SQL Client.
   - מיד אחרי הפריסה, להגיש לנטפרי את הכתובות של client ושל server.
 

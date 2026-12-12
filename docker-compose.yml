@@ -93,6 +93,8 @@ services:
       context: ./client
       secrets:
         - netfree_ca
+      args:
+        NG_CONFIGURATION: production # D-133: בלי "cloud", כדי שה-client המקומי יפנה ל-server המקומי
     ports:
       - "127.0.0.1:4200:80"
 
