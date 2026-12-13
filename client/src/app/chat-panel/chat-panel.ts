@@ -15,6 +15,9 @@ export const MESSAGES_KEY = 'chat.messages';
 // אותה מגבלה כמו ב-server (MESSAGE_TOO_LONG). ה-server בודק בכל מקרה, כאן זו רק נוחות ללקוח
 export const MAX_MESSAGE_LENGTH = 500;
 
+// מסך צר (טלפון). אותו גבול כמו ב-@media של chat-panel.css
+export const NARROW_SCREEN_QUERY = '(max-width: 600px)';
+
 // שאלות לדוגמה, כל אחת מדגימה סוג אחר של בקשה (D-145). label אומר מה השאלה מדגימה
 export const EXAMPLE_QUESTIONS = [
   { label: 'אין התאמה מדויקת, ומוצעות חלופות', question: 'נעלי ספורט לבנות במידה 38 עד 300 ש"ח' },
@@ -36,7 +39,9 @@ export class ChatPanel {
 
   protected readonly maxLength = MAX_MESSAGE_LENGTH;
   protected readonly examples = EXAMPLE_QUESTIONS;
-  protected readonly isOpen = signal(true);
+  // במחשב החלון פתוח מההתחלה. בטלפון הוא מתחיל סגור, כדי שהקטלוג ייראה (D-146).
+  // זה רק המצב ההתחלתי: סיבוב המסך אחר כך לא סוגר ולא פותח את החלון
+  protected readonly isOpen = signal(!isNarrowScreen());
   protected readonly messages = signal<ChatMessage[]>(loadMessages());
   protected readonly draft = signal('');
   protected readonly isWaiting = signal(false);
@@ -107,6 +112,11 @@ export class ChatPanel {
     // שמירה אחרי כל הודעה, כדי שרענון של הדף יציג את אותה שיחה
     sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(this.messages()));
   }
+}
+
+// matchMedia בודק אם תנאי של CSS מתקיים עכשיו. בסביבת הבדיקות (jsdom) הוא לא קיים, ואז זה לא טלפון
+function isNarrowScreen(): boolean {
+  return window.matchMedia?.(NARROW_SCREEN_QUERY).matches === true;
 }
 
 // המזהה שכבר נשמר בלשונית, או מזהה חדש בפעם הראשונה

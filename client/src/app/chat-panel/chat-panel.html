@@ -1,5 +1,7 @@
 <!-- חלון הצ'אט. כשהוא סגור מוצג רק כפתור לפתיחה. כל תוכן מוצג כטקסט בלבד. -->
 @if (isOpen()) {
+  <!-- רקע מטושטש מאחורי החלון, רק בטלפון (ב-CSS). לחיצה עליו סוגרת את החלון (D-146) -->
+  <div class="backdrop" (click)="toggle()" aria-hidden="true"></div>
   <section class="chat-panel" aria-label="עוזר הקניות">
     <header class="panel-header">
       <div class="title">

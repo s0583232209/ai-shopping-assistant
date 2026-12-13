@@ -589,9 +589,11 @@ classDiagram
         -sessionId string
         +toggle()
         +send(text)
+        +sendExample(question)
     }
     class MessageBubble {
         +message input~ChatMessage~
+        +blocks computed~TextBlock[]~
     }
     class ProductCard {
         +product input~Product~
@@ -607,6 +609,10 @@ classDiagram
     class ChatApi {
         +send(sessionId, message) Promise~ChatResponse~
     }
+    class formatText {
+        <<function>>
+        text -> blocks, lines, bold segments
+    }
     class errorMessageFor {
         <<function>>
         error -> Hebrew text
@@ -618,6 +624,7 @@ classDiagram
     ChatPanel *-- MessageBubble
     ChatPanel *-- WaitingIndicator
     MessageBubble *-- ProductCard
+    MessageBubble --> formatText
     CatalogPage --> CatalogApi
     ChatPanel --> ChatApi
     ChatPanel --> errorMessageFor
@@ -627,8 +634,9 @@ classDiagram
 - **`App`**: מעטפת בלבד. כותרת, ‏`CatalogPage` ו-`ChatPanel`. בלי לוגיקה. בלי Router, כי יש מסך אחד.
 - **`CatalogPage`**: טוען את המוצרים פעם אחת כשהוא עולה (`ngOnInit`), ומציג רשת של `ProductCard`. המודל (הטיפוס ב-`models.ts`) נקרא `Product`, כדי שלא יתנגש בשם הרכיב. מצבי טעינה ושגיאה מוצגים כטקסט.
 - **`ProductCard`**: **אותו רכיב** בקטלוג ובתוך הצ'אט. בשני המקומות הנתונים מגיעים מהמסד דרך ה-server, באותו מבנה (D-15).
-- **`ChatPanel`**: מה שהיה `ChatPageComponent`. ממוקם בצד שמאל של המסך (`position: fixed`), ונפתח ונסגר עם `toggle()`. ‏`sessionId` מוחזק כאן, ונשמר ב-`sessionStorage` יחד עם ההודעות שעל המסך (D-141).
-- **`WaitingIndicator`**: טקסטים לפי זמן בניסוח שתמיד נכון (D-16). "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, ו"לוקח קצת יותר זמן מהרגיל..." אחרי 8 שניות (D-142).
+- **`ChatPanel`**: מה שהיה `ChatPageComponent`. ממוקם בצד שמאל של המסך (`position: fixed`), ונפתח ונסגר עם `toggle()`. במחשב הוא מתחיל פתוח, ובטלפון סגור, עם רקע מטושטש כשהוא פתוח (D-146). ‏`sessionId` מוחזק כאן, ונשמר ב-`sessionStorage` יחד עם ההודעות שעל המסך (D-141). כשהשיחה ריקה מוצגות שאלות לדוגמה, ואחרי כל הודעה גוללים לתחילת ההודעה האחרונה (D-145).
+- **`MessageBubble` ו-`formatText`**: ‏`formatText` היא פונקציה רגילה, בלי Angular, שמפרקת את תשובת העוזר למודגש ולרשימות. התבנית בונה את ה-HTML, וכל קטע מהשרת מוצג כטקסט (D-144).
+- **`WaitingIndicator`**: טקסטים לפי זמן בניסוח שתמיד נכון (D-16). "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, ו"לוקח קצת יותר זמן מהרגיל..." אחרי 8 שניות (D-142). לידם עיגול מסתובב, בתוך בועה של העוזר (D-145).
 - **`CatalogApi` ו-`ChatApi`**: שני הקבצים היחידים שמדברים עם ה-server. ‏`ChatApi` יוצר `X-Request-Id` לכל שליחה (D-47).
 - שגיאות 400, ‏429 ו-503 בצ'אט מוצגות כהודעת מערכת בתוך השיחה, עם ה-`message` שהשרת החזיר (D-34).
 

@@ -4,7 +4,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ChatApi } from '../chat-api';
 import { ChatMessage, ChatResponse } from '../models';
-import { ChatPanel, EXAMPLE_QUESTIONS, MAX_MESSAGE_LENGTH, MESSAGES_KEY, SESSION_ID_KEY } from './chat-panel';
+import {
+  ChatPanel,
+  EXAMPLE_QUESTIONS,
+  MAX_MESSAGE_LENGTH,
+  MESSAGES_KEY,
+  NARROW_SCREEN_QUERY,
+  SESSION_ID_KEY,
+} from './chat-panel';
 
 // ChatApi מדומה: הבדיקה קובעת מה send מחזיר, ושומרת עם אילו ערכים הוא נקרא
 class FakeChatApi {
@@ -191,5 +198,25 @@ describe('ChatPanel', () => {
     expect(api.calls[0].message).toBe(EXAMPLE_QUESTIONS[1].question);
     expect(element.querySelectorAll('app-message-bubble').length).toBe(2);
     expect(element.querySelector('.example')).toBeNull();
+  });
+
+  it('starts closed on a narrow screen, and the backdrop closes it', () => {
+    // מדמים טלפון: matchMedia מחזיר התאמה רק לתנאי של המסך הצר
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === NARROW_SCREEN_QUERY }));
+    try {
+      const fixture = create();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('.chat-panel')).toBeNull();
+
+      element.querySelector<HTMLButtonElement>('.open')!.click();
+      fixture.detectChanges();
+      expect(element.querySelector('.chat-panel')).toBeTruthy();
+
+      element.querySelector<HTMLElement>('.backdrop')!.click();
+      fixture.detectChanges();
+      expect(element.querySelector('.chat-panel')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
