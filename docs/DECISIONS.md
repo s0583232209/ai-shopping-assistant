@@ -1678,3 +1678,34 @@ server/
 - **GPT-6 Luna:** באותו מחיר, ודורש מימוש שני של `LlmGateway`. נרשם כשיפור עתידי ב-D-02.
 
 **שיפור עתידי:** למדוד את `LLM_EFFORT=low` מול הסט (D-56). זה יכול להוזיל ולהאיץ, אם הסט עדיין עובר.
+
+## D-139 ה-IP האמיתי של הלקוח מאחורי Cloud Run (כרטיס 3.2)
+**ההחלטה:** ‏`UseForwardedHeaders` ראשון בצינור, עם `ForwardedHeaders.XForwardedFor`. הרשימות `KnownIPNetworks` ו-`KnownProxies` מרוקנות, ו-`ForwardLimit` נשאר 1 (ברירת המחדל).
+- ה-proxy של Google מוסיף בסוף `X-Forwarded-For` את ה-IP שממנו הגיעה הבקשה. עם `ForwardLimit = 1`, ‏.NET לוקח רק את הערך האחרון. לקוח ששולח `X-Forwarded-For: 1.2.3.4` מקבל `1.2.3.4, <IP אמיתי>`, והמונה נספר לפי ה-IP האמיתי.
+- מקומית אין כותרת כזו, ונלקח ה-IP של החיבור עצמו.
+- זה עובד כי הדפדפן פונה ישירות ל-server (‏`environment.cloud.ts`), בלי nginx או load balancer באמצע. הוספת שכבה כזו מחייבת לעדכן את `ForwardLimit`.
+
+**למה:** בלי זה, ‏`RemoteIpAddress` ב-Cloud Run הוא ה-proxy, וכל הלקוחות חולקים מונה אחד. 20 הודעות בדקה לכל האתר.
+**נפסל:**
+- להשאיר את ברירת המחדל (אמון רק ב-localhost): הכותרת נדחית, והמונה משותף.
+- לקרוא את `X-Forwarded-For` ידנית במפתח המחיצה: פחות מפורש, ולא התקן. גם הלוגים לא היו רואים את ה-IP האמיתי.
+- לקחת את הערך הראשון בכותרת: הלקוח יכול לזייף אותו, ולעקוף את המגבלה.
+
+## D-140 הגנות העלות ב-server: הגבלת קצב, אורך הודעה ונוסחים (כרטיס 3.2, סוגר את P-12)
+**ההחלטה:**
+- **הגבלת קצב:** ה-rate limiter המובנה, מדיניות `chat` מסוג fixed window: `RateLimit__PermitPerMinute` (ברירת מחדל 20) בחלון של דקה, מונה לכל IP, ‏`QueueLimit = 0`. מוצמדת עם `[EnableRateLimiting("chat")]` ל-`ChatController` בלבד. ערך לא חיובי עוצר את העלייה.
+- **429:** ‏`OnRejected` כותב `ProblemDetails` עם `error: RATE_LIMITED` ו-`message`, כמו `GlobalExceptionHandler` (D-73), ורושם שורת לוג עם ה-IP. ‏`UseRateLimiter` אחרי `UseCors`, כדי שגם ל-429 יהיו כותרות CORS וה-client יוכל להציג את ההודעה.
+- **אורך הודעה:** ‏`ChatOptions.MaxMessageLength` (‏`Chat__MaxMessageLength`, ברירת מחדל 500, חייב להיות חיובי). נבדק ב-`ChatService` אחרי חיתוך הרווחים, לפני ההיסטוריה ולפני ai-service. חריגה זורקת `ChatValidationException("MESSAGE_TOO_LONG")`, כלומר 400.
+- **הנוסחים (P-16, חלקית):** ‏`RATE_LIMITED`: "נשלחו הרבה הודעות בזמן קצר. נסו שוב בעוד דקה." ‏`MESSAGE_TOO_LONG`: "ההודעה ארוכה מדי (עד 500 תווים)." ב-`ErrorMessages`.
+- **בדיקות:** ‏`ChatServiceTests`: 500 עובר, 501 נכשל בלי קריאה ל-ai-service ובלי שמירה, וכך גם עם רווחים מסביב. הגבלת הקצב, ‏CORS וה-IP בענן נבדקים ידנית.
+
+**פשרה מתועדת:** המספר 500 כתוב בנוסח. מי שמשנה את `Chat__MaxMessageLength` צריך לעדכן גם את `ErrorMessages.MessageTooLong` (ואת `maxlength` ב-client).
+**נפסל:**
+- נוסח שנבנה מההגדרה: הנוסחים קבועים ב-`ErrorMessages`, ו-const פשוט יותר.
+- כותרת `Retry-After`: ה-client לא משתמש בה, והנוסח אומר "בעוד דקה".
+- ‏sliding window או token bucket: fixed window מספיק, ופשוט להסביר.
+
+**שיפור עתידי:**
+- מונה משותף בין המופעים (D-20).
+- כותרת `Retry-After` ב-429.
+- מחיצה לפי רשת ‎/64 ב-IPv6, כי לקוח אחד יכול להחליף כתובות בתוך הרשת שלו.

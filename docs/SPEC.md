@@ -142,8 +142,8 @@ Shop.Api  ──►  Shop.Services  ──►  Shop.Domain
 - ‏.NET 10, ‏ASP.NET Core עם Controllers, ‏EF Core עבור SQL Server.
 - כל התצורה מגיעה ממשתני סביבה (טבלה בסעיף 8). אין סודות בקוד או ב-`appsettings.json`.
 - **CORS** פתוח רק למקור של Angular (D-106).
-- **הגבלת קצב** עם ה-rate limiter המובנה: fixed-window של 20 בקשות בדקה לכל כתובת IP, רק על `/api/chat` (D-20). כשחורגים מוחזר 429 בפורמט של D-73 *(הנוסח P-12, ‏P-16)*.
-  - **ב-Cloud Run:** את ה-IP של הלקוח קוראים מ-`X-Forwarded-For`, כלומר מפעילים Forwarded Headers.
+- **הגבלת קצב** עם ה-rate limiter המובנה: fixed-window של 20 בקשות בדקה לכל כתובת IP, רק על `/api/chat` (D-20). כשחורגים מוחזר 429 בפורמט של D-73, עם `RATE_LIMITED` (D-140).
+  - **ב-Cloud Run:** את ה-IP של הלקוח קוראים מ-`X-Forwarded-For`, כלומר מפעילים Forwarded Headers, עם `ForwardLimit = 1` ובלי רשימת proxies ידועים (D-139).
 - **חבילות** (כל אחת באישור, בכרטיס שבו היא נדרשת): `Microsoft.EntityFrameworkCore.SqlServer` ו-`Microsoft.EntityFrameworkCore.Design` ב-Infrastructure, ו-xUnit בפרויקטי הבדיקות. בלי AutoMapper, בלי MediatR (D-68) ובלי ספריית mocking (D-78).
 
 ### 4.2 ‏Shop.Domain (D-04, ‏D-05, ‏D-17, ‏D-66)
@@ -704,8 +704,8 @@ missing header --> uuid4 + warning
 | `TOOL_FAILURE` | Python, ‏`outcome=tool_failure` | "לא הצלחתי לבדוק את המלאי כרגע, נסו שוב מאוחר יותר." (אושר, D-126) |
 | `LIMIT_REACHED` | Python, ‏`outcome=limit_reached` | "לא הצלחתי להשלים את הבדיקה. אפשר לנסח את הבקשה בצורה פשוטה יותר?" |
 | `LLM_INCOMPLETE` | Python, ‏`outcome=llm_incomplete` (D-55) | "לא הצלחתי להשלים את התשובה. נסו לנסח את השאלה שוב." (אושר, D-126) |
-| `RATE_LIMITED` | ‏.NET, 429 | "נשלחו הרבה הודעות בזמן קצר. נסו שוב בעוד דקה." |
-| `MESSAGE_TOO_LONG` | ‏.NET, 400 | "ההודעה ארוכה מדי (עד 500 תווים)." |
+| `RATE_LIMITED` | ‏.NET, 429 | "נשלחו הרבה הודעות בזמן קצר. נסו שוב בעוד דקה." (אושר, D-140) |
+| `MESSAGE_TOO_LONG` | ‏.NET, 400 | "ההודעה ארוכה מדי (עד 500 תווים)." (אושר, D-140) |
 | `AI_UNAVAILABLE` | ‏.NET, 503 | "העוזר לא זמין כרגע. נסו שוב בעוד רגע." |
 
 ---
