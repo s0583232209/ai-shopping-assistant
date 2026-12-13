@@ -40,7 +40,7 @@
 |------|-------|
 | **P-07** | נתיבים: `POST /api/chat`, ‏`GET /health` (ב-.NET), ‏`GET /tools/schema`, ‏`GET /tools/facets`, ‏`POST /tools/{name}` (ב-.NET, מוגנים במפתח), ‏`POST /chat`, ‏`GET /health` (ב-Python). פירוט ב-[API.md](API.md) |
 | ~~P-08~~ | **הועבר ל-D-100:** ‏`limit` ברירת מחדל 5, טווח 1 עד 10, ומחוץ לטווח 400 |
-| **P-09** | ‏`SessionId`: ‏`crypto.randomUUID()`, נשמר ב-`sessionStorage`, כך שכל לשונית מקבלת שיחה נפרדת |
+| ~~P-09~~ | **הועבר ל-D-141:** ‏`sessionId` וההודעות שעל המסך נשמרים ב-`sessionStorage` |
 | ~~P-10~~ | **הועבר ל-D-106:** ‏CORS ב-.NET, רק המקור של Angular |
 | **P-11** | ‏`/health` ב-.NET בודק חיבור למסד (200 או 503). ב-Python מחזיר 200. בדומה ל-focus-flow |
 | ~~P-12~~ | **הועבר ל-D-140:** הגבלת קצב, 429 עם הודעה קבועה בעברית |

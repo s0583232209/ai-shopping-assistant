@@ -1,10 +1,11 @@
-// המעטפת של האפליקציה. בכרטיס הזה היא מציגה רק את חלון הצ'אט (D-107).
+// המעטפת של האפליקציה: כותרת, דף הקטלוג, וחלון הצ'אט מעליו (D-63, ‏D-64). בלי לוגיקה.
 import { Component } from '@angular/core';
+import { CatalogPage } from './catalog-page/catalog-page';
 import { ChatPanel } from './chat-panel/chat-panel';
 
 @Component({
   selector: 'app-root',
-  imports: [ChatPanel],
+  imports: [CatalogPage, ChatPanel],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

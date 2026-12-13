@@ -1,0 +1,18 @@
+/* רשת שמתאימה את מספר העמודות לרוחב המסך: כל כרטיס ברוחב 200px לפחות. */
+.catalog {
+  padding: 16px 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.status {
+  color: #666;
+}
+
+.error {
+  color: #8a1c1c;
+}
