@@ -19,6 +19,9 @@ TestResults/
 node_modules/
 dist/
 .angular/
+# דוחות של Playwright (D-143)
+test-results/
+playwright-report/
 
 # Python
 __pycache__/
