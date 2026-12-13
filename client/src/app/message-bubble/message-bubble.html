@@ -1,0 +1,12 @@
+<!-- המחלקה לפי התפקיד (user / assistant / system) קובעת צד וצבע. הטקסט מוצג כטקסט בלבד. -->
+<div class="bubble" [class]="message().role">
+  <p class="text">{{ message().text }}</p>
+
+  @if (message().products?.length) {
+    <div class="products">
+      @for (product of message().products; track product.productId) {
+        <app-product-card [product]="product" />
+      }
+    </div>
+  }
+</div>

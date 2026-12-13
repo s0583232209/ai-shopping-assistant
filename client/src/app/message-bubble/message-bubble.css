@@ -1,0 +1,38 @@
+/* הודעות הלקוח והעוזר בצדדים שונים, ותקלה באדום. */
+.bubble {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+/* inline-start = בתחילת השורה לפי כיוון הדף. ב-RTL זה ימין */
+.user {
+  background: #e3f2fd;
+  margin-inline-start: 40px;
+}
+
+.assistant {
+  background: #f1f1f1;
+  margin-inline-end: 40px;
+}
+
+.system {
+  background: #fdecea;
+  color: #8a1c1c;
+}
+
+/* pre-line: שורות חדשות בתשובת העוזר נשמרות.
+   overflow-wrap: מילה ארוכה בלי רווחים נשברת, ולא יוצאת מגבולות הבועה */
+.text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* שני כרטיסים בשורה בתוך חלון הצ'אט הצר */
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}

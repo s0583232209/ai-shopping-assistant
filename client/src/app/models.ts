@@ -16,8 +16,10 @@ export interface ChatResponse {
   products: Product[];
 }
 
-// הודעה אחת בחלון הצ'אט. 'system' היא הודעת תקלה מ-errorMessageFor
+// הודעה אחת בחלון הצ'אט. 'system' היא הודעת תקלה מ-errorMessageFor.
+// products קיים רק בהודעת עוזר שהגיעה עם כרטיסי מוצר.
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   text: string;
+  products?: Product[];
 }

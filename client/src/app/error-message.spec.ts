@@ -25,6 +25,18 @@ describe('errorMessageFor', () => {
     expect(errorMessageFor(error)).toBe(GENERAL_ERROR_MESSAGE);
   });
 
+  it('returns the general message when fetch fails (server down)', () => {
+    // כך זה נראה באמת עם withFetch: הדפדפן זורק TypeError עם הודעה באנגלית
+    const error = new HttpErrorResponse({ status: 0, error: new TypeError('Failed to fetch') });
+    expect(errorMessageFor(error)).toBe(GENERAL_ERROR_MESSAGE);
+  });
+
+  it('returns the general message when the body is not our error contract', () => {
+    // למשל דף שגיאה של שרת ביניים, בלי השדה error
+    const error = new HttpErrorResponse({ status: 502, error: { message: 'Bad Gateway' } });
+    expect(errorMessageFor(error)).toBe(GENERAL_ERROR_MESSAGE);
+  });
+
   it('returns the general message for an error that is not from HTTP', () => {
     expect(errorMessageFor(new Error('boom'))).toBe(GENERAL_ERROR_MESSAGE);
   });
