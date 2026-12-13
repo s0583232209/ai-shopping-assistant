@@ -1603,6 +1603,7 @@ server/
 - **כתובת האימג' כתובה במלואה בכל שלב.** בגרסה הראשונה היא הוגדרה פעם אחת כמשתנה `_IMAGE` (עם `dynamicSubstitutions`), אבל Cloud Build לא החליף את המשתנים שבתוכו, והבנייה נכשלה עם `$PROJECT_ID` מילולי. בתוך `args` ההחלפה עובדת תמיד.
 - gcloud רץ רק בתוך Cloud Build, כאימג' של Google. במחשב המקומי לא מתקינים כלום (D-132).
 
+- **עודכן ב-D-148:** מגיעים ל-`deployment` רק דרך PR מ-`main`, אחרי שה-CI עבר.
 **למה:** תיקון אחד לשלושת השירותים, שמור במאגר ואפשר להסביר אותו בראיון. הבנייה המקומית מאחורי נטפרי לא משתנה.
 
 **נפסל:**
@@ -1821,3 +1822,21 @@ server/
 - להעביר גם את הגדרות ASP.NET ל-Infrastructure: לא מתקמפל בלי `FrameworkReference` ל-ASP.NET, ומכניס הגדרות HTTP לשכבת המסד.
 - ממשק לכל שירות לוגיקה: נשאר פסול לפי D-72.
 **שיפור עתידי:** אם Services יגדל, להעביר את הרישום שלו ל-`AddServices()` משלו.
+
+## D-148 CI ב-GitHub Actions, והגנה על `main` ועל `deployment` (משנה את דרך הפריסה של D-135)
+**ההחלטה:** החלטת המשתמש. קוד שלא עובר build ובדיקות לא נכנס ל-`main` ול-`deployment`.
+- **CI:** הקובץ `.github/workflows/ci.yml` רץ בכל PR ובכל push ל-`main` ול-`deployment`. יש בו שלושה jobs שרצים במקביל:
+  - `server`: ‏`dotnet build` ובדיקות יחידה (`Category!=Integration`).
+  - `ai-service`: ‏`pytest`, בלי `eval`.
+  - `client`: ‏`npm ci`, ‏`ng build` ו-`ng test --watch=false`.
+- **החסימה:** ‏Ruleset ב-GitHub על `main` ועל `deployment`: ‏PR חובה (אין push ישיר), שלושת ה-jobs חייבים לעבור, אין force push ואין מחיקה, ורשימת העקיפה ריקה. ההגדרה נעשית באתר GitHub, על ידי המשתמש.
+- **פריסה:** במקום push ישיר מ-`main` ל-`deployment`, פותחים PR מ-`main` ל-`deployment`. ה-merge הוא push, ולכן הטריגרים של Cloud Build (D-135) לא משתנים.
+- **מה לא רץ ב-CI:** ‏`eval` (עולה כסף), ‏e2e (צריך docker compose) ובדיקות האינטגרציה (צריכות Postgres). אין ב-CI קריאות בתשלום, ולא נדרשים secrets.
+- כל ה-jobs רצים תמיד, בלי סינון לפי תיקיות. בדיקת חובה שלא רצה משאירה את ה-PR תקוע.
+
+**למה:** ‏Cloud Build פורס כל מה שמגיע ל-`deployment`, גם קוד שלא מתקמפל. ה-CI עוצר את זה לפני ה-merge.
+**נפסל:**
+- build ובדיקות בתוך `cloudbuild.yaml`: עוצר רק את הפריסה, ולא את הכניסה ל-`main`.
+- hook מקומי (pre-push): אפשר לעקוף אותו, והוא לא רץ אצל אחרים.
+- סינון jobs לפי תיקיות (`paths`): בדיקת חובה שלא רצה משאירה את ה-PR תקוע.
+**שיפור עתידי:** בדיקות האינטגרציה ב-CI, עם קונטיינר `pgvector/pgvector:pg16` ב-`services:`. אולי גם e2e.

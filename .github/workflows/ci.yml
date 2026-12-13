@@ -1,0 +1,54 @@
+# CI (D-148): build ובדיקות בשלוש השכבות, בכל PR ובכל push ל-main ול-deployment.
+# החסימה עצמה היא ב-Ruleset של GitHub, שדורש ש-server, ai-service ו-client יעברו לפני merge.
+# בלי בדיקות eval, בלי e2e ובלי בדיקות אינטגרציה: אין כאן קריאות בתשלום, ולא צריך secrets.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main, deployment]
+  push:
+    branches: [main, deployment]
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Shop.slnx -c Release
+      # רק בדיקות יחידה. בדיקות האינטגרציה צריכות Postgres (D-78)
+      - run: dotnet test Shop.slnx -c Release --no-build --filter "Category!=Integration"
+
+  ai-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements-dev.txt
+      # pytest.ini כבר מדלג על eval (addopts = -m "not eval")
+      - run: pytest
+
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npx ng build
+      - run: npx ng test --watch=false
