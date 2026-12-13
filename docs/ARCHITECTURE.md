@@ -432,9 +432,10 @@ classDiagram
 - ‏**Shop.Domain** הוא מחלקות רגילות, בלי attributes (D-66). כל הגדרות המסד ב-`Data/Configurations/`, קובץ לכל ישות.
 - ‏**`CatalogRepository`** הוא המקום היחיד שבו עשוי להופיע SQL גולמי, לדירוג הווקטורי, אם EF Core לא יתמוך בו (O-04, ‏D-32).
 - ‏**`SeedDataLoader`** רץ בעליית השרת: מריץ מיגרציות, ואם Products ריקה, טוען את `SeedData.json`, ממפה שמות למזהים (ונכשל על שם לא מוכר), מחשב embeddings ב-Cohere ושומר (D-07, ‏P-14).
-- ‏**`AddInfrastructure`** רושם את `AppDbContext`, ה-Repositories, ‏`DatabaseHealth` ושני הלקוחות (עם `AddHttpClient`).
+- ‏**`AddInfrastructure`** רושם את `AppDbContext`, ה-Repositories, ‏`DatabaseHealth` ושני הלקוחות (עם `AddHttpClient`), וגם את שכבת Services: שירותי הלוגיקה, ה-Tools ו-`ChatOptions` (D-147).
+- ‏**`AddApi`** (‏`Shop.Api/Extensions/ApiServiceExtensions.cs`) רושם את מה ששייך ל-ASP.NET: ‏Controllers, ‏`GlobalExceptionHandler`, ‏CORS, ‏Forwarded Headers והגבלת הקצב. ‏`Program.cs` רק קורא לשתי הפונקציות, טוען את נתוני הדמו ובונה את ה-pipeline (D-147).
 
-### 4.4 רישום ב-DI ומשך החיים (D-77)
+### 4.4 רישום ב-DI ומשך החיים (D-77, ‏D-147)
 
 | משך חיים | מה | הכלל |
 |-----------|-----|------|

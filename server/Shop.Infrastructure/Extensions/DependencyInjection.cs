@@ -9,6 +9,9 @@ using Shop.Infrastructure.Repositories;
 using Microsoft.Extensions.Options;
 using Shop.Infrastructure.Clients;
 using Shop.Infrastructure.Options;
+using Shop.Services.Classes;
+using Shop.Services.Options;
+using Shop.Services.Tools;
 namespace Shop.Infrastructure.Extensions;
 
 public static class DependencyInjection
@@ -68,6 +71,32 @@ public static class DependencyInjection
             CohereOptions options = serviceProvider.GetRequiredService<IOptions<CohereOptions>>().Value;
             client.BaseAddress = new Uri(options.BaseUrl);
         });
+
+        // שכבת Services (D-77, D-147). נרשמת כאן כי Infrastructure כבר מפנה ל-Services,
+        // וכך כל הרישום ב-DI נמצא במקום אחד. Services עצמו לא מכיר את Infrastructure
+        services.AddScoped<CatalogValueResolver>();
+        services.AddScoped<FacetsService>();
+        services.AddScoped<ToolRegistry>();
+        services.AddSingleton<IPriceCalculator, PriceCalculator>();
+        services.AddScoped<ProductSearchService>();
+        services.AddScoped<SettingsService>();
+        services.AddScoped<AlternativesFinder>();
+        services.AddScoped<ChatService>();
+        services.AddSingleton<ImageSelector>();
+        services.AddScoped<ProductCardBuilder>();
+
+        // Tools: שורה אחת לכל Tool. ToolRegistry מקבל את כולם כ-IEnumerable<ITool> (D-12)
+        services.AddScoped<ITool, SearchProductsTool>();
+        services.AddScoped<ITool, GetProductDetailsTool>();
+
+        // Chat settings through IOptions (D-77, D-129). Checked when the server starts
+        services.AddOptions<ChatOptions>()
+            .Bind(configuration.GetSection("Chat"))   // HistoryLimit, MaxMessageLength (env Chat__...)
+            .Validate(options => options.HistoryLimit > 0 && options.HistoryLimit % 2 == 0,
+                "Chat:HistoryLimit must be a positive even number.")
+            .Validate(options => options.MaxMessageLength > 0,
+                "Chat:MaxMessageLength must be positive.")
+            .ValidateOnStart();
 
         return services;
     }

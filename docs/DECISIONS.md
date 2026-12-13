@@ -829,6 +829,7 @@ server/
 
 - **`AddInfrastructure()`** (ב-Infrastructure): ‏EF, ‏Repositories, ‏`DatabaseHealth` והלקוחות.
 - **`Program.cs`:** השירותים, ה-Tools, ‏CORS, הגבלת הקצב, ‏Forwarded Headers והלוגים.
+- **עודכן ב-D-147:** השירותים, ה-Tools ו-`ChatOptions` עברו ל-`AddInfrastructure()`, ו-CORS, הגבלת הקצב ו-Forwarded Headers ל-`AddApi()`.
 
 **למה:** כלל אצבע אחד: מי שתלוי במסד הוא Scoped, מי שבלי מצב הוא Singleton, ולקוחות HTTP דרך ה-factory.
 **נפסל:** הכול Scoped (מסתיר את ההבדל ולא מסביר אותו). ‏`HttpClient` שנוצר ידנית (מיצוי חיבורים).
@@ -1801,3 +1802,22 @@ server/
 **נפסל:**
 - מסך מלא (D-145): לא ברור שאפשר לחזור לקטלוג.
 - חלון בחצי גובה: ברוחב 390px הוא עדיין מכסה את רוב הכרטיסים, והצ'אט צפוף מדי.
+
+## D-147 כל הרישום ב-DI מחוץ ל-`Program.cs` (משנה את D-77)
+**ההחלטה:** החלטת המשתמש. ‏`Program.cs` כבר לא רושם שירותים בעצמו. הוא רק קורא לשתי פונקציות רישום, טוען את נתוני הדמו, ובונה את ה-pipeline:
+- **`AddInfrastructure()`** (‏`Shop.Infrastructure/Extensions/DependencyInjection.cs`): המסד, ה-Repositories, הלקוחות החיצוניים, וגם **שכבת Services**: שירותי הלוגיקה, ה-Tools ו-`ChatOptions`. ‏Infrastructure כבר מפנה ל-Services, ולכן לא נוספה הפניה ולא נוספה חבילה.
+- **`AddApi()`** (קובץ חדש, ‏`Shop.Api/Extensions/ApiServiceExtensions.cs`): מה ששייך ל-ASP.NET עצמו: ‏Controllers, ‏OpenApi, ‏`GlobalExceptionHandler` ו-ProblemDetails, ‏CORS, ‏Forwarded Headers והגבלת הקצב. החלק הזה לא יכול לעבור ל-Infrastructure: ‏`GlobalExceptionHandler` נמצא ב-Api (הפניה מעגלית), ו-Infrastructure אינו פרויקט Web.
+- **נשאר ב-`Program.cs`:** טעינת נתוני הדמו (רצה אחרי `Build()`, ולכן היא לא רישום) וסדר ה-pipeline, שחשוב שיהיה גלוי.
+- **Tool חדש:** שורה אחת ב-`AddInfrastructure()`, ולא ב-`Program.cs`.
+- תוקן גם רישום כפול של `ChatOptions` ב-`Program.cs`.
+- משך החיים של כל רישום לא השתנה (D-77). ‏D-72 (ממשקים רק בגבולות) לא השתנה, והמחלקות לא השתנו.
+- **חריג חד-פעמי ל-D-84:** לבקשת המשתמש, ‏Claude Code כתב את השינוי הזה בקבצי ה-server.
+
+**בדיקה:** ‏build בלי אזהרות, ‏133 בדיקות יחידה ו-20 אינטגרציה עוברות. ההפניות בין הפרויקטים לא השתנו (D-67): ב-Services וב-Domain אין `using` של Infrastructure, ‏EF או ASP.NET. ב-docker compose: ‏`/health`, ‏`/api/products`, ‏`/tools/*`, ‏CORS (origin זר נחסם), ו-429 בבקשה ה-21.
+**למה:** ‏`Program.cs` קצר וקריא, וכל רישום נמצא במקום אחד לפי סוגו.
+**נפסל:**
+- ‏`AddServices()` נפרד ב-`Shop.Services`: נקי יותר מבחינת אחריות כל שכבה, אבל דורש חבילה חדשה ב-Services (`Microsoft.Extensions.Options.ConfigurationExtensions`) וקובץ נוסף. המשתמש העדיף את הקובץ הקיים.
+- פרויקט חמישי לרישום בלבד: משנה את מבנה ארבעת הפרויקטים (D-67).
+- להעביר גם את הגדרות ASP.NET ל-Infrastructure: לא מתקמפל בלי `FrameworkReference` ל-ASP.NET, ומכניס הגדרות HTTP לשכבת המסד.
+- ממשק לכל שירות לוגיקה: נשאר פסול לפי D-72.
+**שיפור עתידי:** אם Services יגדל, להעביר את הרישום שלו ל-`AddServices()` משלו.
