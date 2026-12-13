@@ -1,19 +1,26 @@
 <!-- כל השדות מוצגים כטקסט ({{ }}), כך שתוכן מהשרת לא יכול להפוך ל-HTML. -->
-<article class="product-card">
-  <!-- placeholder כשאין תמונה (imageUrl ריק, D-130), או כשהקובץ לא נטען -->
-  @if (product().imageUrl && !imageFailed()) {
-    <img [src]="product().imageUrl" [alt]="product().name" (error)="onImageError()" />
-  } @else {
-    <div class="image-placeholder">אין תמונה</div>
-  }
+<!-- [class.sold-out]: המחלקה נוספת רק כשאין מידות במלאי, ודוהה את התמונה -->
+<article class="product-card" [class.sold-out]="product().availableSizes.length === 0">
+  <div class="image-frame">
+    <!-- placeholder כשאין תמונה (imageUrl ריק, D-130), או כשהקובץ לא נטען -->
+    @if (product().imageUrl && !imageFailed()) {
+      <img [src]="product().imageUrl" [alt]="product().name" loading="lazy" (error)="onImageError()" />
+    } @else {
+      <div class="image-placeholder">אין תמונה</div>
+    }
 
-  <h3 class="name">{{ product().name }}</h3>
-  <p class="price">{{ product().price }} ₪</p>
+    @if (product().availableSizes.length === 0) {
+      <span class="out-of-stock">אזל מהמלאי</span>
+    }
+  </div>
 
-  @if (product().availableSizes.length > 0) {
-    <p class="details">מידות: {{ product().availableSizes.join(', ') }}</p>
-    <p class="details">צבעים: {{ product().availableColors.join(', ') }}</p>
-  } @else {
-    <p class="details out-of-stock">אזל מהמלאי</p>
-  }
+  <div class="info">
+    <h3 class="name">{{ product().name }}</h3>
+    <p class="price">{{ product().price }} <span class="currency">₪</span></p>
+
+    @if (product().availableSizes.length > 0) {
+      <p class="details">מידות: {{ product().availableSizes.join(', ') }}</p>
+      <p class="details">צבעים: {{ product().availableColors.join(', ') }}</p>
+    }
+  </div>
 </article>
