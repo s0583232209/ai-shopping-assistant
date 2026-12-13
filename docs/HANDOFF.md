@@ -78,6 +78,10 @@
 
 ## 6. הצעד הבא: לפי WORK_PLAN (המשתמש בוחר את הכרטיס)
 
+**CI (D-148):** `.github/workflows/ci.yml` מריץ build ובדיקות בשלוש השכבות בכל PR ל-`main` ול-`deployment`. ‏Ruleset ב-GitHub (המשתמש מגדיר) חוסם push ישיר ו-merge בלי CI ירוק. פורסים עם PR מ-`main` ל-`deployment`.
+
+**ריכוז רישום ה-DI (D-147), בלי כרטיס:** ‏`Program.cs` כבר לא רושם שירותים. שכבת Services, ה-Tools ו-`ChatOptions` עברו ל-`AddInfrastructure()`. ‏CORS, הגבלת הקצב, ‏Forwarded Headers ו-`GlobalExceptionHandler` עברו ל-`AddApi()` החדש (‏`Shop.Api/Extensions/ApiServiceExtensions.cs`). **Tool חדש נרשם עכשיו ב-`AddInfrastructure()`.** חריג חד-פעמי ל-D-84: ‏Claude Code כתב את הקוד. ‏build, הבדיקות ובדיקה ידנית ב-docker compose עברו.
+
 **כרטיס 3.6 (עיצוב הממשק) הושלם בקוד** על הענף `card-3.6-ui-design`. ב-client, ‏Claude Code כתב את הקוד ואת הבדיקות (D-112):
 - **צבעים (D-145):** מהלוגו של אלעד מערכות (`client/public/assets/image.png`), כמשתני CSS ב-`styles.css`. טורקיז ראשי, מג'נטה ל"אזל מהמלאי", ופס במעבר צבעים בכותרת. גופני מערכת.
 - **Markdown (D-144):** `format-text.ts` מפרק את התשובה לבלוקים, שורות וקטעים. `MessageBubble` מציג מודגש ורשימות בלי `innerHTML`.
@@ -131,7 +135,7 @@
   - client: ‏`https://client-795999194710.us-east1.run.app`
   - server: ‏`https://server-795999194710.us-east1.run.app` (‏`/health` בודק גם את המסד)
   - ai-service: ‏`https://ai-service-795999194710.us-east1.run.app`
-- **איך פורסים:** מעבירים את `main` לענף `deployment` ועושים push. בכל שירות יש טריגר ב-Cloud Build שמריץ את `cloudbuild.yaml` (‏build עם BuildKit, ‏push, ‏deploy), עם `_SERVICE` ומסנן קבצים לתיקייה שלו ול-`cloudbuild.yaml` (D-135).
+- **איך פורסים:** פותחים PR מ-`main` ל-`deployment`, ועושים merge אחרי שה-CI עבר (D-148). בכל שירות יש טריגר ב-Cloud Build שמריץ את `cloudbuild.yaml` (‏build עם BuildKit, ‏push, ‏deploy), עם `_SERVICE` ומסנן קבצים לתיקייה שלו ול-`cloudbuild.yaml` (D-135).
 - **פורטים:** ‏server ‏8080, ‏ai-service ‏8000, ‏client ‏80. משתני הסביבה והסודות של כל שירות ב-D-134.
 - **client:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`. ברירת המחדל ב-Dockerfile היא `production,cloud`, ו-docker compose מעביר `NG_CONFIGURATION=production`.
 - **server:** ‏`/health` עם `AddDbContextCheck` (החבילה בגרסה 10.0.16, לא 11).

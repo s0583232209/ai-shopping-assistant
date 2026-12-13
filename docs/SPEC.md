@@ -377,7 +377,7 @@ LIMIT @limit
 - **Scoped:** כל מה שתלוי במסד: `AppDbContext`, ה-Repositories, שירותי הלוגיקה, ה-Tools ו-`ToolRegistry`.
 - **Singleton:** מה שבלי מצב: `PriceCalculator`, ‏`ImageSelector`, ה-Options וה-middleware.
 - **Transient דרך `AddHttpClient`:** ‏`CohereEmbeddingService` ו-`AiServiceClient`.
-- **Tool חדש:** מחלקה ב-`Shop.Services/Tools/`, ושורה אחת ב-`Program.cs`: `builder.Services.AddScoped<ITool, NewTool>();`.
+- **Tool חדש:** מחלקה ב-`Shop.Services/Tools/`, ושורה אחת ב-`AddInfrastructure()` (D-147): `services.AddScoped<ITool, NewTool>();`.
 
 ### 4.9 לוגים ב-server (D-43, ‏D-47, ‏D-71)
 - **מזהה בקשה:** ‏`RequestIdMiddleware` (סעיף 4.7). ‏`ChatService` מעביר אותו ל-`AiServiceClient`, שמעביר אותו ל-ai-service ב-`POST /chat`. בקריאות ל-`/tools/*`, ‏ai-service שולח את אותו מזהה.
@@ -803,7 +803,7 @@ missing header --> uuid4 + warning
 
 | פיצ'ר אפשרי | מה משנים |
 |--------------|----------|
-| ‏`check_availability` (D-10) | מחלקה חדשה ב-`Shop.Services/Tools/` שמממשת `ITool`, ושורת רישום ב-`Program.cs`. אפשר לשקול שורה בפרומפט. ‏Python לא משתנה |
+| ‏`check_availability` (D-10) | מחלקה חדשה ב-`Shop.Services/Tools/` שמממשת `ITool`, ושורת רישום ב-`AddInfrastructure()` (D-147). אפשר לשקול שורה בפרומפט. ‏Python לא משתנה |
 | מבצעים (D-06) | שדה ב-`Product` ומיגרציה עם `SalePrice NULL`, ‏`PriceCalculator`, תנאי המחיר ב-`CatalogRepository` (4.4, ‏D-74), שדה בפלט ה-Tool, ושורה בפרומפט |
 | ‏RAG על מידע החנות (D-08) | טבלת קטעים עם VECTOR, טעינה דרך `IEmbeddingService`, ו-Tool בשם `search_store_info` (מחלקה אחת) |
 | שינוי אחוז החלופות (D-11) | ‏`UPDATE StoreSettings`, בלי פריסה |
