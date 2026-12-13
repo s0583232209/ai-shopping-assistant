@@ -530,7 +530,8 @@ while True:
 FIXED_RULES: str
 def build_system(facets: dict) -> str     # FIXED_RULES + valid-values lists at the end (D-09)
 ```
-החלק הקבוע מגיע ראשון, והרשימות בסוף (D-09). זו טיוטה ראשונה, שתכויל מול סט ההערכה:
+החלק הקבוע מגיע ראשון, והרשימות בסוף (D-09).
+**הנוסח העדכני נמצא ב-`ai-service/app/prompt_builder.py`.** הוא כויל מול סט ההערכה בכרטיס 2.5, והכללים שנוספו מתועדים ב-D-137. למטה נשמרה הטיוטה הראשונה, לתיעוד:
 ```text
 You are the shopping assistant of an online fashion store. Always answer in Hebrew.
 
