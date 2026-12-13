@@ -116,7 +116,7 @@
 │   └── requirements-dev.txt
 └── client/                        # Angular (D-27, D-64)
     └── src/app/                   # App, CatalogPage, ChatPanel, MessageBubble, ProductCard,
-                                   # WaitingIndicator, CatalogApi, ChatApi, models
+                                   # WaitingIndicator, CatalogApi, ChatApi, models, formatText
 ```
 
 ---
@@ -677,8 +677,9 @@ missing header --> uuid4 + warning
 > התרשים ב-ARCHITECTURE §6.
 
 - **תצוגה:** ‏`dir="rtl"` ו-`lang="he"` ב-`index.html`. רכיבים עצמאיים (standalone) ו-signals. בלי ספריית UI ובלי Router.
+- **עיצוב (D-145):** צבעים מהלוגו של אלעד מערכות כמשתני CSS ב-`styles.css` (טורקיז ראשי, מג'נטה ל"אזל מהמלאי"), גופני מערכת, ו-`favicon.svg`. בטלפון (עד 600px) הקטלוג בשתי עמודות. הצ'אט מתחיל סגור, ונפתח כחלון עם שוליים ורקע מטושטש שלחיצה עליו סוגרת (D-146).
 - **`App`:** מעטפת בלבד: כותרת, ‏`CatalogPage` ו-`ChatPanel`.
-- **`CatalogPage`:** ב-`ngOnInit` קורא ל-`CatalogApi.getProducts()`, ומציג רשת של `ProductCard`. מצבי טעינה ושגיאה מוצגים כטקסט.
+- **`CatalogPage`:** ב-`ngOnInit` קורא ל-`CatalogApi.getProducts()`, ומציג רשת של `ProductCard`. מצבי טעינה ושגיאה מוצגים כטקסט, ובטעינה גם עיגול מסתובב.
 - **`ChatPanel`:** חלון בצד שמאל של המסך (`position: fixed`), שנפתח ונסגר עם `toggle()`. ‏`send(text)`:
   1. מוסיף את הודעת המשתמש לרשימה.
   2. ‏`isWaiting.set(true)`.
@@ -688,12 +689,15 @@ missing header --> uuid4 + warning
   - כפתור השליחה מושבת בזמן ההמתנה ובהודעה ריקה.
   - שדה הקלט מוגבל ל-500 תווים, עם מונה.
   - ‏`sessionId`: ‏`crypto.randomUUID()`, נשמר ב-`sessionStorage` יחד עם ההודעות שעל המסך (D-141).
+  - כשהשיחה ריקה מוצגות 4 שאלות לדוגמה (`EXAMPLE_QUESTIONS`), כל אחת עם תווית של סוג הבקשה שהיא מדגימה. לחיצה שולחת אותה (D-145).
+  - אחרי כל הודעה, ובתחילת ההמתנה, גוללים לתחילת ההודעה האחרונה (`afterRenderEffect`, ‏D-145).
 - **`ChatApi.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`, עם `X-Request-Id` חדש לכל שליחה (D-47). ‏`apiBaseUrl` מגיע מ-`src/environments/environment.ts` (D-106).
 - **`CatalogApi.getProducts()`:** ‏`GET {apiBaseUrl}/api/products` (D-76).
 - **`errorMessageFor(error)`:** אם השרת החזיר `message` (‏400, ‏429, ‏503) מציגים אותו (D-34). אחרת, הודעה כללית (D-111).
-- **`WaitingIndicator`:** טקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
-- **`ProductCard`:** תמונה, שם, מחיר עם "₪", מידות זמינות וצבעים זמינים. אותו רכיב בקטלוג ובצ'אט. ‏**כל התוכן מוצג כטקסט, בלי `innerHTML`.**
+- **`WaitingIndicator`:** עיגול מסתובב בבועה של העוזר, וטקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
+- **`ProductCard`:** תמונה ביחס 3:4, שם, מחיר עם "₪", מידות זמינות וצבעים זמינים. מוצר בלי מידות במלאי מקבל תווית "אזל מהמלאי" על תמונה דהויה. אותו רכיב בקטלוג ובצ'אט. ‏**כל התוכן מוצג כטקסט, בלי `innerHTML`.**
 - **`MessageBubble`:** טקסט, ואחריו כרטיסים. ההודעות של המשתמש מיושרות לצד אחד, ושל העוזר לצד השני.
+  - **Markdown (D-144):** ‏`formatText(text)` מפרק את הטקסט לבלוקים (פסקה או רשימה), לשורות ולקטעים (רגיל או מודגש). התבנית בונה `<p>`, ‏`<ul>` ו-`<strong>`, וכל קטע מוצג עם `{{ }}`, בלי `innerHTML`. נתמכים רק `**מודגש**` ושורות שמתחילות ב-`- `.
 
 ---
 
