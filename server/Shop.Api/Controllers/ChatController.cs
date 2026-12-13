@@ -1,6 +1,5 @@
-﻿// POST /api/chat (API.md §1): מקבל הודעה מה-client ומעביר ל-ChatService.
-// Controller דק: מקבל, קורא לשירות, מחזיר. שגיאות עולות ל-GlobalExceptionHandler (D-73).
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Shop.Services.Classes;
 using Shop.Services.DTOs;
 
@@ -8,6 +7,7 @@ namespace Shop.Api.Controllers;
 
 [ApiController]
 [Route("api/chat")]
+[EnableRateLimiting("chat")]   // 20 messages a minute per IP (D-20). The policy is defined in Program.cs
 public class ChatController : ControllerBase
 {
     private readonly ChatService _chatService;
