@@ -14,6 +14,7 @@
 | 6 | [ARCHITECTURE.md](ARCHITECTURE.md) | שרטוטים: רכיבים, פריסה, ER, מחלקות (UML) ותרשימי רצף לכל סוג בקשה | כל מי שצריך להבין את הזרימה |
 | 7 | [WORK_PLAN.md](WORK_PLAN.md) | תוכנית העבודה לפי ימים, עם תיבות סימון | מעקב התקדמות |
 | 8 | [TEST_PLAN.md](TEST_PLAN.md) | מה נבדק, באיזה כלי, ומה סט ההערכה | מי שכותב בדיקות |
+| 8א | [EVAL_RESULTS.md](EVAL_RESULTS.md) | תוצאות סט ההערכה מול LLM אמיתי, ההשוואה בין Haiku ל-Sonnet, ומה תוקן | מי שמשנה את הפרומפט או את המודל |
 | 9 | [REVIEW_DATA_ACCESS.md](REVIEW_DATA_ACCESS.md) | סקירת אפשרויות לחוות דעת מומחים: שכבות וגישה לנתונים ב-.NET | מומחים חיצוניים |
 
 בשורש המאגר: [`../CLAUDE.md`](../CLAUDE.md), כללי העבודה של Claude Code.
