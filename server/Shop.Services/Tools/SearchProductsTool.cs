@@ -28,7 +28,9 @@ public class SearchProductsTool : ITool
      "Use `text` for wishes that have no parameter; it orders results by relevance and never filters, " +
      "so still send every parameter you know. " +
      "If `textRanking` is `unavailable`, tell the customer the results are not ordered by their description. " +
-     "Put constraints the customer insisted on in `strict`. " +
+     "Leave `strict` empty unless the customer explicitly insists on a constraint (\"not a shekel more\"). " +
+     "If there are no matches, present the returned alternatives: do not search again with fewer constraints " +
+     "or a shorter `strict`, unless the customer changes the request or a tool returned an error. " +
      "If there are no matches, `alternatives` explains what was relaxed.";
 
     public Type InputType => typeof(SearchProductsInput);
@@ -55,9 +57,8 @@ public class SearchProductsTool : ITool
             {
                 type = "array",
                 items = new { type = "string", @enum = AllowedStrict },
-                description = "Constraints the customer insisted on."
-            },
-            limit = new { type = "integer", minimum = 1, maximum = MaxLimit, description = "Max results. Default 5." }
+                description = "Only constraints the customer explicitly insisted on. Usually empty."},
+                limit = new { type = "integer", minimum = 1, maximum = MaxLimit, description = "Max results. Default 5." }
         }
     };
 

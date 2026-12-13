@@ -25,6 +25,8 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+# הדוחות של סט ההערכה (כרטיס 2.5). התוצאות המסוכמות נכתבות ב-docs/EVAL_RESULTS.md
+eval-output/
 
 # עורכים ומערכת הפעלה
 .vscode/
