@@ -1,0 +1,44 @@
+/* כרטיס מוצר: תמונה ביחס קבוע, ומתחתיה הפרטים. */
+.product-card {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* aspect-ratio שומר על אותו גובה לכל הכרטיסים, גם כשאין תמונה */
+img,
+.image-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+}
+
+.image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2f2f2;
+  color: #888;
+}
+
+.name {
+  margin: 8px 10px 4px;
+  font-size: 1rem;
+}
+
+.price {
+  margin: 0 10px 6px;
+  font-weight: bold;
+}
+
+.details {
+  margin: 0 10px 6px;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.out-of-stock {
+  color: #8a1c1c;
+}

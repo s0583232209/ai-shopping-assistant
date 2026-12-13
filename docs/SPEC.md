@@ -687,10 +687,10 @@ missing header --> uuid4 + warning
   5. ‏`isWaiting.set(false)`.
   - כפתור השליחה מושבת בזמן ההמתנה ובהודעה ריקה.
   - שדה הקלט מוגבל ל-500 תווים, עם מונה.
-  - ‏`sessionId`: ‏`crypto.randomUUID()`. האם נשמר ב-`sessionStorage` *(P-09, פתוח)*. עד אז, בזיכרון בלבד (D-107).
+  - ‏`sessionId`: ‏`crypto.randomUUID()`, נשמר ב-`sessionStorage` יחד עם ההודעות שעל המסך (D-141).
 - **`ChatApi.send(sessionId, message)`:** ‏`POST {apiBaseUrl}/api/chat`, עם `X-Request-Id` חדש לכל שליחה (D-47). ‏`apiBaseUrl` מגיע מ-`src/environments/environment.ts` (D-106).
 - **`CatalogApi.getProducts()`:** ‏`GET {apiBaseUrl}/api/products` (D-76).
-- **`errorMessageFor(error)`:** אם השרת החזיר `message` (‏400, ‏429, ‏503) מציגים אותו (D-34). אחרת, הודעה כללית *(P, נוסח פתוח)*.
+- **`errorMessageFor(error)`:** אם השרת החזיר `message` (‏400, ‏429, ‏503) מציגים אותו (D-34). אחרת, הודעה כללית (D-111).
 - **`WaitingIndicator`:** טקסטים לפי זמן, בניסוח שתמיד נכון (D-16), לפי ARCHITECTURE §6.
 - **`ProductCard`:** תמונה, שם, מחיר עם "₪", מידות זמינות וצבעים זמינים. אותו רכיב בקטלוג ובצ'אט. ‏**כל התוכן מוצג כטקסט, בלי `innerHTML`.**
 - **`MessageBubble`:** טקסט, ואחריו כרטיסים. ההודעות של המשתמש מיושרות לצד אחד, ושל העוזר לצד השני.

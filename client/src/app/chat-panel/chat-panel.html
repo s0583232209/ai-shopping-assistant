@@ -1,20 +1,38 @@
-<!-- חלון הצ'אט: רשימת ההודעות, ומתחתיה טופס השליחה. כל תוכן מוצג כטקסט בלבד. -->
-<section class="chat-panel">
-  <ul class="messages">
-    @for (message of messages(); track $index) {
-      <li [class]="message.role">{{ message.text }}</li>
-    }
-  </ul>
+<!-- חלון הצ'אט. כשהוא סגור מוצג רק כפתור לפתיחה. כל תוכן מוצג כטקסט בלבד. -->
+@if (isOpen()) {
+  <section class="chat-panel">
+    <header class="panel-header">
+      <h2>עוזר הקניות</h2>
+      <button type="button" class="close" (click)="toggle()" aria-label="סגירת הצ'אט">✕</button>
+    </header>
 
-  <form (submit)="onSubmit($event)">
-    <input
-      type="text"
-      maxlength="500"
-      placeholder="כתבו הודעה..."
-      [value]="draft()"
-      [disabled]="isWaiting()"
-      (input)="onInput($event)"
-    />
-    <button type="submit" [disabled]="isWaiting() || draft().trim() === ''">שליחה</button>
-  </form>
-</section>
+    <div class="messages">
+      @if (messages().length === 0) {
+        <p class="intro">אפשר לשאול על מוצרים, מידות, צבעים ומחירים.</p>
+      }
+      @for (message of messages(); track $index) {
+        <app-message-bubble [message]="message" />
+      }
+      @if (isWaiting()) {
+        <app-waiting-indicator />
+      }
+    </div>
+
+    <form (submit)="onSubmit($event)">
+      <div class="input-row">
+        <input
+          type="text"
+          placeholder="כתבו הודעה..."
+          [maxLength]="maxLength"
+          [value]="draft()"
+          [disabled]="isWaiting()"
+          (input)="onInput($event)"
+        />
+        <button type="submit" [disabled]="isWaiting() || draft().trim() === ''">שליחה</button>
+      </div>
+      <p class="counter">{{ draft().length }}/{{ maxLength }}</p>
+    </form>
+  </section>
+} @else {
+  <button type="button" class="open" (click)="toggle()">צ'אט עם עוזר הקניות</button>
+}
