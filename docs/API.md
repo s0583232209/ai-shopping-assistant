@@ -59,7 +59,7 @@ Python  --X-Request-Id: abc--> .NET /tools/*
 - ‏`imageUrl` מגיע לפי כלל הבחירה של D-05. אם אין תמונה מתאימה, הערך הוא מחרוזת ריקה, וה-client מציג placeholder (D-130).
 - ‏`availableSizes` ו-`availableColors` כוללים רק ערכים עם מלאי גדול מ-0 *(P)*.
 
-**שגיאות** *(P-12, P-16)*. כל גוף שגיאה הוא `ProblemDetails`, ושדות החוזה (`error`, ‏`message`) יושבים ברמה העליונה (D-73). לדוגמה:
+**שגיאות** (D-140). כל גוף שגיאה הוא `ProblemDetails`, ושדות החוזה (`error`, ‏`message`) יושבים ברמה העליונה (D-73). לדוגמה:
 ```json
 { "type": "...", "title": "Bad Request", "status": 400, "error": "MESSAGE_TOO_LONG", "message": "<fixed Hebrew text>" }
 ```

@@ -20,12 +20,13 @@ public class ChatServiceTests
     // בונה ChatService כמו ש-DI בונה אותו, עם fakes. ‏ProductCardBuilder אמיתי, מעל קטלוג מזויף.
     // Microsoft.Extensions.Options.Options נכתב במלואו: בתוך Shop.Services.Tests, השם Options לבד
     // מתפרש כ-namespace ‏Shop.Services.Options
-    private ChatService CreateService(int historyLimit = 10)
+    private ChatService CreateService(int historyLimit = 10, int maxMessageLength = 500)
     {
         CatalogLookups lookups = LookupTestData.Create();
         var catalog = new FakeCatalogRepository(lookups, new List<Product> { ProductTestData.CreateShirt(lookups) });
         var cardBuilder = new ProductCardBuilder(catalog, new FakePriceCalculator(), new ImageSelector());
-        var options = Microsoft.Extensions.Options.Options.Create(new ChatOptions { HistoryLimit = historyLimit });
+        var options = Microsoft.Extensions.Options.Options.Create(
+            new ChatOptions { HistoryLimit = historyLimit, MaxMessageLength = maxMessageLength });
         return new ChatService(_client, _history, cardBuilder, options);
     }
 
@@ -68,6 +69,63 @@ public class ChatServiceTests
         Assert.Equal("INVALID_REQUEST", ex.Error);
         Assert.Equal(0, _client.CallCount);
         Assert.Equal(0, _history.AddCallCount);
+    }
+
+    // ---------- אורך ההודעה (D-20, כרטיס 3.2) ----------
+    // האורך נבדק אחרי חיתוך הרווחים, ולכן רווחים מסביב לא נספרים
+
+    [Fact]
+    public async Task HandleAsync_MessageAtMaxLength_IsAccepted()
+    {
+        string message = new string('א', 500);
+
+        await SendAsync(message);
+
+        Assert.Equal(1, _client.CallCount);
+        Assert.Equal(message, _client.LastMessage);
+    }
+
+    [Fact]
+    public async Task HandleAsync_MessageOverMaxLength_ThrowsMessageTooLong()
+    {
+        var ex = await Assert.ThrowsAsync<ChatValidationException>(() => SendAsync(new string('א', 501)));
+
+        Assert.Equal("MESSAGE_TOO_LONG", ex.Error);
+        Assert.Equal(ErrorMessages.MessageTooLong, ex.Message);
+        Assert.Equal(0, _client.CallCount);      // ai-service is not called
+        Assert.Equal(0, _history.AddCallCount);  // nothing is saved
+    }
+
+    [Fact]
+    public async Task HandleAsync_MaxLengthWithSurroundingSpaces_IsAcceptedAndTrimmed()
+    {
+        string message = new string('א', 500);
+
+        await SendAsync("   " + message + "   ");
+
+        Assert.Equal(1, _client.CallCount);
+        Assert.Equal(message, _client.LastMessage);
+    }
+
+    [Fact]
+    public async Task HandleAsync_OverMaxLengthWithSurroundingSpaces_ThrowsMessageTooLong()
+    {
+        var ex = await Assert.ThrowsAsync<ChatValidationException>(() =>
+            SendAsync("   " + new string('א', 501) + "   "));
+
+        Assert.Equal("MESSAGE_TOO_LONG", ex.Error);
+        Assert.Equal(0, _client.CallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UsesMaxMessageLengthFromOptions()
+    {
+        // המגבלה מגיעה מההגדרות (Chat__MaxMessageLength), ולא כתובה בקוד
+        var ex = await Assert.ThrowsAsync<ChatValidationException>(() =>
+            CreateService(maxMessageLength: 10).HandleAsync(
+                new ChatRequestDto(ValidSessionId, new string('א', 11)), "req-1", CancellationToken.None));
+
+        Assert.Equal("MESSAGE_TOO_LONG", ex.Error);
     }
 
     [Fact]

@@ -34,11 +34,17 @@ public class ChatService
             throw new ChatValidationException("INVALID_REQUEST", ErrorMessages.InvalidRequest);
         }
 
-        // Message must not be empty after trimming spaces. The length check comes in card 3.2
+        // Message must not be empty after trimming spaces
         string message = request.Message?.Trim() ?? "";
         if (message.Length == 0)
         {
             throw new ChatValidationException("INVALID_REQUEST", ErrorMessages.InvalidRequest);
+        }
+
+        // Too long: rejected before the history and before ai-service, so it costs nothing (D-20)
+        if (message.Length > _options.MaxMessageLength)
+        {
+            throw new ChatValidationException("MESSAGE_TOO_LONG", ErrorMessages.MessageTooLong);
         }
 
         // The time the customer's message arrived. The answer is saved later, so it sorts after it
