@@ -1,38 +1,81 @@
-/* הודעות הלקוח והעוזר בצדדים שונים, ותקלה באדום. */
+/* הודעות הלקוח והעוזר בצדדים שונים ובצבעים שונים, ותקלה באדום (D-145). */
+:host {
+  display: block;
+}
+
 .bubble {
-  margin: 8px 0;
-  padding: 8px 12px;
-  border-radius: 8px;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-large);
+  /* הבועה ברוחב הטקסט, עד 85% מהחלון */
+  width: fit-content;
+  max-width: 85%;
+  animation: appear 0.25s ease-out;
 }
 
-/* inline-start = בתחילת השורה לפי כיוון הדף. ב-RTL זה ימין */
+/* הודעה חדשה עולה מעט ומופיעה בהדרגה */
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ב-RTL, start הוא ימין ו-end הוא שמאל. העוזר בימין (ההתחלה), והלקוח בשמאל:
+   margin-inline-start: auto דוחף את הבועה עד הסוף.
+   הפינה העליונה בצד של הדובר חדה, כמו "זנב" של בועה */
 .user {
-  background: #e3f2fd;
-  margin-inline-start: 40px;
+  margin-inline-start: auto;
+  background: var(--color-primary);
+  color: #fff;
+  border-start-end-radius: var(--radius-small);
 }
 
+/* תשובת העוזר ברוחב כמעט מלא, כדי שיהיה מקום לשני כרטיסי מוצר בשורה */
 .assistant {
-  background: #f1f1f1;
-  margin-inline-end: 40px;
+  width: auto;
+  max-width: none;
+  margin-inline-end: var(--space-5);
+  background: var(--color-surface-muted);
+  border-start-start-radius: var(--radius-small);
 }
 
 .system {
-  background: #fdecea;
-  color: #8a1c1c;
+  background: var(--color-error-light);
+  color: var(--color-error);
 }
 
-/* pre-line: שורות חדשות בתשובת העוזר נשמרות.
-   overflow-wrap: מילה ארוכה בלי רווחים נשברת, ולא יוצאת מגבולות הבועה */
+/* overflow-wrap: מילה ארוכה בלי רווחים נשברת, ולא יוצאת מגבולות הבועה */
 .text {
-  margin: 0;
-  white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+.text p,
+.text ul {
+  margin: 0;
+}
+
+/* רווח בין פסקאות ורשימות, אבל לא לפני הראשונה */
+.text > * + * {
+  margin-top: var(--space-2);
+}
+
+.text ul {
+  padding-inline-start: var(--space-5);
+}
+
+.text li + li {
+  margin-top: var(--space-1);
+}
+
+.text strong {
+  font-weight: 700;
 }
 
 /* שני כרטיסים בשורה בתוך חלון הצ'אט הצר */
 .products {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }

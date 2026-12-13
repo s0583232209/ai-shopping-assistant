@@ -1,18 +1,44 @@
-/* רשת שמתאימה את מספר העמודות לרוחב המסך: כל כרטיס ברוחב 200px לפחות. */
+/* רשת שמתאימה את מספר העמודות לרוחב המסך: כל כרטיס ברוחב 220px לפחות.
+   max-width ממרכז את הקטלוג במסך רחב מאוד. */
 .catalog {
-  padding: 16px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--space-5);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-6) var(--space-5);
+}
+
+.count {
+  margin: 0 0 var(--space-4);
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
 }
 
 .status {
-  color: #666;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+  color: var(--color-text-muted);
 }
 
 .error {
-  color: #8a1c1c;
+  color: var(--color-error);
+}
+
+/* בטלפון: תמיד שתי עמודות, עם רווחים קטנים יותר */
+@media (max-width: 600px) {
+  .catalog {
+    padding: var(--space-4);
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-5) var(--space-3);
+  }
 }

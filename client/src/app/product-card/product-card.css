@@ -1,44 +1,85 @@
-/* כרטיס מוצר: תמונה ביחס קבוע, ומתחתיה הפרטים. */
+/* כרטיס מוצר: תמונה ביחס קבוע, ומתחתיה שם, מחיר בולט, ופרטים באפור (D-145). */
 .product-card {
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-/* aspect-ratio שומר על אותו גובה לכל הכרטיסים, גם כשאין תמונה */
+/* המסגרת שומרת על אותו גודל לכל התמונות (3:4, לאורך, כמו באתרי אופנה).
+   position: relative מאפשר להניח את התווית "אזל מהמלאי" מעל התמונה. */
+.image-frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--color-surface-muted);
+}
+
 img,
 .image-placeholder {
   display: block;
   width: 100%;
-  aspect-ratio: 5 / 4;
+  height: 100%;
   object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+/* במעבר עכבר התמונה מוגדלת מעט. overflow: hidden במסגרת חותך את מה שיוצא */
+.product-card:hover img {
+  transform: scale(1.04);
 }
 
 .image-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f2f2f2;
-  color: #888;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
 }
 
-.name {
-  margin: 8px 10px 4px;
-  font-size: 1rem;
-}
-
-.price {
-  margin: 0 10px 6px;
-  font-weight: bold;
-}
-
-.details {
-  margin: 0 10px 6px;
-  font-size: 0.85rem;
-  color: #555;
+/* מוצר שאזל: התמונה דהויה, והתווית בולטת מעליה */
+.sold-out img,
+.sold-out .image-placeholder {
+  opacity: 0.45;
+  filter: grayscale(0.6);
 }
 
 .out-of-stock {
-  color: #8a1c1c;
+  position: absolute;
+  top: var(--space-3);
+  inset-inline-start: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--color-magenta);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.info {
+  padding: var(--space-3) var(--space-1) 0;
+}
+
+.name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.price {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.details {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* הסימן ₪ בגופן מפורש: בגופן המערכת המודגש, Windows מציג אותו לפעמים כאמוג'י צבעוני */
+.currency {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
 }

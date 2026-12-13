@@ -2,12 +2,13 @@
 <main class="catalog">
   @switch (status()) {
     @case ('loading') {
-      <p class="status">טוען מוצרים...</p>
+      <p class="status" role="status"><span class="spinner" aria-hidden="true"></span>טוען מוצרים...</p>
     }
     @case ('error') {
       <p class="status error">{{ errorText() }}</p>
     }
     @case ('ready') {
+      <p class="count">{{ products().length }} מוצרים</p>
       <div class="grid">
         @for (product of products(); track product.productId) {
           <app-product-card [product]="product" />

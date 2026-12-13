@@ -1,7 +1,93 @@
-/* עיצוב כללי לכל הדף. */
+/* עיצוב כללי לכל הדף: משתני הצבעים והריווח, הגופן והרקע (D-145).
+   כל הרכיבים משתמשים במשתנים, כך ששינוי צבע נעשה רק כאן. */
+:root {
+  /* הצבעים מהלוגו של אלעד מערכות */
+  --color-primary: #009b98;
+  --color-primary-dark: #007f7c;
+  --color-primary-light: #e6f5f5;
+  --color-cyan: #22ace2;
+  --color-purple: #8050a0;
+  --color-magenta: #e5077e;
+
+  /* הבסיס */
+  --color-text: #111;
+  --color-text-muted: #6b6b6b;
+  --color-border: #e5e5e5;
+  --color-surface: #fff;
+  --color-surface-muted: #f5f5f5;
+  --color-error: #b3261e;
+  --color-error-light: #fdecea;
+
+  /* מעבר הצבעים של הלוגו, לפס בראש הדף */
+  --brand-gradient: linear-gradient(
+    to left,
+    var(--color-primary),
+    var(--color-cyan),
+    var(--color-purple),
+    var(--color-magenta)
+  );
+
+  /* סולם ריווח אחד לכל הדף */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-small: 4px;
+  --radius-large: 16px;
+  --shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* box-sizing: הרוחב כולל את הריפוד והמסגרת. כך קל יותר לחשב גדלים */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #fafafa;
-  color: #222;
+  /* גופני המערכת: בלי הורדה מבחוץ (D-145) */
+  font-family: system-ui, 'Segoe UI', Arial, sans-serif;
+  line-height: 1.5;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* כפתורים ושדות מקבלים את הגופן של הדף, ולא את ברירת המחדל של הדפדפן */
+button,
+input {
+  font: inherit;
+}
+
+/* עיגול מסתובב, משמש בטעינת הקטלוג ובהמתנה לתשובה בצ'אט.
+   מסגרת עגולה שרק הצד העליון שלה צבוע, ו-animation מסובב אותה. */
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-primary-light);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* משתמש שביקש במערכת ההפעלה פחות תנועה: בלי אנימציות */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
