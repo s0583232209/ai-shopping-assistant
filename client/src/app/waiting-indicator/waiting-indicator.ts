@@ -1,4 +1,5 @@
-// טקסט המתנה שמתחלף לפי הזמן שעבר, בניסוח שתמיד נכון (D-16).
+// אינדיקציית חשיבה: עיגול מסתובב בתוך בועה של העוזר (D-145), וטקסט שמתחלף לפי הזמן,
+// בניסוח שתמיד נכון (D-16, ‏D-142).
 // הרכיב נוצר מחדש בכל המתנה, ולכן הספירה מתחילה מאפס בכל שליחה.
 import { Component, OnDestroy, signal } from '@angular/core';
 
@@ -10,12 +11,25 @@ export const WAITING_TEXTS = {
 
 @Component({
   selector: 'app-waiting-indicator',
-  template: `<p class="waiting" role="status">{{ text() }}</p>`,
+  // role="status": קורא מסך מקריא את הטקסט כשהוא מתחלף. aria-hidden: העיגול הוא קישוט בלבד.
+  // המחלקה spinner מוגדרת ב-styles.css, כי גם הקטלוג משתמש בה
+  template: `
+    <div class="waiting" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>{{ text() }}</span>
+    </div>
+  `,
   styles: `
     .waiting {
-      margin: 8px 0;
-      color: #666;
-      font-style: italic;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin: var(--space-3) 0;
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-large);
+      border-start-start-radius: var(--radius-small);
+      background: var(--color-surface-muted);
+      color: var(--color-text-muted);
     }
   `,
 })

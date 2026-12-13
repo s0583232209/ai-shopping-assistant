@@ -46,11 +46,14 @@
 ## DI (D-77)
 - תלוי במסד: Scoped. בלי מצב: Singleton. לקוחות HTTP: רק דרך `AddHttpClient<I, T>()`.
 - אסור ש-Singleton יקבל שירות Scoped או לקוח HTTP.
-- רישום התשתית ב-`AddInfrastructure()`. כל השאר ב-`Program.cs`.
+- **אין רישום ב-`Program.cs`** (D-147). שני מקומות בלבד:
+  - `AddInfrastructure()`: המסד, ה-Repositories, הלקוחות, וגם שכבת Services (שירותים, Tools, ‏`ChatOptions`).
+  - `AddApi()` ב-`Shop.Api/Extensions/`: מה ששייך ל-ASP.NET (Controllers, ‏`GlobalExceptionHandler`, ‏CORS, ‏Forwarded Headers, הגבלת קצב).
+- ב-`Program.cs` נשארים רק שתי הקריאות, טעינת נתוני הדמו וסדר ה-pipeline.
 
 ## Tool חדש (D-12)
 - מחלקה ב-`Shop.Services/Tools/` שמממשת `ITool`, עם סכמה כתובה ביד, ו-record קלט.
-- שורה אחת ב-`Program.cs`: `builder.Services.AddScoped<ITool, NewTool>();`.
+- שורה אחת ב-`AddInfrastructure()` (D-147): `services.AddScoped<ITool, NewTool>();`.
 - בדיקת יחידה, ובדיקת הסנכרון בין הסכמה ל-record חייבת לעבור.
 - ai-service לא משתנה.
 

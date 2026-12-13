@@ -1,6 +1,31 @@
-<!-- המחלקה לפי התפקיד (user / assistant / system) קובעת צד וצבע. הטקסט מוצג כטקסט בלבד. -->
+<!-- המחלקה לפי התפקיד (user / assistant / system) קובעת צד וצבע.
+     ה-HTML (p, ul, strong) נבנה כאן בתבנית, וכל קטע מהשרת מוצג כטקסט עם {{ }} (D-144). -->
 <div class="bubble" [class]="message().role">
-  <p class="text">{{ message().text }}</p>
+  <div class="text">
+    @for (block of blocks(); track $index) {
+      @if (block.kind === 'list') {
+        <ul>
+          @for (line of block.lines; track $index) {
+            <li>
+              @for (segment of line.segments; track $index) {
+                @if (segment.bold) {<strong>{{ segment.text }}</strong>} @else {<span>{{ segment.text }}</span>}
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>
+          @for (line of block.lines; track $index; let last = $last) {
+            @for (segment of line.segments; track $index) {
+              @if (segment.bold) {<strong>{{ segment.text }}</strong>} @else {<span>{{ segment.text }}</span>}
+            }
+            <!-- שורות באותה פסקה: שבירת שורה ביניהן -->
+            @if (!last) {<br />}
+          }
+        </p>
+      }
+    }
+  </div>
 
   @if (message().products?.length) {
     <div class="products">

@@ -1,7 +1,7 @@
 # HANDOFF: נקודת כניסה לכל שיחה חדשה
 
 > קרא את הקובץ הזה **ראשון**. הוא מחליף את "חבילת ההעברה" הישנה (המסמך "חלק ב'" בפרויקט). שם ההצעות וההחלטות מעורבבות, וחלק מההצעות כבר לא רלוונטיות.
-> עודכן: כרטיס 3.1 (מסך הצ'אט ודף הקטלוג), על הענף `card-3.1-chat-screen` (D-141, ‏D-142). הבדיקות וה-build עוברים. נשאר: בדיקה ידנית בדפדפן, commit, ‏PR, וסגירת הכרטיס ב-Trello. מכרטיס 3.2 (מוזג): בדיקה בענן. מכרטיס 3.4: להגיש את הכתובות לנטפרי. הבא: לפי WORK_PLAN, לבחירת המשתמש.
+> עודכן: כרטיס 3.6 (עיצוב הממשק), על הענף `card-3.6-ui-design` (D-144 עד D-146). הבדיקות, ה-e2e וה-build עוברים. נשאר: commit, ‏PR, פריסה ובדיקה בענן, וסגירת הכרטיס ב-Trello. מכרטיס 3.4: להגיש את הכתובות לנטפרי. הבא: לפי WORK_PLAN, לבחירת המשתמש.
 
 ## 1. מה הפרויקט, בשלוש שורות
 1. מטלת בית למשרת Fullstack & AI באלעד מערכות ירושלים: עוזר קניות בעברית חופשית לחנות אופנה בסגנון Next, שעונה רק לפי מלאי ומחירים אמיתיים, ומתנהג בהיגיון כשאין התאמה.
@@ -78,6 +78,20 @@
 
 ## 6. הצעד הבא: לפי WORK_PLAN (המשתמש בוחר את הכרטיס)
 
+**CI (D-148):** `.github/workflows/ci.yml` מריץ build ובדיקות בשלוש השכבות בכל PR ל-`main` ול-`deployment`. ‏Ruleset ב-GitHub (המשתמש מגדיר) חוסם push ישיר ו-merge בלי CI ירוק. פורסים עם PR מ-`main` ל-`deployment`.
+
+**ריכוז רישום ה-DI (D-147), בלי כרטיס:** ‏`Program.cs` כבר לא רושם שירותים. שכבת Services, ה-Tools ו-`ChatOptions` עברו ל-`AddInfrastructure()`. ‏CORS, הגבלת הקצב, ‏Forwarded Headers ו-`GlobalExceptionHandler` עברו ל-`AddApi()` החדש (‏`Shop.Api/Extensions/ApiServiceExtensions.cs`). **Tool חדש נרשם עכשיו ב-`AddInfrastructure()`.** חריג חד-פעמי ל-D-84: ‏Claude Code כתב את הקוד. ‏build, הבדיקות ובדיקה ידנית ב-docker compose עברו.
+
+**כרטיס 3.6 (עיצוב הממשק) הושלם בקוד** על הענף `card-3.6-ui-design`. ב-client, ‏Claude Code כתב את הקוד ואת הבדיקות (D-112):
+- **צבעים (D-145):** מהלוגו של אלעד מערכות (`client/public/assets/image.png`), כמשתני CSS ב-`styles.css`. טורקיז ראשי, מג'נטה ל"אזל מהמלאי", ופס במעבר צבעים בכותרת. גופני מערכת.
+- **Markdown (D-144):** `format-text.ts` מפרק את התשובה לבלוקים, שורות וקטעים. `MessageBubble` מציג מודגש ורשימות בלי `innerHTML`.
+- **צ'אט:** עיגול מסתובב בבועת ההמתנה, גלילה אוטומטית לתחילת ההודעה האחרונה (`afterRenderEffect`), 4 שאלות לדוגמה עם תווית (`EXAMPLE_QUESTIONS`), כפתור שליחה עם אייקון (`aria-label="שליחה"`), ובטלפון: מתחיל סגור, ונפתח עם שוליים ורקע מטושטש שסוגר בלחיצה (D-146).
+- **קטלוג וכרטיס:** תמונות 3:4, מחיר בולט, `.sold-out` עם תווית על התמונה. הסימן ₪ בגופן Arial, כי בגופן המערכת המודגש Windows הציג אותו כאמוג'י.
+- **לשונית:** `favicon.svg` (שקית קניות), והכותרת "חנות אופנה | עוזר קניות".
+- **בדיקות:** 38 ב-vitest (חדשות: `format-text.spec.ts`, `message-bubble.spec.ts`, שתיים לצ'יפים, ואחת למסך צר). שתי בדיקות ה-e2e עוברות. `ng build` עובר.
+- **צילומי מסך:** `before-*` ו-`after-*` ב-`client/e2e/screenshots/`. `after-desktop-sold-out.png` צולם עם תשובה מדומה של `/api/products`, כי בקטלוג אין מוצר שאזל.
+- **נשאר:** פריסה ובדיקה בענן, commit, ‏PR, וסגירת הכרטיס ב-Trello.
+
 **כרטיס 3.1 (מסך הצ'אט ודף הקטלוג) הושלם בקוד** על הענף `card-3.1-chat-screen`. ב-client, ‏Claude Code כתב את הקוד ואת הבדיקות (D-112):
 - **רכיבים חדשים:** ‏`ProductCard` (תמונה או placeholder, שם, מחיר עם ₪, מידות, צבעים, "אזל מהמלאי"), ‏`MessageBubble` (טקסט ואחריו כרטיסים), ‏`WaitingIndicator` (‏0, ‏3 ו-8 שניות, D-142), ‏`CatalogPage` ו-`CatalogApi`.
 - **`ChatPanel`:** קבוע בצד שמאל, נפתח ונסגר עם `toggle()`, מונה תווים `n/500`. ‏`sessionId` וההודעות שעל המסך נשמרים ב-`sessionStorage` (D-141). זו שמירת תצוגה בלבד, ולא קשורה להיסטוריה במסד.
@@ -86,7 +100,7 @@
 - **בדיקות:** 24 ב-vitest (‏`ng test --watch=false`, מתוך `client/`). ‏`ng build` עובר.
 - **e2e (D-143):** ‏Playwright עם Chrome המקומי. ‏`npm run e2e` מתוך `client/`, מול docker compose שרץ. בדיקה אחת: 429 מוצג כהודעת מערכת. עברה.
 - **נשאר:** בדיקה ידנית בדפדפן מול docker compose ובענן, commit, ‏PR, וסגירת הכרטיס ב-Trello.
-- **שיפור עתידי:** גלילה אוטומטית להודעה האחרונה, תמונות לארבעת המוצרים החסרים, ושם לחנות.
+- **שיפור עתידי:** תמונות לארבעת המוצרים החסרים, ושם לחנות. (הגלילה האוטומטית בוצעה בכרטיס 3.6.)
 
 **כרטיס 3.2 (הגנות עלות ב-server) הושלם בקוד** על הענף `card-3.2-cost-protections`. המשתמש כתב את קוד הייצור (D-84), ו-Claude Code כתב את הבדיקות (D-98):
 - **הגבלת קצב (D-140):** מדיניות `chat` ב-`Program.cs`: fixed window, ‏`RateLimit__PermitPerMinute` (ברירת מחדל 20) לכל IP, ‏`QueueLimit = 0`. רק על `ChatController` (`[EnableRateLimiting("chat")]`). ‏`OnRejected` כותב 429 כ-ProblemDetails עם `RATE_LIMITED`. ‏`UseRateLimiter` אחרי `UseCors`, כדי שגם ל-429 יהיו כותרות CORS.
@@ -121,7 +135,7 @@
   - client: ‏`https://client-795999194710.us-east1.run.app`
   - server: ‏`https://server-795999194710.us-east1.run.app` (‏`/health` בודק גם את המסד)
   - ai-service: ‏`https://ai-service-795999194710.us-east1.run.app`
-- **איך פורסים:** מעבירים את `main` לענף `deployment` ועושים push. בכל שירות יש טריגר ב-Cloud Build שמריץ את `cloudbuild.yaml` (‏build עם BuildKit, ‏push, ‏deploy), עם `_SERVICE` ומסנן קבצים לתיקייה שלו ול-`cloudbuild.yaml` (D-135).
+- **איך פורסים:** פותחים PR מ-`main` ל-`deployment`, ועושים merge אחרי שה-CI עבר (D-148). בכל שירות יש טריגר ב-Cloud Build שמריץ את `cloudbuild.yaml` (‏build עם BuildKit, ‏push, ‏deploy), עם `_SERVICE` ומסנן קבצים לתיקייה שלו ול-`cloudbuild.yaml` (D-135).
 - **פורטים:** ‏server ‏8080, ‏ai-service ‏8000, ‏client ‏80. משתני הסביבה והסודות של כל שירות ב-D-134.
 - **client:** תצורה `cloud` ב-`angular.json` מחליפה את `environment.ts` ב-`environment.cloud.ts`. ברירת המחדל ב-Dockerfile היא `production,cloud`, ו-docker compose מעביר `NG_CONFIGURATION=production`.
 - **server:** ‏`/health` עם `AddDbContextCheck` (החבילה בגרסה 10.0.16, לא 11).

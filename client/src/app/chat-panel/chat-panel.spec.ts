@@ -1,10 +1,17 @@
-// בדיקות ל-ChatPanel עם ChatApi מדומה: שליחה, כרטיסים, שגיאה, המתנה, מגבלות, ו-sessionStorage.
+// בדיקות ל-ChatPanel עם ChatApi מדומה: שליחה, כרטיסים, שגיאה, המתנה, מגבלות, sessionStorage, ושאלות לדוגמה.
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ChatApi } from '../chat-api';
 import { ChatMessage, ChatResponse } from '../models';
-import { ChatPanel, MAX_MESSAGE_LENGTH, MESSAGES_KEY, SESSION_ID_KEY } from './chat-panel';
+import {
+  ChatPanel,
+  EXAMPLE_QUESTIONS,
+  MAX_MESSAGE_LENGTH,
+  MESSAGES_KEY,
+  NARROW_SCREEN_QUERY,
+  SESSION_ID_KEY,
+} from './chat-panel';
 
 // ChatApi מדומה: הבדיקה קובעת מה send מחזיר, ושומרת עם אילו ערכים הוא נקרא
 class FakeChatApi {
@@ -169,5 +176,47 @@ describe('ChatPanel', () => {
     const fixture = create();
 
     expect(fixture.nativeElement.querySelectorAll('app-message-bubble').length).toBe(0);
+  });
+
+  it('shows the example questions with their labels when the conversation is empty', () => {
+    const fixture = create();
+    const examples = fixture.nativeElement.querySelectorAll('.example') as NodeListOf<HTMLElement>;
+
+    expect(examples.length).toBe(EXAMPLE_QUESTIONS.length);
+    expect(examples[0].querySelector('.example-label')?.textContent).toBe(EXAMPLE_QUESTIONS[0].label);
+    expect(examples[0].querySelector('.example-question')?.textContent).toBe(EXAMPLE_QUESTIONS[0].question);
+  });
+
+  it('sends an example question on click and hides the examples', () => {
+    api.result = of(REPLY);
+    const fixture = create();
+    const element: HTMLElement = fixture.nativeElement;
+
+    element.querySelectorAll<HTMLButtonElement>('.example')[1].click();
+    fixture.detectChanges();
+
+    expect(api.calls[0].message).toBe(EXAMPLE_QUESTIONS[1].question);
+    expect(element.querySelectorAll('app-message-bubble').length).toBe(2);
+    expect(element.querySelector('.example')).toBeNull();
+  });
+
+  it('starts closed on a narrow screen, and the backdrop closes it', () => {
+    // מדמים טלפון: matchMedia מחזיר התאמה רק לתנאי של המסך הצר
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === NARROW_SCREEN_QUERY }));
+    try {
+      const fixture = create();
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('.chat-panel')).toBeNull();
+
+      element.querySelector<HTMLButtonElement>('.open')!.click();
+      fixture.detectChanges();
+      expect(element.querySelector('.chat-panel')).toBeTruthy();
+
+      element.querySelector<HTMLElement>('.backdrop')!.click();
+      fixture.detectChanges();
+      expect(element.querySelector('.chat-panel')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -432,9 +432,10 @@ classDiagram
 - ‏**Shop.Domain** הוא מחלקות רגילות, בלי attributes (D-66). כל הגדרות המסד ב-`Data/Configurations/`, קובץ לכל ישות.
 - ‏**`CatalogRepository`** הוא המקום היחיד שבו עשוי להופיע SQL גולמי, לדירוג הווקטורי, אם EF Core לא יתמוך בו (O-04, ‏D-32).
 - ‏**`SeedDataLoader`** רץ בעליית השרת: מריץ מיגרציות, ואם Products ריקה, טוען את `SeedData.json`, ממפה שמות למזהים (ונכשל על שם לא מוכר), מחשב embeddings ב-Cohere ושומר (D-07, ‏P-14).
-- ‏**`AddInfrastructure`** רושם את `AppDbContext`, ה-Repositories, ‏`DatabaseHealth` ושני הלקוחות (עם `AddHttpClient`).
+- ‏**`AddInfrastructure`** רושם את `AppDbContext`, ה-Repositories, ‏`DatabaseHealth` ושני הלקוחות (עם `AddHttpClient`), וגם את שכבת Services: שירותי הלוגיקה, ה-Tools ו-`ChatOptions` (D-147).
+- ‏**`AddApi`** (‏`Shop.Api/Extensions/ApiServiceExtensions.cs`) רושם את מה ששייך ל-ASP.NET: ‏Controllers, ‏`GlobalExceptionHandler`, ‏CORS, ‏Forwarded Headers והגבלת הקצב. ‏`Program.cs` רק קורא לשתי הפונקציות, טוען את נתוני הדמו ובונה את ה-pipeline (D-147).
 
-### 4.4 רישום ב-DI ומשך החיים (D-77)
+### 4.4 רישום ב-DI ומשך החיים (D-77, ‏D-147)
 
 | משך חיים | מה | הכלל |
 |-----------|-----|------|
@@ -589,9 +590,11 @@ classDiagram
         -sessionId string
         +toggle()
         +send(text)
+        +sendExample(question)
     }
     class MessageBubble {
         +message input~ChatMessage~
+        +blocks computed~TextBlock[]~
     }
     class ProductCard {
         +product input~Product~
@@ -607,6 +610,10 @@ classDiagram
     class ChatApi {
         +send(sessionId, message) Promise~ChatResponse~
     }
+    class formatText {
+        <<function>>
+        text -> blocks, lines, bold segments
+    }
     class errorMessageFor {
         <<function>>
         error -> Hebrew text
@@ -618,6 +625,7 @@ classDiagram
     ChatPanel *-- MessageBubble
     ChatPanel *-- WaitingIndicator
     MessageBubble *-- ProductCard
+    MessageBubble --> formatText
     CatalogPage --> CatalogApi
     ChatPanel --> ChatApi
     ChatPanel --> errorMessageFor
@@ -627,8 +635,9 @@ classDiagram
 - **`App`**: מעטפת בלבד. כותרת, ‏`CatalogPage` ו-`ChatPanel`. בלי לוגיקה. בלי Router, כי יש מסך אחד.
 - **`CatalogPage`**: טוען את המוצרים פעם אחת כשהוא עולה (`ngOnInit`), ומציג רשת של `ProductCard`. המודל (הטיפוס ב-`models.ts`) נקרא `Product`, כדי שלא יתנגש בשם הרכיב. מצבי טעינה ושגיאה מוצגים כטקסט.
 - **`ProductCard`**: **אותו רכיב** בקטלוג ובתוך הצ'אט. בשני המקומות הנתונים מגיעים מהמסד דרך ה-server, באותו מבנה (D-15).
-- **`ChatPanel`**: מה שהיה `ChatPageComponent`. ממוקם בצד שמאל של המסך (`position: fixed`), ונפתח ונסגר עם `toggle()`. ‏`sessionId` מוחזק כאן, ונשמר ב-`sessionStorage` יחד עם ההודעות שעל המסך (D-141).
-- **`WaitingIndicator`**: טקסטים לפי זמן בניסוח שתמיד נכון (D-16). "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, ו"לוקח קצת יותר זמן מהרגיל..." אחרי 8 שניות (D-142).
+- **`ChatPanel`**: מה שהיה `ChatPageComponent`. ממוקם בצד שמאל של המסך (`position: fixed`), ונפתח ונסגר עם `toggle()`. במחשב הוא מתחיל פתוח, ובטלפון סגור, עם רקע מטושטש כשהוא פתוח (D-146). ‏`sessionId` מוחזק כאן, ונשמר ב-`sessionStorage` יחד עם ההודעות שעל המסך (D-141). כשהשיחה ריקה מוצגות שאלות לדוגמה, ואחרי כל הודעה גוללים לתחילת ההודעה האחרונה (D-145).
+- **`MessageBubble` ו-`formatText`**: ‏`formatText` היא פונקציה רגילה, בלי Angular, שמפרקת את תשובת העוזר למודגש ולרשימות. התבנית בונה את ה-HTML, וכל קטע מהשרת מוצג כטקסט (D-144).
+- **`WaitingIndicator`**: טקסטים לפי זמן בניסוח שתמיד נכון (D-16). "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, ו"לוקח קצת יותר זמן מהרגיל..." אחרי 8 שניות (D-142). לידם עיגול מסתובב, בתוך בועה של העוזר (D-145).
 - **`CatalogApi` ו-`ChatApi`**: שני הקבצים היחידים שמדברים עם ה-server. ‏`ChatApi` יוצר `X-Request-Id` לכל שליחה (D-47).
 - שגיאות 400, ‏429 ו-503 בצ'אט מוצגות כהודעת מערכת בתוך השיחה, עם ה-`message` שהשרת החזיר (D-34).
 

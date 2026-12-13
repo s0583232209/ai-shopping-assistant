@@ -17,7 +17,7 @@
 | ‏Python סימונים | pytest | ‏`extract_products`: כל מקרי סעיף 5.5 ב-SPEC | AC-9 |
 | ‏Python ‏API ולוגים *(D-50)* | pytest עם TestClient | ‏`/chat` מחזיר 401 בלי מפתח, ו-422 לגוף לא תקין. הלוג הוא JSON, כולל מזהה בקשה, ובלי סודות | AC-12 |
 | הערכה | pytest מול LLM אמיתי ו-backend אמיתי, מסומן כ-`eval` ולא רץ כברירת מחדל | כ-10 שאלות (למטה) | AC-3, AC-5, AC-7, AC-10 |
-| Angular | הכלי שמגיע עם Angular CLI | ‏`ChatPanel` מציג תשובה וכרטיסים, ושגיאה כהודעת מערכת. ‏`WaitingIndicator` מחליף טקסט לפי זמן. ‏`errorMessageFor`. ההיקף המדויק פתוח (כרטיס 0.3) | — |
+| Angular | vitest, דרך `ng test` | ‏`ChatPanel` מציג תשובה וכרטיסים, ושגיאה כהודעת מערכת, ושולח שאלה לדוגמה בלחיצה. ‏`WaitingIndicator` מחליף טקסט לפי זמן. ‏`errorMessageFor`. ‏`formatText` ו-`MessageBubble`: מודגש, רשימות, `**` בלי סגירה, ו-HTML מהשרת שנשאר טקסט (D-144) | AC-2 |
 | מקצה לקצה | ידני, בענן | השאלה מהמטלה, מקרה בלי התאמה, ושאלת המשך | AC-1, AC-5, AC-10 |
 
 **מסד הבדיקה (D-78):** לוגיקה נבדקת בלי מסד. השאילתה עצמה נבדקת מול SQL Server של docker compose. ‏EF InMemory נפסל, כי הוא לא תומך ב-`VECTOR_DISTANCE`. שורת האינטגרציה עם `WebApplicationFactory` עדיין הצעה (P-25).
