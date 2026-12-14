@@ -13,6 +13,13 @@
 
 ![המסך הראשי: קטלוג, וצ'אט שמציע חלופות לשאלה מהמטלה](client/e2e/screenshots/after-desktop-answer.png)
 
+### 🎬 סרטון: הפרויקט בכמה דקות
+
+מצגת קצרה שמסבירה את הבעיה, הארכיטקטורה, זרימת הבקשה, החלופות, הבדיקות והפריסה.
+
+- **[לצפייה בסרטון (docs/VIDEO.webm)](docs/VIDEO.webm)**
+- [גרסת ה-HTML של המצגת (docs/VIDEO.html)](docs/VIDEO.html): להורדה ופתיחה בדפדפן. המצגת מתקדמת לבד.
+
 ---
 
 ## תוכן העניינים
@@ -1613,6 +1620,9 @@ flowchart LR
 | [docs/REVIEW_DATA_ACCESS.md](docs/REVIEW_DATA_ACCESS.md) | סקירת אפשרויות הגישה לנתונים, לחוות דעת מומחים |
 | [docs/WORK_PLAN.md](docs/WORK_PLAN.md) | תוכנית העבודה לפי ימים |
 | [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md) | הצעות ושאלות שעדיין פתוחות |
+| [docs/VIDEO.webm](docs/VIDEO.webm) | סרטון מצגת על הפרויקט |
+| [docs/VIDEO.html](docs/VIDEO.html) | המצגת כקובץ HTML שמתקדם לבד |
+| [docs/VIDEO_PROMPT.md](docs/VIDEO_PROMPT.md) | הפרומפט שממנו נוצרה המצגת |
 | [CLAUDE.md](CLAUDE.md) | כללי העבודה עם Claude Code (ועוד אחד בכל שכבה) |
 
 </div>
