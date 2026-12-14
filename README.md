@@ -1,3 +1,5 @@
+<div dir="rtl">
+
 # עוזר קניות חכם לחנות אופנה
 
 עוזר קניות בעברית חופשית לחנות אופנה. הלקוח כותב, למשל, "אני מחפשת נעלי ספורט לבנות במידה 38 עד 300 ש"ח". העוזר עונה רק לפי המלאי והמחירים שבמסד ברגע השאלה, ממליץ על מוצרים מתאימים, וכשאין התאמה הוא אומר את זה ומציע חלופות אמיתיות.
@@ -10,6 +12,13 @@
 | **טכנולוגיות** | ‏Angular 22, ‏.NET 10 (C#), ‏Python 3.14 (FastAPI), ‏PostgreSQL 16 + pgvector, ‏Claude Haiku 5.5, ‏Cohere embeddings, ‏Google Cloud Run + Cloud SQL |
 
 ![המסך הראשי: קטלוג, וצ'אט שמציע חלופות לשאלה מהמטלה](client/e2e/screenshots/after-desktop-answer.png)
+
+### 🎬 סרטון: הפרויקט בכמה דקות
+
+מצגת קצרה שמסבירה את הבעיה, הארכיטקטורה, זרימת הבקשה, החלופות, הבדיקות והפריסה.
+
+- **[לצפייה בסרטון (docs/VIDEO.webm)](docs/VIDEO.webm)**
+- [גרסת ה-HTML של המצגת (docs/VIDEO.html)](docs/VIDEO.html): להורדה ופתיחה בדפדפן. המצגת מתקדמת לבד.
 
 ---
 
@@ -35,7 +44,7 @@
 18. [ההחלטות המרכזיות, ומה נפסל](#18-ההחלטות-המרכזיות-ומה-נפסל)
 19. [שיטת העבודה](#19-שיטת-העבודה)
 20. [מה לא הספקתי](#20-מה-לא-הספקתי)
-21. [מה הייתי משפר](#21-מה-הייתי-משפר)
+21. [מה הייתי משפרת](#21-מה-הייתי-משפרת)
 22. [איך מוסיפים פיצ'ר](#22-איך-מוסיפים-פיצר)
 23. [מפת המסמכים](#23-מפת-המסמכים)
 
@@ -69,6 +78,8 @@
 
 ## 2. הפתרון במבט אחד
 
+<div dir="ltr">
+
 ```mermaid
 flowchart LR
     U["Customer (browser)"] --> NG["Angular<br/>catalog + chat panel"]
@@ -79,6 +90,8 @@ flowchart LR
     NET --> DB[("PostgreSQL + pgvector<br/>catalog, stock, history")]
     NET --> CO["Cohere<br/>embeddings"]
 ```
+
+</div>
 
 - **Angular** מציג קטלוג של 30 מוצרים וחלון צ'אט. הוא מדבר רק עם ה-server.
 - **‏.NET (server)** הוא נקודת הכניסה היחידה ובעל הנתונים: מאמת, שומר היסטוריה, מממש את ה-Tools, מחשב חלופות, בונה כרטיסי מוצר מהמסד.
@@ -114,6 +127,8 @@ flowchart LR
 
 **דרישות:** ‏Docker, ומפתחות API ל-Anthropic ול-Cohere (Cohere אופציונלי: בלעדיו הכול עובד, רק בלי דירוג לפי משמעות, D-115).
 
+<div dir="ltr">
+
 ```bash
 git clone https://github.com/s0583232209/ai-shopping-assistant.git
 cd ai-shopping-assistant
@@ -121,6 +136,8 @@ cp .env.example .env          # fill POSTGRES_PASSWORD, INTERNAL_API_KEY, ANTHRO
 touch certs/netfree-ca.crt    # empty file if you are not behind NetFree (see below)
 docker compose up --build
 ```
+
+</div>
 
 | שירות | כתובת מקומית |
 |---|---|
@@ -153,6 +170,8 @@ docker compose up --build
 
 ### 3.3 פיתוח בלי docker (כל שכבה לחוד)
 
+<div dir="ltr">
+
 ```bash
 # Database only
 docker compose up -d postgres
@@ -175,7 +194,11 @@ npm ci
 npx ng serve        # http://localhost:4200
 ```
 
+</div>
+
 ### 3.4 הרצת הבדיקות
+
+<div dir="ltr">
 
 ```bash
 # server: unit tests (no database)
@@ -196,12 +219,16 @@ cd client && npx ng test --watch=false
 npm run e2e
 ```
 
+</div>
+
 ---
 
 ## 4. ארכיטקטורה
 
 ### 4.1 הרכיבים ומי אחראי על מה
 *(D-01, ‏D-09, ‏D-19)*
+
+<div dir="ltr">
 
 ```mermaid
 flowchart LR
@@ -236,6 +263,8 @@ flowchart LR
     TOOLS -- "query embedding" --> COHERE
 ```
 
+</div>
+
 | רכיב | אחראי על | לא באחריותו |
 |---|---|---|
 | Angular | דף קטלוג, חלון צ'אט, כרטיסי מוצר, אינדיקציית המתנה, `sessionId` | שום לוגיקה עסקית. לא פונה ל-Python |
@@ -247,6 +276,8 @@ flowchart LR
 
 ### 4.2 פריסה ב-GCP
 *(D-132 עד D-135)*
+
+<div dir="ltr">
 
 ```mermaid
 flowchart TB
@@ -281,10 +312,14 @@ flowchart TB
     CB --> AI
 ```
 
+</div>
+
 - **אזור אחד** לכל השירותים ולמסד: אין תעבורה בין אזורים. נבחר אזור בארה"ב, כי בכל שאלה ai-service קורא ל-Anthropic כמה פעמים, וה-server קורא ל-Cohere. הדפדפן בישראל קורא פעם אחת לכל הודעה (D-132).
 - **מינימום 0 מופעים** בכל שירות: לא משלמים כשאין תנועה. ל-server עד 2 מופעים, מה שמדגים גדילה אופקית ותוחם עלות (D-20, ‏D-134).
 
 ### 4.3 מבנה המאגר
+
+<div dir="ltr">
 
 ```
 ai-shopping-assistant/
@@ -312,12 +347,16 @@ ai-shopping-assistant/
   CLAUDE.md                working rules for Claude Code (+ one per layer)
 ```
 
+</div>
+
 ---
 
 ## 5. זרימה של בקשה, צעד אחר צעד
 
 ### 5.1 תרשים רצף: השאלה מהמטלה
 *(D-09, ‏D-10, ‏D-12, ‏D-15, ‏D-17, ‏D-47)*
+
+<div dir="ltr">
 
 ```mermaid
 sequenceDiagram
@@ -366,29 +405,45 @@ sequenceDiagram
     NG-->>U: text + product cards
 ```
 
+</div>
+
 ### 5.2 מה עובר בכל שלב, בדוגמה אמיתית
 
 **1. הדפדפן שולח ל-server** (‏`POST /api/chat`, עם `X-Request-Id` חדש):
+<div dir="ltr">
+
 ```json
 { "sessionId": "8f1c2e3a-...", "message": "אני מחפשת נעלי ספורט לבנות במידה 38 עד 300 ש\"ח" }
 ```
 
+</div>
+
 **2. ה-server בודק ושולח ל-ai-service** את 10 ההודעות האחרונות של השיחה ואת ההודעה החדשה. בהיסטוריה, תשובות העוזר שמורות עם הסימונים:
+<div dir="ltr">
+
 ```json
 { "history": [ { "role": "user", "content": "..." }, { "role": "assistant", "content": "... [P1] ..." } ],
   "message": "אני מחפשת נעלי ספורט לבנות במידה 38 עד 300 ש\"ח" }
 ```
 
+</div>
+
 **3. ai-service בונה פרומפט:** כללים קבועים (באנגלית, כי המודל עוקב אחריהם בדיוק רב יותר, והוא עונה בעברית), ובסוף רשימות הערכים החוקיים שנשלפו עכשיו מהמסד (`GET /tools/facets`). כך המודל לא מנחש ערכים, ושינוי במסד משפיע מיד (D-09).
 
 **4. Claude מחליט להפעיל Tool:**
+<div dir="ltr">
+
 ```json
 { "name": "search_products",
   "input": { "category": "נעלי ספורט", "audience": "נשים", "color": "לבן", "size": "38", "maxPrice": 300 } }
 ```
+
+</div>
 "לבנות" הובן כצבע ולא כ"בשביל בנות", ו"אני מחפשת" הובן כקהל נשים. שני הכללים נוספו לפרומפט אחרי שסט ההערכה תפס את הטעויות (D-137).
 
 **5. ה-server מריץ שאילתה אחת.** במוצר 1 ("נעל ריצה קלה", ‏279 ₪) לבן במידה 38 אזל, ומוצר 2 עולה 329. לכן אין התאמה, והקוד מחשב חלופות:
+<div dir="ltr">
+
 ```json
 {
   "matches": [],
@@ -401,13 +456,19 @@ sequenceDiagram
 }
 ```
 
+</div>
+
 **6. Claude מנסח תשובה עם סימונים:** "לא מצאתי נעלי ספורט לבנות במידה 38 במחיר עד 300 ש"ח. מה כן נמצא כחלופות: **נעל ריצה קלה** [P1] במחיר 279 ש"ח, לבנה, במידות 37 ו-39..."
 
 **7. ai-service מאמת את הסימונים:** כל מזהה חייב להופיע בתוצאות ה-Tools של השאלה הזו (1, 2, 3). הוא מחזיר שלושה דברים:
+<div dir="ltr">
+
 ```json
 { "reply": "<clean text, no markers>", "replyWithMarkers": "<text with valid markers only>",
   "productIds": [1, 2, 3], "outcome": "ok" }
 ```
+
+</div>
 
 **8. ה-server שומר ובונה כרטיסים:** שומר את השאלה ואת `replyWithMarkers` בהיסטוריה, טוען את מוצרים 1, 2, 3 מהמסד, ובונה כרטיסים עם מחיר מהמקום האחד שמחשב מחיר (`IPriceCalculator`), תמונה ומידות וצבעים שבמלאי. **המחיר בכרטיס לא עבר דרך המודל בכלל.**
 
@@ -416,6 +477,8 @@ sequenceDiagram
 **עלות השאלה הזו:** כ-0.1 עד 0.3 סנט, לפי מספר הסבבים. בכל שאלה נרשמים בלוג הטוקנים והעלות המשוערת.
 
 ### 5.3 טעינת דף הקטלוג (בלי AI)
+
+<div dir="ltr">
 
 ```mermaid
 sequenceDiagram
@@ -434,9 +497,13 @@ sequenceDiagram
     Note over NG,API: no LLM and no ai-service involved
 ```
 
+</div>
+
 הקטלוג והצ'אט משתמשים **באותו רכיב** `ProductCard` ב-Angular, ובאותה מחלקה `ProductCardBuilder` ב-.NET. כך מבצע עתידי ישתנה במקום אחד, ויופיע גם בקטלוג וגם בצ'אט (D-15, ‏D-76).
 
 ### 5.4 עליית ה-server וטעינת נתוני הדמו
+
+<div dir="ltr">
 
 ```mermaid
 sequenceDiagram
@@ -463,11 +530,15 @@ sequenceDiagram
     end
 ```
 
+</div>
+
 ---
 
 ## 6. כשאין התאמה: חלופות בקוד
 
 זו הדרישה המפורשת השנייה במטלה ("מתנהג בצורה הגיונית גם כשאין מה להציע"). ההחלטה: **החלופות מחושבות תמיד בקוד, ב-.NET, ולא על ידי המודל** (D-11).
+
+<div dir="ltr">
 
 ```mermaid
 flowchart TD
@@ -486,6 +557,8 @@ flowchart TD
     F1 --> G["return matches = [], up to 1 alternative per reason"]
 ```
 
+</div>
+
 **הכללים:**
 - כל חלופה מרפה **תנאי אחד בלבד**. כל שאר המסננים נשארים.
 - **קטגוריה וקהל לא מורפים אף פעם.** מי שביקש נעלי נשים לא יקבל חולצת גברים.
@@ -496,6 +569,8 @@ flowchart TD
 - **המידות בטווחי `SortOrder` נפרדים עם פער** (נעליים 1–18, ביגוד מבוגרים 101–105, ילדים 201–205). לכן "מידה ±1" אף פעם לא מציעה מידת ילדים למבוגר, בלי שורת קוד מיוחדת.
 
 **איך זה בנוי בקוד, ולמה:** `AlternativesFinder` (בשכבת הלוגיקה) לא מכיר את המסד. הוא רק בונה `ProductQuery` חדש לכל סוג הרפיה, ו-`ICatalogRepository.SearchAsync` מריץ אותו. כך כל הלוגיקה נבדקת בבדיקות יחידה בלי מסד (D-74).
+
+<div dir="ltr">
 
 ```mermaid
 sequenceDiagram
@@ -519,6 +594,8 @@ sequenceDiagram
     S-->>T: {matches: [], alternatives, checkedAt}
 ```
 
+</div>
+
 **נפסל:** ‏Tool נפרד `suggest_alternatives` (סבב נוסף, והתנהגות שלא מובטחת), והמודל מרפה בעצמו (לא צפוי, וקשה לבדוק). סט ההערכה גם הראה שכשהמודל "עוזר" בעצמו, הוא מחפש שוב בלי האילוצים ומציע נעל ב-329 ללקוחה שכתבה "ולא שקל יותר". לכן נוסף לפרומפט כלל: חיפוש אחד עם כל האילוצים, והחלופות שחזרו הן התשובה (D-137).
 
 ---
@@ -539,6 +616,8 @@ sequenceDiagram
 - טעות בפורמט הסימון מורידה כרטיס אחד, ולא את כל התשובה. ב-JSON, גרשיים כמו ב-ש"ח בתוך מחרוזת הם נקודת כשל, וטעות אחת מפילה הכול.
 
 ### 7.2 "יש את זה בכחול?"
+
+<div dir="ltr">
 
 ```mermaid
 sequenceDiagram
@@ -561,8 +640,10 @@ sequenceDiagram
     T->>DB: product + variants (live stock)
     T-->>PY: {variants, checkedAt}
     PY->>LLM: tool_result
-    LLM-->>PY: "no blue; available in white and pink" (Hebrew) [P1]
+    LLM-->>PY: "no blue, available in white and pink" (Hebrew) [P1]
 ```
+
+</div>
 
 - **ההיסטוריה ב-SQL, דרך .NET.** ‏ai-service לא שומר שום מצב בין בקשות, כי מופעים ב-Cloud Run מתחלפים ונרדמים (D-12, ‏D-17).
 - **הדפדפן לא שולח היסטוריה.** אחרת אפשר לזייף "תשובות קודמות" של העוזר (prompt injection).
@@ -582,6 +663,8 @@ sequenceDiagram
 | **שגיאה שהמודל יכול לתקן** | צבע "בורדו" שלא קיים | ‏.NET מחזיר 400 עם קוד, שדה ורשימת ערכים מותרים. ‏Python מעביר את זה למודל כ-`tool_result` עם `is_error: true`. המודל מתקן, או מסביר ללקוח מה יש |
 | **תקלת מערכת** | המסד לא זמין, 5xx, ‏timeout, ‏401 | המודל **לא** רואה את התקלה ולא נקרא שוב. ‏Python עוצר ומחזיר הודעה קבועה מהקוד. כשאין נתון, המודל לא מנחש |
 
+<div dir="ltr">
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -600,6 +683,8 @@ sequenceDiagram
     end
     Note over PY,T: on 5xx / 401 / timeout instead:<br/>ToolSystemError, loop stops,<br/>fixed message, model NOT called again
 ```
+
+</div>
 
 **כל התוצאות האפשריות של שאלה:**
 
@@ -624,6 +709,8 @@ sequenceDiagram
 
 ## 9. RAG: מתי כן ומתי לא
 
+<div dir="ltr">
+
 ```mermaid
 flowchart LR
     Q["Customer question"] --> SPLIT{"What kind of data<br/>does the answer need?"}
@@ -633,6 +720,8 @@ flowchart LR
     TOOL --> FILTER
     FILTER --> ANS["Answer grounded only in<br/>tool results + checkedAt"]
 ```
+
+</div>
 
 **1. במה RAG עוזר?**
 בשאלות על **משמעות**, שאין להן עמודה במסד: "משהו לחתונה", "לריצה בחורף", "בגד חגיגי". מילים כאלה לא יופיעו מילה במילה בתיאור, ובעברית חיפוש מילולי נכשל גם בגלל תחיליות ונטיות. embedding של השאלה מול embedding של כל מוצר (שם, תיאור, קטגוריה וקהל) מוצא את המוצרים הקרובים במשמעות. אצלנו: ‏`embed-v4.0` של Cohere בממד 1024, נבחר אחרי השוואה על הקטלוג האמיתי ([EMBEDDINGS_EVAL.md](docs/EMBEDDINGS_EVAL.md), ‏D-113).
@@ -661,6 +750,8 @@ flowchart LR
 ## 10. מודל הנתונים
 
 *(D-04, ‏D-05, ‏D-17, ‏D-86 עד D-89)*
+
+<div dir="ltr">
 
 ```mermaid
 erDiagram
@@ -725,6 +816,8 @@ erDiagram
     }
 ```
 
+</div>
+
 | החלטה | למה | נפסל |
 |---|---|---|
 | **מלאי ברמת וריאנט** (מוצר + מידה + צבע), עם `UNIQUE(ProductId, SizeId, ColorId)` | המלאי שייך לשילוב, לא לדגם. "לבן במידה 38 אזל" חייב להיות שורה | טבלה שטוחה. מידה וצבע כטקסט (אין שלמות נתונים, ו-±1 שביר) |
@@ -746,6 +839,8 @@ erDiagram
 ### 11.1 ארבעה פרויקטים, והקומפיילר אוכף את השכבות
 *(D-41, ‏D-66, ‏D-67, ‏D-74)*
 
+<div dir="ltr">
+
 ```mermaid
 flowchart LR
     API["Shop.Api<br/>Controllers, Middleware,<br/>GlobalExceptionHandler, Program.cs"]
@@ -764,6 +859,8 @@ flowchart LR
     INF --> EXT
 ```
 
+</div>
+
 - החצים הם הפניות בין פרויקטים. **אין חץ מ-Services ל-Infrastructure**, ולכן הקומפיילר לא מאפשר לשכבת הלוגיקה להשתמש ב-EF. היא לא יודעת אם מתחתיה Postgres, ‏SQL Server או קובץ JSON.
 - **היפוך תלות:** הממשקים (`ICatalogRepository` וכו') מוגדרים ב-Services, ו-Infrastructure מממש אותם.
 - **ההוכחה שזה עובד:** באמצע הפרויקט המסד הוחלף מ-SQL Server ל-PostgreSQL (בגלל אישור של נטפרי לאימג'). **רק שכבה אחת השתנתה.** ‏Domain ו-Services לא נגעו (D-80, ‏D-99).
@@ -772,6 +869,8 @@ flowchart LR
 - **Repository לכל תחום**, לא לכל טבלה: קטלוג, היסטוריה, הגדרות (D-41). בלי CQRS: "המערכת כמעט רק קוראת. ‏CQRS היה מוסיף שכבת הפניה בלי תועלת" (D-68).
 
 ### 11.2 שכבת הלוגיקה (Shop.Services)
+
+<div dir="ltr">
 
 ```mermaid
 classDiagram
@@ -877,6 +976,8 @@ classDiagram
     PriceCalculator ..|> IPriceCalculator
 ```
 
+</div>
+
 | מחלקה | התפקיד במשפט אחד |
 |---|---|
 | `ChatService` | מאמת את ההודעה, טוען היסטוריה, קורא ל-ai-service, שומר, ובונה כרטיסים |
@@ -895,6 +996,8 @@ classDiagram
 **ממשקים רק בגבולות (D-72):** מול המסד (Repositories), מול שירות חיצוני (Cohere, ‏ai-service), כשיש כמה מימושים (`ITool`), ובמקום האחד למחיר (נקודת ההרחבה למבצעים). שאר המחלקות רגילות. "הבדיקות מחליפות את מה שמעבר לגבול, ולא את הלוגיקה עצמה".
 
 ### 11.3 Infrastructure, ‏Api ו-Domain
+
+<div dir="ltr">
 
 ```mermaid
 classDiagram
@@ -949,6 +1052,8 @@ classDiagram
     ToolsController --> FacetsService
 ```
 
+</div>
+
 - **Controllers דקים:** מקבלים, קוראים לשירות אחד, מחזירים. ה-Tools יושבים ב-Services ולא ב-Api, כי הם לוגיקה, וצריך לבדוק אותם בלי HTTP.
 - **`RequestIdMiddleware`** קורא את `X-Request-Id` (או יוצר) ופותח scope של לוג, כך שהמזהה מופיע בכל שורה.
 - **`InternalKeyMiddleware`** חל רק על `/tools/*`. המפתח נקרא בבנאי, ואם הוא חסר **השרת לא עולה**, כי שרת שדוחה כל בקשה בשקט קשה יותר לאבחן (D-95).
@@ -971,6 +1076,8 @@ classDiagram
 
 ### 12.1 המחלקות
 *(D-50 עד D-62. השכבה כולה אסינכרונית, D-51)*
+
+<div dir="ltr">
 
 ```mermaid
 classDiagram
@@ -1052,6 +1159,8 @@ classDiagram
     ToolsGateway ..> ToolResult
 ```
 
+</div>
+
 | קובץ | התפקיד |
 |---|---|
 | `main.py` | ‏FastAPI: נתיבים וחיווט בלבד. ‏`get_chat_loop` הוא dependency, כדי שבבדיקות אפשר להחליף אותו |
@@ -1069,6 +1178,8 @@ classDiagram
 **ai-service לא שומר שום מצב בין בקשות**, חוץ ממטמון הסכמות. הסכמות משתנות רק בפריסה, ולכן זה לא נחשב מצב. ה-facets נשלפים בכל בקשה (D-09, ‏D-12).
 
 ### 12.2 הלולאה
+
+<div dir="ltr">
 
 ```mermaid
 flowchart TD
@@ -1091,6 +1202,8 @@ flowchart TD
     APP --> L
 ```
 
+</div>
+
 - כל `tool_use` נספר. כמה Tools באותו סבב רצים לפי הסדר, וכל התוצאות חוזרות בהודעה אחת (D-57).
 - `raw_content` של תשובת המודל, כולל בלוקי החשיבה, חוזר ללולאה בלי שינוי, כפי ש-API של Anthropic דורש.
 - **הוספת Tool חדש לא משנה את Python.** הסכמה מגיעה מה-server, וה-Tool רץ דרך `POST /tools/{name}`.
@@ -1110,6 +1223,8 @@ flowchart TD
 
 *(D-63, ‏D-64, ‏D-141 עד D-146)*
 
+<div dir="ltr">
+
 ```
 +--------------------------------------------------------------+
 | header: store name (gradient bar in Elad Systems colors)     |
@@ -1124,6 +1239,10 @@ flowchart TD
 | +-------------+   +------+ +------+ +------+ +------+        |
 +--------------------------------------------------------------+
 ```
+
+</div>
+
+<div dir="ltr">
 
 ```mermaid
 classDiagram
@@ -1185,6 +1304,8 @@ classDiagram
     CatalogPage --> errorMessageFor
 ```
 
+</div>
+
 - **standalone components ו-signals**, בשמות בסגנון החדש של Angular CLI (`ChatPanel` בקובץ `chat-panel.ts`). בלי Router, כי יש מסך אחד, ובלי ספריית רכיבים.
 - **`ProductCard` אחד** בקטלוג ובצ'אט, כי ה-server מחזיר את אותו מבנה בשני המקומות.
 - **רק `CatalogApi` ו-`ChatApi` מדברים עם ה-server.** ‏`ChatApi` יוצר `X-Request-Id` לכל שליחה.
@@ -1222,6 +1343,8 @@ classDiagram
 - **המודל:** ‏Haiku 5.5 עולה כ-0.12 סנט לשאלה, כלומר כ-3,000 שאלות ב-4 דולר. ‏Sonnet היה עולה פי 28 (D-138).
 - **פשרה מתועדת:** המונה בזיכרון של כל מופע. עם 2 מופעים המגבלה האפקטיבית מגיעה עד 40 בדקה.
 
+<div dir="ltr">
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -1245,6 +1368,8 @@ sequenceDiagram
     end
     Note over API,PY: in the first two cases<br/>Python and Claude are never called
 ```
+
+</div>
 
 ---
 
@@ -1310,6 +1435,8 @@ sequenceDiagram
 
 ## 17. פריסה, CI וענן
 
+<div dir="ltr">
+
 ```mermaid
 flowchart LR
     DEV["feature branch<br/>card-x.y-name"] -- "PR" --> MAIN["main"]
@@ -1320,6 +1447,8 @@ flowchart LR
     CB --> AR["Artifact Registry"]
     CB --> RUN["Cloud Run<br/>new revision, same URL"]
 ```
+
+</div>
 
 - **ענף לכל כרטיס**, ‏PR ל-`main`, ופריסה = PR מ-`main` ל-`deployment` (D-61, ‏D-133, ‏D-148).
 - **CI:** בכל PR רצים במקביל build ובדיקות של שלוש השכבות. ‏Ruleset ב-GitHub חוסם push ישיר ו-merge בלי CI ירוק. ב-CI אין קריאות בתשלום ואין secrets.
@@ -1382,25 +1511,25 @@ flowchart LR
 **בדיקות טכניות לפני החלטה:** כשההחלטה תלויה בעובדה, היא נבדקה קודם. דוגמאות: השוואת שני מודלי embeddings על הקטלוג האמיתי ([EMBEDDINGS_EVAL](docs/EMBEDDINGS_EVAL.md)). שש דרכים לכתוב את הדירוג הווקטורי ב-EF, כל אחת עם `ToQueryString()` והרצה על Postgres אמיתי (D-114). ניסוי שיטתי של שרשראות התעודות של נטפרי, כולל ביקורת שהאימות עדיין דוחה תעודה זרה (D-124). חוות דעת של מומחים על הגישה לנתונים ב-.NET ([REVIEW_DATA_ACCESS](docs/REVIEW_DATA_ACCESS.md)).
 
 ### 19.3 משימות ב-Trello
-לוח Trello הוא מקור האמת למשימות. לכל כרטיס יש מטרה, הקשר (מזהי D, ‏P ו-O), תוצר, תלויות, וצ'קליסט "מתי זה גמור" בניסוח של "שולחים X ומקבלים Y" (D-40, ‏D-42). הרשימות: ToDo, ‏Doing, ‏Ready To Check, ‏Blocked, ‏Done. רק המפתח מעביר כרטיס ל-Done. העבודה חולקה לארבעה ימים: שלד, נתונים ו-Tools; שירות ה-AI; ממשק וענן; ליטוש והגשה. כרטיסי הענן הוקדמו, כדי שאישור נטפרי לכתובות לא יעכב את הבדיקות.
+לוח Trello הוא מקור האמת למשימות. לכל כרטיס יש מטרה, הקשר (מזהי D, ‏P ו-O), תוצר, תלויות, וצ'קליסט "מתי זה גמור" בניסוח של "שולחים X ומקבלים Y" (D-40, ‏D-42). הרשימות: ToDo, ‏Doing, ‏Ready To Check, ‏Blocked, ‏Done. רק המפתחת מעבירה כרטיס ל-Done. העבודה חולקה לארבעה ימים: שלד, נתונים ו-Tools; שירות ה-AI; ממשק וענן; ליטוש והגשה. כרטיסי הענן הוקדמו, כדי שאישור נטפרי לכתובות לא יעכב את הבדיקות.
 
 ### 19.4 עבודה עם Claude Code
 הפרויקט נכתב עם Claude Code ב-VS Code, לפי כללים כתובים ב-[CLAUDE.md](CLAUDE.md) (ועוד קובץ כללים לכל שכבה), שאושרו לפני הקוד (D-46). חלוקת העבודה נקבעה במכוון, כי בראיון צריך להסביר כל שורה ולהוסיף פיצ'ר בזמן אמת:
 
 | חלק | מי כתב | למה |
 |---|---|---|
-| **server (C#), קוד הייצור** | **המפתח**, שורה אחר שורה. ‏Claude Code הסביר מה צריך להיות בכל קובץ, ואחר כך קרא, הריץ build ובדיקות, והציע תיקונים | זה לב המערכת, ושם יבקשו להוסיף פיצ'ר (D-84) |
+| **server (C#), קוד הייצור** | **המפתחת**, שורה אחר שורה. ‏Claude Code הסביר מה צריך להיות בכל קובץ, ואחר כך קרא, הריץ build ובדיקות, והציע תיקונים | זה לב המערכת, ושם יבקשו להוסיף פיצ'ר (D-84) |
 | בדיקות ה-server, ‏Dockerfile, נתוני הדמו | Claude Code, עם הסבר על כל בדיקה | חוסך זמן בלי לוותר על ההבנה (D-98, ‏D-105, ‏D-116) |
 | ai-service (Python) | Claude Code, לפי מחלקות וחוזים שאושרו מראש | — |
 | client (Angular) | Claude Code, עם הסבר מפורט של כל מושג Angular שמופיע בפעם הראשונה | ל-Angular היה הכי פחות ניסיון קודם (D-112) |
-| כל ההחלטות | המפתח | ‏Claude Code מציע, מסביר שיקולים, ולא מממש P בלי אישור |
+| כל ההחלטות | המפתחת | ‏Claude Code מציע, מסביר שיקולים, ולא מממש P בלי אישור |
 
 **כללים שעזרו:**
 - כרטיס אחד בכל פעם, ותוכנית לפני קוד.
 - לא ממציאים דרישות, נתונים או מספרים. מה שלא מוגדר נשאל.
 - קוד מפורש ולא "חכם": בלי reflection, בלי ספריות שאין להן צורך עכשיו, הערה בעברית בראש כל קובץ, והערות שמסבירות "למה".
 - חבילה חדשה ופעולה הרסנית רק באישור, עם הסבר למה.
-- ‏Claude Code לא עושה commit ולא push. הוא מציע הודעת commit, והמפתח מבצע (D-44).
+- ‏Claude Code לא עושה commit ולא push. הוא מציע הודעת commit, והמפתחת מבצעת (D-44).
 - בסוף כל כרטיס, [HANDOFF.md](docs/HANDOFF.md) מתעדכן, כך שכל שיחה חדשה ממשיכה בדיוק מאותה נקודה.
 
 ### 19.5 Git
@@ -1429,7 +1558,7 @@ flowchart LR
 
 ---
 
-## 21. מה הייתי משפר
+## 21. מה הייתי משפרת
 
 **ביצועים וסקייל**
 - **מונה הגבלת קצב משותף** בין המופעים (Redis או המסד), כותרת `Retry-After`, ומחיצה לפי רשת ‎/64 ב-IPv6 (D-140).
@@ -1491,4 +1620,9 @@ flowchart LR
 | [docs/REVIEW_DATA_ACCESS.md](docs/REVIEW_DATA_ACCESS.md) | סקירת אפשרויות הגישה לנתונים, לחוות דעת מומחים |
 | [docs/WORK_PLAN.md](docs/WORK_PLAN.md) | תוכנית העבודה לפי ימים |
 | [docs/OPEN_ITEMS.md](docs/OPEN_ITEMS.md) | הצעות ושאלות שעדיין פתוחות |
+| [docs/VIDEO.webm](docs/VIDEO.webm) | סרטון מצגת על הפרויקט |
+| [docs/VIDEO.html](docs/VIDEO.html) | המצגת כקובץ HTML שמתקדם לבד |
+| [docs/VIDEO_PROMPT.md](docs/VIDEO_PROMPT.md) | הפרומפט שממנו נוצרה המצגת |
 | [CLAUDE.md](CLAUDE.md) | כללי העבודה עם Claude Code (ועוד אחד בכל שכבה) |
+
+</div>
