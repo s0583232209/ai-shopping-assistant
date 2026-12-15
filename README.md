@@ -138,7 +138,7 @@ flowchart LR
 git clone https://github.com/s0583232209/ai-shopping-assistant.git
 cd ai-shopping-assistant
 cp .env.example .env          # fill POSTGRES_PASSWORD, INTERNAL_API_KEY, ANTHROPIC_API_KEY, COHERE_API_KEY
-touch certs/netfree-ca.crt    # empty file if you are not behind NetFree (see below)
+touch certs/extra-ca.crt      # the build expects this file; empty is fine
 docker compose up --build
 ```
 
@@ -152,8 +152,6 @@ docker compose up --build
 | PostgreSQL | ‏`localhost:5432`, משתמש `shop`, מסד `shop` |
 
 בעלייה הראשונה ה-server מריץ מיגרציות, טוען את 30 המוצרים מ-`SeedData.json`, ומחשב להם embeddings ב-Cohere (D-07, ‏D-115).
-
-**נטפרי:** המחשב שעליו פותח הפרויקט נמצא מאחורי נטפרי. הבנייה משתמשת ב-`certs/netfree-ca.crt` (לא במאגר) כ-Docker secret. מי שלא מאחורי נטפרי יוצר קובץ ריק, והשלב מדולג. **בדיקת התעודות לא כובתה בשום שכבה** (D-124).
 
 **משתני סביבה עיקריים** (הרשימה המלאה ב-[SPEC §8](docs/SPEC.md)):
 
@@ -342,7 +340,7 @@ ai-shopping-assistant/
     Shop.Infrastructure.Tests/  xUnit against Postgres (integration)
   ai-service/              Python 3.14, FastAPI, async
     app/                   main, config, chat_loop, llm_gateway, tools_gateway,
-                           prompt_builder, markers, messages, security, log_setup, tls
+                           prompt_builder, markers, messages, security, log_setup
     tests/                 pytest with FakeLlm and FakeToolsGateway
     evals/                 evaluation set against the real LLM (marked eval)
   docs/                    SPEC, API, ARCHITECTURE, DECISIONS, ... (see section 23)
@@ -911,7 +909,7 @@ flowchart LR
 
 - החצים הם הפניות בין פרויקטים. **אין חץ מ-Services ל-Infrastructure**, ולכן הקומפיילר לא מאפשר לשכבת הלוגיקה להשתמש ב-EF. היא לא יודעת אם מתחתיה Postgres, ‏SQL Server או קובץ JSON.
 - **היפוך תלות:** הממשקים (`ICatalogRepository` וכו') מוגדרים ב-Services, ו-Infrastructure מממש אותם.
-- **ההוכחה שזה עובד:** באמצע הפרויקט המסד הוחלף מ-SQL Server ל-PostgreSQL (בגלל אישור של נטפרי לאימג'). **רק שכבה אחת השתנתה.** ‏Domain ו-Services לא נגעו (D-80, ‏D-99).
+- **ההוכחה שזה עובד:** באמצע הפרויקט המסד הוחלף מ-SQL Server ל-PostgreSQL. **רק שכבה אחת השתנתה.** ‏Domain ו-Services לא נגעו (D-80, ‏D-99).
 - **Domain טהור:** ישויות C# רגילות, בלי attributes של EF. כל המיפוי ב-`IEntityTypeConfiguration` לכל ישות ב-Infrastructure (D-66, ‏D-83).
 - **ממשקי ה-Repository לא חושפים מושגים של מסד:** בלי `IQueryable`, ‏`Expression` או SQL. שאילתת חיפוש אחת, `SearchAsync(ProductQuery)`, כש-`ProductQuery` הוא אובייקט פשוט (D-74).
 - **Repository לכל תחום**, לא לכל טבלה: קטלוג, היסטוריה, הגדרות (D-41). בלי CQRS: "המערכת כמעט רק קוראת. ‏CQRS היה מוסיף שכבת הפניה בלי תועלת" (D-68).
@@ -1208,9 +1206,6 @@ classDiagram
     class markers {
         +extract_products(text, allowed_ids) MarkerResult
     }
-    class tls {
-        +ssl_context (truststore)
-    }
 
     main --> ChatLoop
     main --> security
@@ -1221,8 +1216,6 @@ classDiagram
     ChatLoop --> prompt_builder
     ChatLoop --> markers
     AnthropicGateway --|> LlmGateway
-    AnthropicGateway --> tls
-    ToolsGateway --> tls
     ToolsGateway ..> ToolSystemError : raises
     LlmGateway ..> LlmResponse
     ToolsGateway ..> ToolResult
@@ -1242,7 +1235,6 @@ classDiagram
 | `messages.py` | ההודעות הקבועות בעברית |
 | `security.py` | בדיקת `X-Internal-Key` עם `hmac.compare_digest` (השוואה בזמן קבוע) |
 | `log_setup.py` | ‏JSON ל-stdout, מזהה בקשה ב-`ContextVar`, והסתרת סודות |
-| `tls.py` | הקשר SSL אחד עם truststore (ראו §14) |
 
 **ai-service לא שומר שום מצב בין בקשות**, חוץ ממטמון הסכמות. הסכמות משתנות רק בפריסה, ולכן זה לא נחשב מצב. ה-facets נשלפים בכל בקשה (D-09, ‏D-12).
 
@@ -1381,7 +1373,7 @@ classDiagram
 - **אבטחת תצוגה:** כל תוכן מהשרת מוצג כטקסט (`{{ }}`), **בלי `innerHTML`**. המודל כותב `**מודגש**` ורשימות, ו-`formatText` (פונקציה רגילה, בלי Angular) מפרקת אותם לבלוקים. התבנית בונה `<strong>` ו-`<ul>` בעצמה. כך גם HTML שהמודל "יכתוב" יוצג כטקסט (D-144).
 - **אינדיקציית המתנה** בניסוח שתמיד נכון: "רגע, בודק..." מההתחלה, "עוד רגע..." אחרי 3 שניות, "לוקח קצת יותר זמן מהרגיל..." אחרי 8. לא "בודק מלאי...", כי לפעמים לא מתבצע חיפוש (D-16).
 - **בלי הזרמה (streaming):** בשלוש שכבות, כשרק הסבב האחרון ניתן להזרמה, וסימונים שנחתכים בין חלקים, זה היה חצי יום עד יום עבודה. נרשם כשיפור (D-16).
-- **עיצוב (D-145, ‏D-146):** צבעים מהלוגו של אלעד מערכות (טורקיז ראשי, מג'נטה ל"אזל מהמלאי"), גופני מערכת (בלי Google Fonts, שנטפרי עלול לחסום), תמונות 3:4, מונה תווים `n/500`, גלילה אוטומטית לתחילת ההודעה האחרונה, ושאלות לדוגמה כשהשיחה ריקה. בטלפון הצ'אט מתחיל סגור, ונפתח כחלון עם רקע מטושטש שסוגר בלחיצה.
+- **עיצוב (D-145, ‏D-146):** צבעים מהלוגו של אלעד מערכות (טורקיז ראשי, מג'נטה ל"אזל מהמלאי"), גופני מערכת, תמונות 3:4, מונה תווים `n/500`, גלילה אוטומטית לתחילת ההודעה האחרונה, ושאלות לדוגמה כשהשיחה ריקה. בטלפון הצ'אט מתחיל סגור, ונפתח כחלון עם רקע מטושטש שסוגר בלחיצה.
 
 ---
 
@@ -1397,7 +1389,6 @@ classDiagram
 | **CORS** | ה-server מתיר רק את המקור של ה-client (D-106) |
 | **XSS** | בלי `innerHTML` ב-client (D-144) |
 | **Prompt injection דרך ההיסטוריה** | ההיסטוריה נשמרת בשרת. הדפדפן שולח רק `sessionId` והודעה אחת |
-| **TLS מאחורי נטפרי** | נטפרי מחליף תעודות. ‏Python משתמש ב-truststore (מאגר התעודות של מערכת ההפעלה). התעודות הישנות של נטפרי חסרות `keyUsage`, ו-Python 3.13+ דוחה אותן בבדיקה הקפדנית. הוסר **רק** הדגל `VERIFY_X509_STRICT`, ונשארו `CERT_REQUIRED` ו-`check_hostname`. נבדק שתעודה לא קשורה עדיין נדחית, ויש לזה בדיקה (D-124). **אין `verify=False` בשום מקום** |
 
 ### 14.2 הגנות עלות
 *(D-20, ‏D-139, ‏D-140)*
@@ -1465,7 +1456,7 @@ sequenceDiagram
 | ‏.NET יחידה | xUnit, ‏fakes כתובים ביד (בלי ספריית mocking), בלי מסד | החיפוש, כל סוג חלופה, כיבוד `strict`, קטגוריה וקהל לא מורפים, ה-resolver, ה-Tools, `ChatService` (היסטוריה, אורך, שמירה), `ProductCardBuilder`, `PriceCalculator`, `ImageSelector`, ובדיקת הסנכרון בין הסכמה הכתובה ביד למחלקת הקלט | 133 |
 | ‏.NET לקוח Cohere | xUnit עם `HttpMessageHandler` מדומה | timeout, שגיאות, מפתח חסר | 20 |
 | ‏.NET אינטגרציה | xUnit מול Postgres אמיתי (מסד `shop_test`), `Category=Integration` | השאילתה עצמה: כל מסנן, הסתרת וריאנט שאזל, טווחי החלופות, הדירוג הווקטורי, ההיסטוריה, טעינת נתוני הדמו | ‏~30 |
-| ‏Python יחידה | pytest עם `FakeLlm`, ‏`FakeToolsGateway` ו-`httpx2.MockTransport`. **אף בדיקה לא קוראת ל-Anthropic** | הלולאה (מסלול תקין, 400 שחוזר למודל, תקלה שעוצרת בלי קריאה נוספת, מגבלת קריאות, `llm_incomplete`), מיפוי התשובות של ה-server, הסימונים, ה-API, הלוגים והסתרת הסודות, TLS | 99 |
+| ‏Python יחידה | pytest עם `FakeLlm`, ‏`FakeToolsGateway` ו-`httpx2.MockTransport`. **אף בדיקה לא קוראת ל-Anthropic** | הלולאה (מסלול תקין, 400 שחוזר למודל, תקלה שעוצרת בלי קריאה נוספת, מגבלת קריאות, `llm_incomplete`), מיפוי התשובות של ה-server, הסימונים, ה-API, הלוגים והסתרת הסודות | 99 |
 | Angular יחידה | vitest דרך `ng test` | תשובה וכרטיסים, שגיאה כהודעת מערכת, שאלות לדוגמה, אינדיקציית המתנה לפי זמן, `formatText` (כולל HTML מהשרת שנשאר טקסט) | 38 |
 | מקצה לקצה | Playwright, מול docker compose | 429 מוצג כהודעת מערכת. הודעה של 501 תווים נדחית ב-server | 2 |
 | הערכה | pytest מול Claude אמיתי וה-server האמיתי, `eval` | ראו 16.2 | 17 שאלות × 3 |
@@ -1521,8 +1512,8 @@ flowchart LR
 
 - **ענף לכל כרטיס**, ‏PR ל-`main`, ופריסה = PR מ-`main` ל-`deployment` (D-61, ‏D-133, ‏D-148).
 - **CI:** בכל PR רצים במקביל build ובדיקות של שלוש השכבות. ‏Ruleset ב-GitHub חוסם push ישיר ו-merge בלי CI ירוק. ב-CI אין קריאות בתשלום ואין secrets.
-- **Cloud Build:** קובץ `cloudbuild.yaml` אחד לשלושת השירותים, עם המשתנה `_SERVICE`. כל טריגר בונה רק כשהתיקייה שלו השתנתה. הבנייה עם BuildKit, כי ה-Dockerfiles משתמשים ב-`RUN --mount=type=secret` לתעודת נטפרי בבנייה המקומית (D-135).
-- **כתובות קבועות:** לא מוחקים שירות ולא משנים לו שם. כל פריסה היא revision חדש באותה כתובת. זה תנאי לאישור של נטפרי, שניתן לכתובת.
+- **Cloud Build:** קובץ `cloudbuild.yaml` אחד לשלושת השירותים, עם המשתנה `_SERVICE`. כל טריגר בונה רק כשהתיקייה שלו השתנתה. הבנייה עם BuildKit, כי ה-Dockerfiles משתמשים ב-`RUN --mount=type=secret` (D-135).
+- **כתובות קבועות:** לא מוחקים שירות ולא משנים לו שם. כל פריסה היא revision חדש באותה כתובת.
 - **ההקמה בקונסולה, בלי gcloud במחשב המקומי.** ‏gcloud רץ רק בתוך Cloud Build.
 - **Cloud SQL:** ‏PostgreSQL 16, ‏`db-f1-micro`, ‏pgvector. החיבור מ-Cloud Run דרך socket מובנה, בלי Authorized networks.
 - **מלכודות שנפתרו בדרך** (מתועדות ב-D-133 עד D-135): בנייה בלי BuildKit, משתנה מקונן ב-Cloud Build שלא הוחלף, פורט שגוי, משתמש שגוי במחרוזת החיבור, והרשאות חסרות לחשבון השירות.
@@ -1536,8 +1527,8 @@ flowchart LR
 | # | ההחלטה | למה | נפסל |
 |---|---|---|---|
 | D-01 | ‏.NET הוא נקודת הכניסה היחידה ובעל הנתונים. ‏Python ניגש לנתונים רק דרך ה-Tools | דרישת המטלה (Tools ב-.NET), והמודל לא יכול לענות על מחיר בלי לעבור דרך קוד שבודק מול המסד | — |
-| D-02, ‏D-138 | ‏Claude Haiku 5.5, מאחורי `LlmGateway` אחד | עובר את סט ההערכה, וזול פי 28 מ-Sonnet | Sonnet 5.5 (יקר, טוב רק במקרה דו-משמעי). Haiku 4.5 (יקר פי 10, דור קודם). ‏Gemini (חסום בנטפרי) |
-| D-99 | ‏PostgreSQL + pgvector בכל הסביבות | עובד בנטפרי, וכולל טיפוס וקטורי | SQL Server 2025 (היעד המקורי, האימג' לא אושר בנטפרי בזמן). ההפרדה בין השכבות הפכה את ההחלפה לזולה |
+| D-02, ‏D-138 | ‏Claude Haiku 5.5, מאחורי `LlmGateway` אחד | עובר את סט ההערכה, וזול פי 28 מ-Sonnet | Sonnet 5.5 (יקר, טוב רק במקרה דו-משמעי). Haiku 4.5 (יקר פי 10, דור קודם). |
+| D-99 | ‏PostgreSQL + pgvector בכל הסביבות | אותו מסד בפיתוח ובענן, וכולל טיפוס וקטורי | SQL Server 2025 (היעד המקורי). ההפרדה בין השכבות הפכה את ההחלפה לזולה |
 | D-08 | עברית חופשית: המודל ממפה לפרמטרים, SQL מסנן, ו-`text` מדורג לפי embeddings אחרי הסינון | המודל טוב בהבנת עברית, SQL טוב בסינון מדויק | חיפוש מילולי (נכשל בנטיות). חיפוש סמנטי בלבד (לא מבטיח תנאים קשיחים) |
 | D-09 | הערכים החוקיים נשלפים בכל בקשה ונכנסים לסוף הפרומפט. **לא Tool** | חוסך סבב שלם מול ה-LLM בכל חיפוש, והמודל לא מנחש | ‏Tool `get_catalog_facets` (מתאים לקטלוג ענק) |
 | D-10 | שני Tools בלבד: `search_products` ו-`get_product_details` | כל Tool עושה דבר אחד. מודל קטן טועה יותר בין Tools דומים | ‏`check_availability` נפרד (חופף). ‏Tool כללי אחד (סכמה עמומה) |
@@ -1577,10 +1568,10 @@ flowchart LR
 
 ההחלטות נבחנו **אחת אחת**, עם השיקולים של כל אפשרות. כשמשהו לא היה ברור, הוא הוסבר עם דוגמה קונקרטית של מה נשלח ומה חוזר. כך נוצרו 148 החלטות מתועדות, וכל אחת מהן היא תשובה מוכנה ל"למה עשית את זה ככה?".
 
-**בדיקות טכניות לפני החלטה:** כשההחלטה תלויה בעובדה, היא נבדקה קודם. דוגמאות: השוואת שני מודלי embeddings על הקטלוג האמיתי ([EMBEDDINGS_EVAL](docs/EMBEDDINGS_EVAL.md)). שש דרכים לכתוב את הדירוג הווקטורי ב-EF, כל אחת עם `ToQueryString()` והרצה על Postgres אמיתי (D-114). ניסוי שיטתי של שרשראות התעודות של נטפרי, כולל ביקורת שהאימות עדיין דוחה תעודה זרה (D-124). חוות דעת של מומחים על הגישה לנתונים ב-.NET ([REVIEW_DATA_ACCESS](docs/REVIEW_DATA_ACCESS.md)).
+**בדיקות טכניות לפני החלטה:** כשההחלטה תלויה בעובדה, היא נבדקה קודם. דוגמאות: השוואת שני מודלי embeddings על הקטלוג האמיתי ([EMBEDDINGS_EVAL](docs/EMBEDDINGS_EVAL.md)). שש דרכים לכתוב את הדירוג הווקטורי ב-EF, כל אחת עם `ToQueryString()` והרצה על Postgres אמיתי (D-114). חוות דעת של מומחים על הגישה לנתונים ב-.NET ([REVIEW_DATA_ACCESS](docs/REVIEW_DATA_ACCESS.md)).
 
 ### 19.3 משימות ב-Trello
-לוח Trello הוא מקור האמת למשימות. לכל כרטיס יש מטרה, הקשר (מזהי D, ‏P ו-O), תוצר, תלויות, וצ'קליסט "מתי זה גמור" בניסוח של "שולחים X ומקבלים Y" (D-40, ‏D-42). הרשימות: ToDo, ‏Doing, ‏Ready To Check, ‏Blocked, ‏Done. רק המפתחת מעבירה כרטיס ל-Done. העבודה חולקה לארבעה ימים: שלד, נתונים ו-Tools; שירות ה-AI; ממשק וענן; ליטוש והגשה. כרטיסי הענן הוקדמו, כדי שאישור נטפרי לכתובות לא יעכב את הבדיקות.
+לוח Trello הוא מקור האמת למשימות. לכל כרטיס יש מטרה, הקשר (מזהי D, ‏P ו-O), תוצר, תלויות, וצ'קליסט "מתי זה גמור" בניסוח של "שולחים X ומקבלים Y" (D-40, ‏D-42). הרשימות: ToDo, ‏Doing, ‏Ready To Check, ‏Blocked, ‏Done. רק המפתחת מעבירה כרטיס ל-Done. העבודה חולקה לארבעה ימים: שלד, נתונים ו-Tools; שירות ה-AI; ממשק וענן; ליטוש והגשה.
 
 ### 19.4 עבודה עם Claude Code
 הפרויקט נכתב עם Claude Code ב-VS Code וב-Visual Studio במקביל, לפי כללים כתובים ב-[CLAUDE.md](CLAUDE.md).
@@ -1652,7 +1643,6 @@ flowchart LR
 - לאחד את חישוב המידות והצבעים שבמלאי, שכתוב היום פעמיים (D-130).
 - `CHECK (Role IN ('user', 'assistant'))` במסד (D-82).
 - `AddServices()` נפרד לשכבת Services, אם היא תגדל (D-147).
-- הסרת הבדיקה הקפדנית של TLS רק בסביבה המקומית, עם משתנה סביבה (D-124).
 - ‏MCP במקום REST בין Python ל-.NET (D-01).
 
 **מוצר**
