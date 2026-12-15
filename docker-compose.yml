@@ -1,8 +1,8 @@
 # הסביבה המקומית: פקודה אחת (docker compose up --build) מעלה את המסד ואת השירותים.
 # הערכים מגיעים מ-.env (לפי .env.example). ה-server נוסף בכרטיס 1.7ב (D-105).
 #
-# נטפרי (O-11): הבנייה משתמשת ב-certs/netfree-ca.crt, שלא נכנס למאגר.
-# מי שלא מאחורי נטפרי יוצר קובץ ריק באותו שם, והשלב בבנייה מדולג.
+# הבנייה מצפה לקובץ certs/extra-ca.crt, שלא נכנס למאגר (O-11).
+# אם אין צורך בתעודה נוספת, יוצרים קובץ ריק באותו שם, והשלב בבנייה מדולג.
 
 name: ai-shopping-assistant
 
@@ -100,7 +100,7 @@ services:
 
 secrets:
   netfree_ca:
-    file: ./certs/netfree-ca.crt
+    file: ./certs/extra-ca.crt
 
 volumes:
   pgdata:
